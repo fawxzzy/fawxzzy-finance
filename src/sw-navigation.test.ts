@@ -21,7 +21,7 @@ describe('app shell navigation matcher', () => {
   });
 
   it('never answers a file-like URL with the shell', () => {
-    for (const path of ['/sw.js', '/manifest.webmanifest', '/icon-192.png', '/icon.svg', '/apple-touch-icon.png', '/assets/index-abc123.js', '/assets/index-abc123.css', '/sw.js?v=2', '/bills/x.json']) {
+    for (const path of ['/sw.js', '/manifest.webmanifest', '/icon-192.png', '/favicon.ico', '/apple-touch-icon.png', '/assets/index-abc123.js', '/assets/index-abc123.css', '/sw.js?v=2', '/bills/x.json']) {
       expect(isAppShellNavigation(path), path).toBe(false);
     }
   });

@@ -9,6 +9,7 @@ import { LineRow } from './cycle/LineRow';
 import { lineLook } from './cycle/lineLook';
 import { useMarkFlow } from './cycle/useMarkFlow';
 import { buildMonthGrid, dayDetail, GRID_HEADERS, lineColor, longDate, monthTitle, shiftMonth, type DayCell } from './calendar/month';
+import { BootScreen } from '../ui/BootScreen';
 import './calendar/calendar.css';
 
 function Dots({ cell }: { cell: DayCell }) {
@@ -43,7 +44,7 @@ export function CalendarScreen() {
   const selected = picked ?? (startOfMonth(today) === grid.monthStart ? today : null);
   const detail = useMemo(() => (selected ? dayDetail(data, selected, today) : null), [data, selected, today]);
 
-  if (status === 'loading') return <p className="group-empty">Opening your bills…</p>;
+  if (status === 'loading') return <BootScreen variant="inline" text="Opening your bills…" />;
 
   const step = (n: number) => {
     setShown(shiftMonth(month, n));

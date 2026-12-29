@@ -10,6 +10,7 @@ import { InlineNotice, Notice } from '../ui/Notice';
 import { categoryList } from './settings/categories';
 import { MAX_SPEND_CATEGORY, MAX_SPEND_NOTE, blankSpendForm, checkSpendForm, parseAllowance, spendingView, type SpendForm } from './spending/model';
 import { newId } from './EditScreen';
+import { BootScreen } from '../ui/BootScreen';
 import './spending/spending.css';
 
 function Summary({ view }: { view: ReturnType<typeof spendingView> }) {
@@ -313,7 +314,7 @@ export function SpendingScreen() {
   const { data, today, status, notice } = useFinanceState();
   useEffect(() => () => store.dismissNotice(), [store]);
 
-  if (status === 'loading') return <p className="group-empty">Opening your bills…</p>;
+  if (status === 'loading') return <BootScreen variant="inline" text="Opening your bills…" />;
 
   const view = spendingView(data, today);
 

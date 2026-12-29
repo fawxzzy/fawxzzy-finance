@@ -3,14 +3,119 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f1115" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#060809" />
     <title>Fawxzzy Finance</title>
+    <meta name="description" content="A bills app: what is due, what is left." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Fawxzzy Finance" />
+    <meta property="og:title" content="Fawxzzy Finance" />
+    <meta property="og:description" content="A bills app: what is due, what is left." />
+    <meta property="og:url" content="https://finance.fawxzzy.com/" />
+    <meta property="og:image" content="https://finance.fawxzzy.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Fawxzzy Finance" />
+    <meta name="twitter:description" content="A bills app: what is due, what is left." />
+    <meta name="twitter:image" content="https://finance.fawxzzy.com/og-image.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Finance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="152x152" href="/icon-152.png" />
+    <link rel="apple-touch-icon" sizes="167x167" href="/apple-touch-icon-167.png" />
+    <!-- iOS standalone launch images: the OS fetches these at launch; they are not in the service-worker precache. -->
+    <!-- startup-images:start (written by npm run icons) -->
+    <link rel="apple-touch-startup-image" href="/splash/ios-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-2064x2752.png" media="(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1668x2420.png" media="(device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1668x2388.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1668x2224.png" media="(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1640x2360.png" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1620x2160.png" media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1536x2048.png" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/ios-1488x2266.png" media="(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <!-- startup-images:end -->
+    <style>
+      /* Pre-JS splash: no external request, no layout shift (fixed overlay), same near-black as the logo. */
+      html,
+      body {
+        margin: 0;
+        background: #060809;
+      }
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #060809;
+        transition: opacity 0.18s ease-out;
+      }
+      #boot-splash.is-done {
+        opacity: 0;
+      }
+      #boot-splash-logo {
+        display: block;
+        width: 112px;
+        height: 112px;
+      }
+      #boot-splash::after {
+        content: '';
+        position: absolute;
+        width: min(80vmin, 440px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(128, 248, 200, 0.2) 0%, rgba(128, 248, 200, 0.07) 40%, rgba(128, 248, 200, 0) 70%);
+        mix-blend-mode: screen;
+        pointer-events: none;
+        animation: boot-splash-glow 2.4s ease-in-out infinite alternate;
+      }
+      @keyframes boot-splash-glow {
+        from {
+          opacity: 0.6;
+          transform: scale(0.94);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1.04);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash {
+          transition: none;
+        }
+        #boot-splash::after {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot-splash" aria-hidden="true">
+      <!-- boot-logo:start (written by npm run icons) -->
+    <img id="boot-splash-logo" src="data:image/webp;base64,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" width="112" height="112" alt="" decoding="sync" />
+    <!-- boot-logo:end -->
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
