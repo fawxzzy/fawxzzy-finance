@@ -8,6 +8,7 @@ import { BillRow } from './bills/BillRow';
 import { FilterSheet } from './bills/FilterSheet';
 import { RowSheet, type RowActions } from './bills/RowSheet';
 import { DEFAULT_QUERY, SORT_LABEL, activeFilterCount, applyQuery, buildItems, usedCategories, type ListItem, type ListQuery, type SortKey } from './bills/model';
+import { BootScreen } from '../ui/BootScreen';
 import './bills/bills.css';
 
 export function BillsScreen() {
@@ -51,7 +52,7 @@ export function BillsScreen() {
     },
   };
 
-  if (status === 'loading') return <p className="group-empty">Opening your bills…</p>;
+  if (status === 'loading') return <BootScreen variant="inline" text="Opening your bills…" />;
 
   const isEmpty = items.length === 0;
 

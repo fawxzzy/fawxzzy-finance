@@ -8,6 +8,7 @@ import { BillBadge } from '../ui/BillIcon';
 import { Notice } from '../ui/Notice';
 import { appliesNowhere, routeWords } from './setasides/model';
 import { SetAsideSheet } from './setasides/SetAsideSheet';
+import { BootScreen } from '../ui/BootScreen';
 import './setasides/setasides.css';
 
 export function SetAsidesScreen() {
@@ -18,7 +19,7 @@ export function SetAsidesScreen() {
 
   const result = useMemo(() => computeCycle(data, cycleContaining(data, today), today), [data, today]);
 
-  if (status === 'loading') return <p className="group-empty">Opening your bills…</p>;
+  if (status === 'loading') return <BootScreen variant="inline" text="Opening your bills…" />;
 
   async function save(next: SetAside): Promise<boolean> {
     const isNew = !data.setAsides.some((entry) => entry.id === next.id);

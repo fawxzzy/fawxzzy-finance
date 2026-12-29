@@ -22,6 +22,7 @@ import {
 } from './accounts/model';
 import { AccountSheet } from './settings/AccountSheet';
 import { accountTypeLabel } from './settings/accounts';
+import { BootScreen } from '../ui/BootScreen';
 import './accounts/accounts.css';
 
 type Open = { kind: 'balance'; account: Account } | { kind: 'account'; account: Account | null } | { kind: 'split'; paycheck: Paycheck } | null;
@@ -37,7 +38,7 @@ export function AccountsScreen() {
   const splits = useMemo(() => splitRows(data, cycle, today), [data, cycle, today]);
   const payoffs = useMemo(() => payoffRows(data, today), [data, today]);
 
-  if (status === 'loading') return <p className="group-empty">Opening your bills…</p>;
+  if (status === 'loading') return <BootScreen variant="inline" text="Opening your bills…" />;
 
   async function saveBalance(next: Account): Promise<boolean> {
     const ok = await store.upsert('accounts', next);

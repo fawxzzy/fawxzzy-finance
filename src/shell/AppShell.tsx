@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { initLayout } from '@fawxzzy/app-kit/layout';
 import { Link, usePath } from './router';
 import { NAV_TABS, findRoute } from './routes';
 import { PlaceholderScreen } from '../screens/PlaceholderScreen';
+import { BootScreen } from '../ui/BootScreen';
 
 /** Header, scrolling content and bottom nav, built from the shared app-kit layout classes. */
 export function AppShell({ banner }: { banner?: ReactNode }) {
@@ -27,7 +28,9 @@ export function AppShell({ banner }: { banner?: ReactNode }) {
       </header>
       <main className="fx-content" id="main" ref={content} tabIndex={-1}>
         {banner}
-        {Screen ? <Screen /> : <PlaceholderScreen title="Page not found" text="That page does not exist." />}
+        <Suspense fallback={<BootScreen />}>
+          {Screen ? <Screen /> : <PlaceholderScreen title="Page not found" text="That page does not exist." />}
+        </Suspense>
         <p className="build-line">Build {__BUILD_ID__.slice(0, 8)}</p>
       </main>
       <nav className="fx-dock" ref={dock} aria-label="Main">

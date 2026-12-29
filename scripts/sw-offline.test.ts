@@ -28,6 +28,9 @@ describe('built service worker', () => {
     // A navigation route with the denylist is registered (regex literals survive minification verbatim).
     for (const pattern of NAVIGATION_DENYLIST) expect(sw, String(pattern)).toContain(pattern.toString());
     expect(sw).toMatch(/denylist/);
+    // Only what the offline shell needs is precached: the launch images, og image and spare icon sizes are not.
+    expect(sw).toContain('"url":"icon-192.png"');
+    for (const skipped of ['splash/', 'og-image.png', 'icon-512.png', 'icon-maskable-512.png']) expect(sw, skipped).not.toContain(skipped);
     // Push handling is untouched.
     expect(sw).toContain('notificationclick');
     expect(sw).toContain('push');
