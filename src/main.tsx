@@ -17,7 +17,7 @@ void createBoot()
   .then((boot) => {
     createRoot(root).render(
       <StrictMode>
-        <App store={boot.store} banner={boot.banner} trackDeviceClock={boot.trackDeviceClock} />
+        <App store={boot.store} banner={boot.banner} trackDeviceClock={boot.trackDeviceClock} account={boot.account} />
       </StrictMode>,
     );
     dismissAfterFirstPaint();

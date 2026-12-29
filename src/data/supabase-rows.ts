@@ -188,6 +188,11 @@ export class UnstorableItemError extends Error {
 }
 
 const orNull = <T>(value: T | undefined): T | null => (value === undefined ? null : value);
+/** A colour as stored: trimmed, because the column holds 32 characters and a space-padded #hex would be refused whole. */
+const colorOrNull = (value: string | undefined): string | null => {
+  const trimmed = value?.trim();
+  return trimmed === undefined || trimmed === '' ? null : trimmed;
+};
 const opt = <K extends string, T>(key: K, value: T | null | undefined): { [P in K]?: T } =>
   (value === null || value === undefined ? {} : { [key]: value }) as { [P in K]?: T };
 const flag = <K extends string>(key: K, value: boolean): { [P in K]?: true } => (value ? { [key]: true } : {}) as { [P in K]?: true };
@@ -221,13 +226,14 @@ export function billToRow(bill: Bill, userId: string, idOf: IdOf, now: string): 
     paid_from_account_id: ref(idOf, bill.accountId),
     pays_account_id: ref(idOf, bill.paysAccountId),
     icon: orNull(bill.icon),
-    color: orNull(bill.color),
+    color: colorOrNull(bill.color),
     category: orNull(bill.category),
     notes: orNull(bill.notes),
     date_is_estimate: bill.dateIsEstimate === true,
     auto_mark_paid: bill.autoMarkPaid === true,
     save_for_it: bill.saveForIt === true,
-    // APR percent (24.99) to basis points (2499).
+    // APR percent (24.99) to basis points (2499). The app types at most 2 decimals; older or imported data with a
+    // third (24.999) rounds to the nearest basis point here and reads back as 25.
     apr_bps: bill.apr === undefined ? null : Math.round(bill.apr * 100),
     paused_at: bill.paused === true ? now : null,
     paused_reason: orNull(bill.pausedReason),
@@ -250,7 +256,7 @@ export function paycheckToRow(paycheck: Paycheck, userId: string, idOf: IdOf): P
     is_primary: paycheck.isPrimary === true,
     split: Object.keys(split).length > 0 ? split : null,
     icon: orNull(paycheck.icon),
-    color: orNull(paycheck.color),
+    color: colorOrNull(paycheck.color),
   };
 }
 
@@ -284,7 +290,7 @@ export function setAsideToRow(setAside: SetAside, userId: string, idOf: IdOf): S
     from_account_id: ref(idOf, setAside.fromAccountId),
     enabled: setAside.enabled,
     icon: orNull(setAside.icon),
-    color: orNull(setAside.color),
+    color: colorOrNull(setAside.color),
   };
 }
 
@@ -315,7 +321,25 @@ export function spendLogToRow(entry: SpendLog, userId: string, idOf: IdOf): Spen
   };
 }
 
+/**
+ * The settings column holds at most 16000 bytes of jsonb text. Postgres writes jsonb with a space after every
+ * colon and comma, which JSON.stringify does not, so this keeps well under the column limit.
+ */
+export const MAX_SETTINGS_BYTES = 12000;
+
+export function settingsByteLength(settings: Settings): number {
+  return new TextEncoder().encode(JSON.stringify(settings)).length;
+}
+
+export class SettingsTooBigError extends Error {
+  constructor() {
+    super('settings are too big to store');
+    this.name = 'SettingsTooBigError';
+  }
+}
+
 export function settingsToRow(settings: Settings, userId: string): SettingsRow {
+  if (settingsByteLength(settings) > MAX_SETTINGS_BYTES) throw new SettingsTooBigError();
   return { user_id: userId, data: settings };
 }
 

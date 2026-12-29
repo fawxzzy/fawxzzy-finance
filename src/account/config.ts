@@ -30,7 +30,9 @@ export function readAccountConfig(env: AccountEnv): AccountConfig | null {
   const supabaseUrl = filled(env.VITE_SUPABASE_URL).replace(/\/+$/, '');
   const anonKey = filled(env.VITE_SUPABASE_ANON_KEY);
   if (supabaseUrl === '' || anonKey === '') return null;
-  if (!/^https:\/\/[^/]+$/.test(supabaseUrl)) throw new Error('VITE_SUPABASE_URL must be an https origin');
+  // https always; plain http only for a loopback host, so the local fake account server (scripts/fake-account-server.mjs)
+  // can stand in for the real project in browser proofs. A real project is never reachable over http on loopback.
+  if (!/^(https:\/\/[^/]+|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?)$/.test(supabaseUrl)) throw new Error('VITE_SUPABASE_URL must be an https origin');
   return {
     supabaseUrl,
     anonKey,

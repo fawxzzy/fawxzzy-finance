@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { initLayout } from '@fawxzzy/app-kit/layout';
 import { Link, usePath } from './router';
 import { NAV_TABS, findRoute } from './routes';
+import { AccountLoadGate } from '../account/LoadGate';
 import { PlaceholderScreen } from '../screens/PlaceholderScreen';
 import { BootScreen } from '../ui/BootScreen';
 
@@ -28,9 +29,11 @@ export function AppShell({ banner }: { banner?: ReactNode }) {
       </header>
       <main className="fx-content" id="main" ref={content} tabIndex={-1}>
         {banner}
-        <Suspense fallback={<BootScreen />}>
-          {Screen ? <Screen /> : <PlaceholderScreen title="Page not found" text="That page does not exist." />}
-        </Suspense>
+        <AccountLoadGate>
+          <Suspense fallback={<BootScreen />}>
+            {Screen ? <Screen /> : <PlaceholderScreen title="Page not found" text="That page does not exist." />}
+          </Suspense>
+        </AccountLoadGate>
         <p className="build-line">Build {__BUILD_ID__.slice(0, 8)}</p>
       </main>
       <nav className="fx-dock" ref={dock} aria-label="Main">

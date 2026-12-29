@@ -1,0 +1,269 @@
+#!/usr/bin/env node
+// Sign-in proof (emulation only, never a real phone, never a real account). Builds the app pointed at the local
+// fake account server (scripts/fake-account-server.mjs), serves dist like Vercel does, and drives a real browser
+// through: signed-out Settings, sign-in redirect and return, the import offer, moving device data, signed-in lists,
+// an unreachable account, offline, sign-out, a refused sign-in, and a second account on the same device.
+// Screenshots go to --out (default .tmp/signin-proof, git-ignored) at 320, 390 and 430 px; every PNG must be read.
+//
+//   npx vite-node scripts/signin-proof.mjs [--engine chromium|webkit|both] [--port 5197] [--fake-port 5198] [--out .tmp/signin-proof] [--no-build]
+//
+// vite-node (not plain node) so the made-up sample data comes from src/domain. Exit 0 only when every check passes.
+// Not part of the production bundle; not run in CI (CI has no browser).
+import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { extname, join, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { createFakeAccountServer, FAKE_USERS } from './fake-account-server.mjs';
+import { makeSampleData } from '../src/domain/index.ts';
+import { localToday } from '../src/shell/clock.ts';
+
+const args = process.argv.slice(2);
+const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
+const PORT = Number(opt('port', '5197'));
+const FAKE_PORT = Number(opt('fake-port', '5198'));
+const ENGINE = opt('engine', 'both');
+const OUT = resolve(opt('out', '.tmp/signin-proof'));
+const DIST = resolve(OUT, 'dist');
+const BASE = `http://127.0.0.1:${PORT}`;
+const WIDTHS = args.includes('--width') ? [Number(opt('width', '390'))] : [320, 390, 430];
+const CLIENT_ID = '0b4c11cc-5445-40ec-a9ed-33d5a6c4e28e';
+
+function loadPlaywright() {
+  const dirs = [process.env.PLAYWRIGHT_CORE_PATH, 'C:\\ATLAS\\repos\\fawxzzy-fitness\\node_modules', 'C:\\ATLAS\\repos\\mazer\\node_modules', join(homedir(), 'node_modules')].filter(Boolean);
+  for (const dir of dirs) {
+    for (const name of ['playwright-core', 'playwright']) {
+      const pkg = dir.endsWith(name) ? join(dir, 'package.json') : join(dir, name, 'package.json');
+      if (!existsSync(pkg)) continue;
+      try {
+        return createRequire(pkg)(pkg.replace(/package\.json$/, ''));
+      } catch {
+        /* next */
+      }
+    }
+  }
+  throw new Error('Playwright not found. Set PLAYWRIGHT_CORE_PATH to a node_modules folder that has playwright-core.');
+}
+
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+function serveDist() {
+  const server = createServer((req, res) => {
+    const path = decodeURIComponent((req.url ?? '/').split('?')[0]);
+    const file = join(DIST, path === '/' ? 'index.html' : path);
+    const isFile = file.startsWith(DIST) && existsSync(file) && statSync(file).isFile();
+    if (!isFile && path === '/app-version.json') {
+      res.writeHead(404).end();
+      return;
+    }
+    const target = isFile ? file : join(DIST, 'index.html');
+    res.writeHead(200, { 'content-type': MIME[extname(target)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+    createReadStream(target).pipe(res);
+  });
+  return new Promise((ok) => server.listen(PORT, '127.0.0.1', () => ok(server)));
+}
+
+mkdirSync(OUT, { recursive: true });
+if (!args.includes('--no-build')) {
+  console.log('[signin-proof] building against the fake account server');
+  execFileSync(process.execPath, [resolve('node_modules/vite/bin/vite.js'), 'build', '--outDir', DIST, '--emptyOutDir'], {
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      VITE_SUPABASE_URL: `http://127.0.0.1:${FAKE_PORT}`,
+      VITE_SUPABASE_ANON_KEY: 'fake-anon-key',
+      VITE_OAUTH_CLIENT_ID: CLIENT_ID,
+      VITE_OAUTH_REDIRECT_URI: `${BASE}/`,
+    },
+  });
+}
+
+const pw = loadPlaywright();
+const fake = createFakeAccountServer({ port: FAKE_PORT });
+await fake.listen();
+const app = await serveDist();
+const control = async (body) => (await fetch(`${fake.origin}/__control`, { method: 'POST', body: JSON.stringify(body) })).json();
+
+const device = makeSampleData(localToday(), 'basic');
+const rows = [];
+let failed = false;
+const record = (name, ok, detail = '') => {
+  rows.push(`| ${name} | ${ok ? 'PASS' : 'FAIL'} | ${detail} |`);
+  if (!ok) failed = true;
+};
+
+async function seedDevice(page) {
+  await page.evaluate(async (data) => {
+    const db = await new Promise((ok, bad) => {
+      const req = indexedDB.open('fawxzzy-finance', 1);
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => bad(req.error);
+    });
+    const names = ['accounts', 'paychecks', 'bills', 'setAsides', 'records', 'spendLog'];
+    const tx = db.transaction([...names, 'settings'], 'readwrite');
+    for (const name of names) for (const item of data[name] ?? []) tx.objectStore(name).put(item);
+    await new Promise((ok, bad) => {
+      tx.oncomplete = ok;
+      tx.onerror = () => bad(tx.error);
+    });
+    db.close();
+  }, device);
+}
+
+async function run(engine, width) {
+  const tag = `${engine}-${width}`;
+  // The boot splash fades out after first paint; a shot taken mid-fade is unusable evidence, and a splash that never
+  // leaves is a real bug, so wait for it to be gone (throws after 3 s) before every capture.
+  const shot = async (page, name) => {
+    await page.locator('#boot-splash').waitFor({ state: 'detached', timeout: 3000 });
+    return page.screenshot({ path: join(OUT, `${tag}-${name}.png`), fullPage: true });
+  };
+  const browser = await pw[engine].launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  const page = await context.newPage();
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !/status of (401|403|503)|net::ERR|Failed to load resource|NetworkError|Load failed/i.test(message.text())) problems.push(`console: ${message.text()}`);
+  });
+  const check = (name, ok, detail = '') => record(`${tag} ${name}`, ok, detail);
+  const noOverflow = async (name) => {
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(`${name}: no sideways scroll`, over <= 0, `overflow ${over}px`);
+  };
+  const noTokensInUrl = () => check('address bar carries no code, state or token', !/[?&#](code|state|access_token|refresh_token)=/.test(page.url()), new URL(page.url()).pathname);
+
+  try {
+    await control({ reset: true });
+    // 1. Signed out: no account, device data only.
+    await page.goto(`${BASE}/settings`, { waitUntil: 'load' });
+    await page.locator('h1', { hasText: 'Settings' }).first().waitFor();
+    await seedDevice(page);
+    await page.reload({ waitUntil: 'load' });
+    await page.getByRole('heading', { name: 'Your account' }).waitFor();
+    const signInButton = page.getByRole('button', { name: 'Sign in with Fawxzzy account' });
+    check('signed out: sign-in button is at least 44px tall', (await signInButton.boundingBox())?.height >= 44);
+    await noOverflow('signed-out settings');
+    await shot(page, '01-signed-out-settings');
+
+    // 2. Sign in through the fake account service, land back on Settings with the code stripped.
+    await signInButton.click();
+    await page.getByTestId('account-email').waitFor({ timeout: 15000 });
+    noTokensInUrl();
+    check('returns to Settings', new URL(page.url()).pathname === '/settings');
+    check('shows the made-up email', (await page.getByTestId('account-email').textContent()).includes(FAKE_USERS.A.email));
+    await page.getByRole('group', { name: /Bring this device/ }).waitFor({ timeout: 15000 });
+    await noOverflow('import offer');
+    await shot(page, '02-import-offer');
+
+    // 3. Move the device data in; the account then holds it (fake server rows, scoped to user A).
+    await page.getByRole('button', { name: /Move this device/ }).click();
+    await page.getByText(/Moved \d+ items? into your account/).waitFor({ timeout: 20000 });
+    const state = await (await fetch(`${fake.origin}/__state`)).json();
+    const bills = state.counts[`${FAKE_USERS.A.id}/bills`] ?? 0;
+    check('account holds the moved bills', bills === device.bills.length, `${bills} of ${device.bills.length}`);
+    check('the other account holds nothing', Object.keys(state.counts).every((key) => key.startsWith(FAKE_USERS.A.id)));
+    await shot(page, '03-moved');
+    await page.goto(`${BASE}/bills`, { waitUntil: 'load' });
+    await page.locator('h1', { hasText: 'Bills' }).first().waitFor();
+    await page.locator('.fx-content').getByText(device.bills[0].name).first().waitFor({ timeout: 15000 });
+    await noOverflow('signed-in bills');
+    await shot(page, '04-signed-in-bills');
+    const deviceKept = await page.evaluate(async () => {
+      const db = await new Promise((ok) => {
+        const req = indexedDB.open('fawxzzy-finance', 1);
+        req.onsuccess = () => ok(req.result);
+      });
+      const count = await new Promise((ok) => {
+        const req = db.transaction('bills').objectStore('bills').count();
+        req.onsuccess = () => ok(req.result);
+      });
+      db.close();
+      return count;
+    });
+    check('the device copy is untouched after the move', deviceKept === device.bills.length, `${deviceKept} bills`);
+
+    // 4. The account cannot be reached: a plain panel, never a blank app; Try again recovers by itself once it can.
+    await control({ rest: 'down' });
+    await page.reload({ waitUntil: 'load' });
+    const panel = page.getByTestId('account-load-failed');
+    await panel.waitFor({ timeout: 30000 });
+    const retry = panel.getByRole('button', { name: 'Try again' });
+    check('unreachable: Try again is at least 44px tall', (await retry.boundingBox())?.height >= 44);
+    await noOverflow('unreachable panel');
+    await shot(page, '05-unreachable');
+    // 5. Offline on top of that: the panel says so at once (no 7 second wait on retries) and sends nothing.
+    await context.setOffline(true);
+    const before = (await (await fetch(`${fake.origin}/__state`)).json()).log.length;
+    const startedAt = Date.now();
+    await retry.click();
+    await panel.getByText(/You are offline/).waitFor({ timeout: 5000 });
+    const waited = Date.now() - startedAt;
+    check('offline: the panel says so at once', waited < 3000, `${waited} ms`);
+    const after = (await (await fetch(`${fake.origin}/__state`)).json()).log.length;
+    check('offline: nothing was sent to the account', after === before, `${after - before} requests`);
+    await noOverflow('offline panel');
+    await shot(page, '05b-offline');
+    // The account answers again, then the connection returns: the app retries by itself, once, without a tap.
+    await control({ rest: 'ok' });
+    await context.setOffline(false);
+    await page.locator('.fx-content').getByText(device.bills[0].name).first().waitFor({ timeout: 15000 });
+    check('back online: the bills open by themselves', true);
+
+    // 6. Sign out: the account's bills leave the screen; the device copy is what is left.
+    await page.goto(`${BASE}/settings`, { waitUntil: 'load' });
+    await page.getByTestId('account-email').waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: 'Sign in with Fawxzzy account' }).waitFor({ timeout: 15000 });
+    const keys = await page.evaluate(() => Object.keys(localStorage).filter((key) => /auth/i.test(key)));
+    check('sign-out clears the stored session', keys.length === 0, keys.join(',') || 'none left');
+    await noOverflow('after sign-out');
+    await shot(page, '06-after-sign-out');
+
+    // 7. A refused sign-in (consent page closed or denied): plain words, still on the device, nothing in the URL.
+    await control({ authorize: 'denied' });
+    await page.getByRole('button', { name: 'Sign in with Fawxzzy account' }).click();
+    await page.getByText(/cancelled or refused/).waitFor({ timeout: 15000 });
+    noTokensInUrl();
+    await noOverflow('refused sign-in');
+    await shot(page, '07-refused');
+
+    // 8. A different account on the same device: it is offered the device data, and sees none of account A's rows.
+    await control({ authorize: 'ok', user: 'B' });
+    await page.goto(`${BASE}/settings`, { waitUntil: 'load' });
+    await page.getByRole('button', { name: 'Sign in with Fawxzzy account' }).click();
+    await page.getByTestId('account-email').waitFor({ timeout: 15000 });
+    check('second account shows its own email', (await page.getByTestId('account-email').textContent()).includes(FAKE_USERS.B.email));
+    await page.getByRole('group', { name: /Bring this device/ }).waitFor({ timeout: 15000 });
+    const counts = await page.getByTestId('import-account-counts').textContent();
+    check('second account starts empty (account A rows are not visible)', /account is empty/.test(counts ?? ''), (counts ?? '').slice(0, 60));
+    await shot(page, '08-second-account-offer');
+    await page.goto(`${BASE}/bills`, { waitUntil: 'load' });
+    await page.locator('h1', { hasText: 'Bills' }).first().waitFor();
+    await page.waitForTimeout(1500);
+    const leaked = await page.locator('.fx-content').getByText(device.bills[0].name).count();
+    check('second account does not see account A bills', leaked === 0, `${leaked} matches`);
+    await shot(page, '09-second-account-bills');
+    check('no unexpected console or page errors', problems.length === 0, problems.slice(0, 3).join(' | '));
+  } catch (error) {
+    record(`${tag} run`, false, String(error.message).split('\n')[0].slice(0, 160));
+    await shot(page, 'zz-failure').catch(() => undefined);
+    console.log(`[signin-proof] ${tag} fake server rows: ${JSON.stringify((await (await fetch(`${fake.origin}/__state`)).json()).counts)}`);
+  } finally {
+    await browser.close();
+  }
+}
+
+try {
+  const engines = ENGINE === 'both' ? ['chromium', 'webkit'] : [ENGINE];
+  for (const engine of engines) for (const width of WIDTHS) await run(engine, width);
+} finally {
+  await new Promise((ok) => app.close(ok));
+  app.closeAllConnections?.();
+  await fake.close();
+}
+
+console.log('| check | result | detail |\n| --- | --- | --- |');
+for (const row of rows) console.log(row);
+console.log(failed ? '[signin-proof] FAIL' : '[signin-proof] PASS');
+process.exit(failed ? 1 : 0);

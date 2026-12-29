@@ -72,9 +72,14 @@ export interface CreateStoreOptions {
    * bundle carries no sample data; its presence is what turns `sample` on.
    */
   sampleData?: (today: IsoDate, preset: SamplePreset) => FinanceData;
+  /** Signed in: what a failed first load says (the default speaks of this device). */
+  loadFailedText?: string;
+  /** Signed in: what a refused save says (the default speaks of this device). */
+  saveFailedText?: string;
 }
 
 const SAVE_FAILED = 'Could not save that. Nothing was changed.';
+export const SETTINGS_TOO_BIG = 'Your settings are too big to store. Nothing was changed. Remove some categories or accounts and try again.';
 
 export function createFinanceStore(options: CreateStoreOptions): FinanceStore {
   const { repository } = options;
@@ -102,8 +107,8 @@ export function createFinanceStore(options: CreateStoreOptions): FinanceStore {
   async function write(save: () => Promise<void>, apply: (data: FinanceData) => FinanceData): Promise<boolean> {
     try {
       await save();
-    } catch {
-      showNotice('warning', SAVE_FAILED);
+    } catch (error) {
+      showNotice('warning', error instanceof Error && error.name === 'SettingsTooBigError' ? SETTINGS_TOO_BIG : (options.saveFailedText ?? SAVE_FAILED));
       return false;
     }
     set({ data: apply(state.data) });
@@ -129,7 +134,7 @@ export function createFinanceStore(options: CreateStoreOptions): FinanceStore {
         set({ status: 'ready', data });
       } catch {
         set({ status: 'error' });
-        showNotice('warning', 'Could not open your saved bills on this device.', {
+        showNotice('warning', options.loadFailedText ?? 'Could not open your saved bills on this device.', {
           label: 'Try again',
           run: () => void store.init(),
         });

@@ -4,6 +4,8 @@ import type { Bill, FinanceData } from '../../domain';
 
 export const DEFAULT_CATEGORIES: readonly string[] = ['Housing', 'Car', 'Loans', 'Subscriptions', 'Utilities', 'Other'];
 export const MAX_CATEGORY_LENGTH = 30;
+/** Far more than anyone files bills under, and small enough that Settings always fits an account's 16000-byte settings column. */
+export const MAX_CATEGORIES = 60;
 
 const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -32,6 +34,7 @@ export function checkCategoryName(input: string, list: readonly string[], except
   const name = input.trim().replace(/\s+/g, ' ');
   if (name === '') return { ok: false, problem: 'Type a name for the category.' };
   if (name.length > MAX_CATEGORY_LENGTH) return { ok: false, problem: `Keep it to ${MAX_CATEGORY_LENGTH} letters or fewer.` };
+  if (except === undefined && list.length >= MAX_CATEGORIES) return { ok: false, problem: `You already have ${MAX_CATEGORIES} categories, which is the most there is room for. Remove one you do not use first.` };
   const clash = list.find((known) => sameName(known, name) && (except === undefined || !sameName(known, except)));
   if (clash) return { ok: false, problem: `You already have a category called ${clash}.` };
   return { ok: true, name };

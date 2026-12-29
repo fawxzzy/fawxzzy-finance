@@ -3,6 +3,8 @@
 import type { ReactNode } from 'react';
 import { createIndexedDbRepository, isIndexedDbAvailable } from '../data/indexeddb-repository';
 import { createMemoryRepository } from '../data/memory-repository';
+import { readAccountConfig, type AccountConfig } from '../account/config';
+import type { AccountView } from '../account/AccountContext';
 import { testModeAllowed } from '../testmode/gate';
 import { localToday } from './clock';
 import { createFinanceStore, type FinanceStore } from './store';
@@ -12,6 +14,17 @@ export interface Boot {
   banner?: ReactNode;
   /** False in test mode, where the date is whatever the tester set. */
   trackDeviceClock: boolean;
+  /** Absent in local-only builds and test mode: no sign-in UI at all. */
+  account?: AccountView;
+}
+
+/** Null (local-only) unless the build carries both Supabase values; a malformed value also means local-only. */
+function accountConfig(): AccountConfig | null {
+  try {
+    return readAccountConfig(import.meta.env);
+  } catch {
+    return null;
+  }
 }
 
 export async function createBoot(): Promise<Boot> {
@@ -23,12 +36,20 @@ export async function createBoot(): Promise<Boot> {
     }
   }
   const persistent = isIndexedDbAvailable();
-  const store = createFinanceStore({
-    repository: persistent ? createIndexedDbRepository() : createMemoryRepository(),
-    today: localToday(),
-  });
-  if (!persistent) {
-    store.showNotice('info', 'This browser cannot keep data between visits, so changes last until you close the page.');
+  const localRepository = persistent ? createIndexedDbRepository() : createMemoryRepository();
+  const localStore = (): FinanceStore => {
+    const store = createFinanceStore({ repository: localRepository, today: localToday() });
+    if (!persistent) {
+      store.showNotice('info', 'This browser cannot keep data between visits, so changes last until you close the page.');
+    }
+    return store;
+  };
+  const config = accountConfig();
+  if (config) {
+    // Loaded only when the build has sign-in, so a local-only build carries none of it at run time.
+    const { bootWithAccount } = await import('../account/boot');
+    const started = await bootWithAccount(config, { localStore, local: persistent ? localRepository : null, today: localToday() });
+    return { store: started.store, trackDeviceClock: true, account: started.view };
   }
-  return { store, trackDeviceClock: true };
+  return { store: localStore(), trackDeviceClock: true };
 }

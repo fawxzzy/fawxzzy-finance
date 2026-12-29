@@ -34,6 +34,12 @@ describe('readAccountConfig', () => {
     expect(config?.redirectUri).toBe('http://localhost:5185/');
   });
 
+  it('accepts plain http only for a loopback host (the local fake account server)', () => {
+    expect(readAccountConfig({ VITE_SUPABASE_URL: 'http://127.0.0.1:54321/', VITE_SUPABASE_ANON_KEY: KEY })?.supabaseUrl).toBe('http://127.0.0.1:54321');
+    expect(readAccountConfig({ VITE_SUPABASE_URL: 'http://localhost:54321', VITE_SUPABASE_ANON_KEY: KEY })?.supabaseUrl).toBe('http://localhost:54321');
+    expect(() => readAccountConfig({ VITE_SUPABASE_URL: 'http://127.0.0.1.example.test', VITE_SUPABASE_ANON_KEY: KEY })).toThrow(/https origin/);
+  });
+
   it('refuses a Supabase URL that is not a bare https origin', () => {
     for (const bad of ['http://fake-project.example.test', 'fake-project.example.test', `${URL_OK}/rest/v1`]) {
       expect(() => readAccountConfig({ VITE_SUPABASE_URL: bad, VITE_SUPABASE_ANON_KEY: KEY })).toThrow(/https origin/);
