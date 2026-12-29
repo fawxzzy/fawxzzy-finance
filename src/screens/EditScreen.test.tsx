@@ -124,6 +124,24 @@ describe('Add a bill', () => {
     expect(paycheck?.amountCents).toBe(50000);
   });
 
+  it('keeps hint text out of every label, so a control is named by its label alone', async () => {
+    await open('/bills/new');
+    expect(screen.getByRole('radio', { name: 'A bill' })).toBeTruthy();
+    next();
+    type('Name', 'Sample Hint Check');
+    const seen: string[] = [];
+    for (let step = 0; step < 12 && screen.queryByRole('heading', { name: 'Review before you save' }) === null; step += 1) {
+      expect(document.querySelectorAll('label .field-hint, label .field-help').length).toBe(0);
+      seen.push(screen.getByRole('heading', { level: 2 }).textContent ?? '');
+      const amount = screen.queryByLabelText(/^Amount in dollars/);
+      if (amount) fireEvent.change(amount, { target: { value: '10' } });
+      const due = screen.queryByLabelText(/^Next due date/);
+      if (due) fireEvent.change(due, { target: { value: '2027-02-05' } });
+      next();
+    }
+    expect(seen.length).toBeGreaterThan(5);
+  });
+
   it('clears a leftover notice from the screen before', async () => {
     window.history.replaceState(null, '', '/bills/new');
     const store = createFinanceStore({ repository: createMemoryRepository(makeSampleData(TODAY, 'busy')), today: TODAY, sampleData: makeSampleData });

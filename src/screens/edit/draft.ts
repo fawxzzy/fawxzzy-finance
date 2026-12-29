@@ -21,6 +21,7 @@ import {
 } from '../../domain';
 import { centsToInput, parseMoneyInput } from '../../shell/money-input';
 import { billTypeOf } from '../bills/model';
+import { MAX_CATEGORY_LENGTH } from '../settings/categories';
 
 export type EditKind = 'bill' | 'paycheck';
 
@@ -88,7 +89,6 @@ export const CONTRACT_INTERVALS: ReadonlyArray<{ value: ContractInterval; label:
   { value: 'monthly', label: 'Every month' },
 ];
 
-export const SUGGESTED_CATEGORIES: readonly string[] = ['Housing', 'Car', 'Loans', 'Subscriptions', 'Utilities', 'Other'];
 
 export const PAUSE_REASONS: readonly string[] = ['cancelled', 'someone else pays'];
 
@@ -345,7 +345,7 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
       break;
     }
     case 'category':
-      if (draft.category.trim().length > 40) problems.push('Keep the category under 40 characters.');
+      if (draft.category.trim().length > MAX_CATEGORY_LENGTH) problems.push(`Keep the category under ${MAX_CATEGORY_LENGTH + 1} characters.`);
       break;
     case 'payoff': {
       if (draft.payAccountId === '') problems.push('Pick the loan or card this pays down, or add a new one.');

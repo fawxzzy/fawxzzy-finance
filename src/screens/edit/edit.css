@@ -67,6 +67,7 @@
   gap: var(--fx-space-2);
 }
 .ed-choice {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--fx-space-3);
@@ -82,6 +83,8 @@
   background: rgb(var(--fx-panel-strong));
 }
 .ed-choice input {
+  position: relative;
+  z-index: 1;
   flex: none;
   width: 22px;
   height: 22px;
@@ -95,6 +98,12 @@
 }
 .ed-choice-label {
   font-weight: var(--fx-weight-medium);
+}
+/* The label stretches over the whole card so a tap anywhere on it picks it. */
+label.ed-choice-label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 .ed-choice:focus-within {
   outline: var(--fx-stroke-focus) solid rgb(var(--fx-accent));

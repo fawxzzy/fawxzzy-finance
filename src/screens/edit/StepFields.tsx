@@ -1,14 +1,14 @@
 // The fields of each step of the add / edit form. Every input has a visible label, so screen readers get it
 // for free; nothing here validates (draft.ts does) and nothing here saves (EditScreen does).
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { isDebtAccount, type Account, type BillType, type FinanceData } from '../../domain';
+import { MAX_CATEGORY_LENGTH, categoryList } from '../settings/categories';
 import { BILL_TYPES, BILL_TYPE_HELP, BILL_TYPE_LABEL } from '../bills/model';
 import {
   BILL_REPEATS,
   CONTRACT_INTERVALS,
   NEW_ACCOUNT,
   PAYCHECK_REPEATS,
-  SUGGESTED_CATEGORIES,
   canSaveForIt,
   endIsRequired,
   usesEndDate,
@@ -43,27 +43,48 @@ function Choices<T extends string>({
     <fieldset className="ed-choices">
       <legend className="field-label">{legend}</legend>
       {options.map((option) => (
-        <label key={option.value} className={`ed-choice${value === option.value ? ' is-picked' : ''}`}>
-          <input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />
-          <span className="ed-choice-text">
-            <span className="ed-choice-label">{option.label}</span>
-            {option.help ? <span className="field-hint">{option.help}</span> : null}
-          </span>
-        </label>
+        <ChoiceCard key={option.value} option={option} name={name} picked={value === option.value} onPick={() => onChange(option.value)} />
       ))}
     </fieldset>
   );
 }
 
-function Toggle({ label, help, checked, onChange }: { label: string; help: string; checked: boolean; onChange: (value: boolean) => void }) {
+// A card is a div, not a label: the label element holds the name alone and the hint sits beside it
+// (aria-describedby), so a screen reader names the control by its label and reads the hint after it.
+// The label's ::after covers the whole card (edit.css), so tapping anywhere on it still picks it.
+function ChoiceCard<T extends string>({ option, name, picked, onPick }: { option: Choice<T>; name: string; picked: boolean; onPick: () => void }) {
+  const id = useId();
   return (
-    <label className="ed-choice ed-toggle">
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+    <div className={`ed-choice${picked ? ' is-picked' : ''}`}>
+      <input id={id} type="radio" name={name} value={option.value} checked={picked} onChange={onPick} aria-describedby={option.help ? `${id}-h` : undefined} />
       <span className="ed-choice-text">
-        <span className="ed-choice-label">{label}</span>
-        <span className="field-hint">{help}</span>
+        <label htmlFor={id} className="ed-choice-label">
+          {option.label}
+        </label>
+        {option.help ? (
+          <span id={`${id}-h`} className="field-hint">
+            {option.help}
+          </span>
+        ) : null}
       </span>
-    </label>
+    </div>
+  );
+}
+
+function Toggle({ label, help, checked, onChange }: { label: string; help: string; checked: boolean; onChange: (value: boolean) => void }) {
+  const id = useId();
+  return (
+    <div className="ed-choice ed-toggle">
+      <input id={id} type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} aria-describedby={`${id}-h`} />
+      <span className="ed-choice-text">
+        <label htmlFor={id} className="ed-choice-label">
+          {label}
+        </label>
+        <span id={`${id}-h`} className="field-hint">
+          {help}
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -84,10 +105,15 @@ function Text({
   maxLength?: number;
   required?: boolean;
 }) {
+  const id = useId();
   return (
-    <label className="field">
-      <span className="field-label">{label}</span>
+    <div className="field">
+      <label htmlFor={`${id}-i`} className="field-label">
+        {label}
+      </label>
       <input
+        id={`${id}-i`}
+        aria-describedby={hint ? `${id}-h` : undefined}
         className="input"
         value={value}
         inputMode={inputMode}
@@ -97,8 +123,12 @@ function Text({
         enterKeyHint="next"
         onChange={(event) => onChange(event.target.value)}
       />
-      {hint ? <span className="field-hint">{hint}</span> : null}
-    </label>
+      {hint ? (
+        <span id={`${id}-h`} className="field-hint">
+          {hint}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -254,9 +284,11 @@ export function StepFields({ step, draft, data, change, pickKind }: StepProps) {
       );
     case 'account':
       return (
-        <label className="field">
-          <span className="field-label">{isBill ? 'Paid from' : 'Deposits to'}</span>
-          <select className="input" value={draft.accountId} onChange={(event) => set({ accountId: event.target.value })}>
+        <div className="field">
+          <label htmlFor="ed-account" className="field-label">
+            {isBill ? 'Paid from' : 'Deposits to'}
+          </label>
+          <select id="ed-account" aria-describedby="ed-account-hint" className="input" value={draft.accountId} onChange={(event) => set({ accountId: event.target.value })}>
             <option value="">None</option>
             {data.accounts.map((account) => (
               <option key={account.id} value={account.id}>
@@ -264,18 +296,17 @@ export function StepFields({ step, draft, data, change, pickKind }: StepProps) {
               </option>
             ))}
           </select>
-          <span className="field-hint">
+          <span id="ed-account-hint" className="field-hint">
             {data.accounts.length === 0 ? 'You have no accounts yet. Skip this now and add them in Settings.' : 'Optional. Your accounts are listed in Settings.'}
           </span>
-        </label>
+        </div>
       );
     case 'category': {
-      const used = data.bills.map((bill) => bill.category?.trim() ?? '').filter(Boolean);
-      const chips = [...new Set([...SUGGESTED_CATEGORIES, ...used])];
+      const chips = categoryList(data);
       return (
         <>
-          <Text label="Category" value={draft.category} onChange={(category) => set({ category })} maxLength={40} hint="Optional. Pick one below or type your own." />
-          <div className="ed-chips" role="group" aria-label="Suggested categories">
+          <Text label="Category" value={draft.category} onChange={(category) => set({ category })} maxLength={MAX_CATEGORY_LENGTH} hint="Optional. Pick one below or type your own. Edit the list in Settings." />
+          <div className="ed-chips" role="group" aria-label="Categories">
             {chips.map((chip) => (
               <button key={chip} type="button" className="btn ed-chip" aria-pressed={draft.category === chip} onClick={() => set({ category: chip })}>
                 {chip}
