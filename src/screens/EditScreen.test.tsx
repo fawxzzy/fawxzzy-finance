@@ -191,4 +191,24 @@ describe('Edit a bill', () => {
     await open('/bills/nope-not-here');
     expect(await screen.findByText('That bill or paycheck is not here any more.')).toBeTruthy();
   });
+
+  it('keeps both an icon and a color picked back to back, before the screen redraws', async () => {
+    const store = await open('/bills/new');
+    const bill = store.getState().data.bills[0];
+    if (!bill) throw new Error('sample data has no bill');
+    cleanup();
+    window.history.replaceState(null, '', `/bills/${encodeURIComponent(bill.id)}`);
+    render(<App store={store} />);
+    await screen.findByRole('heading', { name: 'Review before you save' });
+    fireEvent.click(screen.getByRole('button', { name: 'Change icon' }));
+    const phone = screen.getByRole('button', { name: 'Phone' });
+    const teal = screen.getByRole('button', { name: 'Teal' });
+    // One act: React does not render between the two clicks, so each change meets the draft the other left.
+    act(() => {
+      phone.click();
+      teal.click();
+    });
+    expect(screen.getByRole('button', { name: 'Phone' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Teal' }).getAttribute('aria-pressed')).toBe('true');
+  });
 });

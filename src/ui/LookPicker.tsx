@@ -26,13 +26,15 @@ export function LookPicker({
   colorNoneLabel?: string;
   hint?: string;
 }) {
+  const hintId = `${idPrefix}-look-hint`;
+  const described = hint ? hintId : undefined;
   return (
     <>
       <div className="field">
         <span id={`${idPrefix}-icon-label`} className="field-label">
           Icon
         </span>
-        <div className="ed-looks" role="group" aria-labelledby={`${idPrefix}-icon-label`}>
+        <div className="ed-looks" role="group" aria-labelledby={`${idPrefix}-icon-label`} aria-describedby={described}>
           <button type="button" className="btn ed-look" aria-pressed={value.icon === ''} onClick={() => onChange({ icon: '' })}>
             <span className="ed-look-none" aria-hidden="true">
               &ndash;
@@ -51,7 +53,7 @@ export function LookPicker({
         <span id={`${idPrefix}-color-label`} className="field-label">
           Color
         </span>
-        <div className="ed-looks" role="group" aria-labelledby={`${idPrefix}-color-label`}>
+        <div className="ed-looks" role="group" aria-labelledby={`${idPrefix}-color-label`} aria-describedby={described}>
           <button type="button" className="btn ed-look" aria-pressed={value.color === ''} onClick={() => onChange({ color: '' })}>
             <span className="ed-look-none" aria-hidden="true">
               &ndash;
@@ -65,7 +67,11 @@ export function LookPicker({
             </button>
           ))}
         </div>
-        {hint ? <span className="field-hint">{hint}</span> : null}
+        {hint ? (
+          <span id={hintId} className="field-hint">
+            {hint}
+          </span>
+        ) : null}
       </div>
     </>
   );

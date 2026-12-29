@@ -1,7 +1,7 @@
 /* Icon and color pickers (bill and paycheck "look" step, set-aside sheet): buttons you press, 44px tall at least */
 .ed-looks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: var(--fx-space-2);
 }
 .ed-look {
@@ -11,7 +11,7 @@
   justify-content: center;
   gap: var(--fx-space-1);
   min-height: 64px;
-  padding: var(--fx-space-2);
+  padding: var(--fx-space-2) var(--fx-space-1);
   text-align: center;
 }
 .ed-look-text {

@@ -64,12 +64,18 @@
   margin-top: var(--fx-space-2);
 }
 .acc-check {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: var(--fx-space-3);
   align-items: start;
   margin-bottom: var(--fx-space-3);
   min-height: var(--fx-touch-target-preferred);
+}
+.acc-check label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 .acc-check input {
   width: 24px;
@@ -78,10 +84,6 @@
   accent-color: rgb(var(--fx-accent));
 }
 
-.acc-textlink {
-  color: rgb(var(--fx-accent));
-  text-decoration: underline;
-}
 
 /* A quiet link that starts a row lines up with the text above it. */
 .acc-card-actions .btn-quiet:first-child {

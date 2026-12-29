@@ -11,6 +11,7 @@
   margin-top: var(--fx-space-2);
 }
 .set-theme-option {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-areas: 'radio label' 'radio hint';
@@ -37,8 +38,13 @@
 }
 .set-theme-hint {
   grid-area: hint;
-  color: rgb(var(--fx-muted));
-  font-size: var(--fx-text-sm);
+  margin-top: 0;
+}
+/* The label stretches over the whole card so a tap anywhere on it picks it. */
+.set-theme-label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 .set-link {
   text-decoration: none;

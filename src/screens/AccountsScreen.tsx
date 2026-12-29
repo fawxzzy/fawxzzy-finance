@@ -127,7 +127,7 @@ export function AccountsScreen() {
         <p className="group-note">How each paycheck is divided on payday. With no split, the whole paycheck lands in its deposit account.</p>
         {splits.length === 0 ? (
           <p className="group-empty">
-            No paychecks yet. <Link to="/bills/new" className="acc-textlink">Add one on the Bills tab</Link>.
+            No paychecks yet. <Link to="/bills/new" className="text-link">Add one on the Bills tab</Link>.
           </p>
         ) : (
           splits.map((row) => (
@@ -138,7 +138,7 @@ export function AccountsScreen() {
               </p>
               <p className="row-sub">
                 {row.occurrence
-                  ? `${formatWithWeekday(row.occurrence.date)} · ${formatCents(row.occurrence.amountCents)}${row.isSplit ? '' : ' · not split'}`
+                  ? `${formatWithWeekday(row.occurrence.date)} · ${formatCents(row.occurrence.amountCents)}${row.isSplit ? '' : ' · no split set'}`
                   : canSplit(row.paycheck)
                     ? 'No payday in this cycle'
                     : 'Irregular: you add each payment when it lands'}
