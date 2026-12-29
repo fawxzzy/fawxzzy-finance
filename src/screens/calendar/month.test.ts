@@ -3,7 +3,7 @@ import { createMemoryRepository } from '../../data/memory-repository';
 import { emptyFinanceData } from '../../data/mutations';
 import { createFinanceStore } from '../../shell/store';
 import { makeSampleData, type FinanceData } from '../../domain';
-import { BILL_COLOR_NAMES, billColor, buildMonthGrid, dayDetail, longDate, monthTitle, shiftMonth, MAX_DOTS } from './month';
+import { BILL_COLOR_NAMES, billColor, buildMonthGrid, dayDetail, lineColor, longDate, monthTitle, shiftMonth, MAX_DOTS } from './month';
 
 const TODAY = '2027-01-18';
 const sample = (): FinanceData => makeSampleData(TODAY, 'basic');
@@ -125,5 +125,26 @@ describe('calendar dots use the bill own colour', () => {
     const plain = sample().bills[2];
     if (!plain) throw new Error('sample has a third bill');
     expect(billColor(plain)).toMatch(/^var\(--cal-/);
+  });
+});
+
+describe('paycheck colour on the calendar', () => {
+  it('a paycheck with its own colour draws its dot in it; without one the dot keeps the accent', () => {
+    const data = sample();
+    const plain = buildMonthGrid(data, TODAY, TODAY).weeks.flat().flatMap((cell) => cell.dots).filter((dot) => dot.kind === 'paycheck');
+    expect(plain.length).toBeGreaterThan(0);
+    expect(new Set(plain.map((dot) => dot.color))).toEqual(new Set(['rgb(var(--fx-accent))']));
+    const styled = { ...data, paychecks: data.paychecks.map((paycheck) => ({ ...paycheck, color: 'pink' })) };
+    const dots = buildMonthGrid(styled, TODAY, TODAY).weeks.flat().flatMap((cell) => cell.dots).filter((dot) => dot.kind === 'paycheck');
+    expect(new Set(dots.map((dot) => dot.color))).toEqual(new Set(['var(--cal-pink)']));
+  });
+  it('a paycheck row in the day list takes the paycheck colour too', () => {
+    const data = sample();
+    const paycheck = data.paychecks[0];
+    if (!paycheck) throw new Error('sample has a paycheck');
+    const styled = { ...data, paychecks: [{ ...paycheck, color: 'pink' }] };
+    const line = { key: 'paycheck:' + paycheck.id + ':x', name: 'p', amountCents: 1, countedCents: 1, confirmed: false, templateId: paycheck.id };
+    expect(lineColor(styled, line)).toBe('var(--cal-pink)');
+    expect(lineColor(data, line)).toBe('rgb(var(--fx-accent))');
   });
 });

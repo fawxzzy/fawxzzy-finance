@@ -1,8 +1,8 @@
 // The fields of each step of the add / edit form. Every input has a visible label, so screen readers get it
 // for free; nothing here validates (draft.ts does) and nothing here saves (EditScreen does).
 import { useId, type ReactNode } from 'react';
-import { BILL_COLOR_LABEL, BILL_COLOR_NAMES, BILL_ICONS, MAX_NOTES_LENGTH, isDebtAccount, type Account, type BillType, type FinanceData } from '../../domain';
-import { BillIcon } from '../../ui/BillIcon';
+import { MAX_NOTES_LENGTH, isDebtAccount, type Account, type BillType, type FinanceData } from '../../domain';
+import { LookPicker } from '../../ui/LookPicker';
 import { MAX_CATEGORY_LENGTH, categoryList } from '../settings/categories';
 import { BILL_TYPES, BILL_TYPE_HELP, BILL_TYPE_LABEL } from '../bills/model';
 import {
@@ -327,47 +327,17 @@ export function StepFields({ step, draft, data, change, pickKind }: StepProps) {
       );
     case 'look':
       return (
-        <>
-          <div className="field">
-            <span id="ed-icon-label" className="field-label">
-              Icon
-            </span>
-            <div className="ed-looks" role="group" aria-labelledby="ed-icon-label">
-              <button type="button" className="btn ed-look" aria-pressed={draft.icon === ''} onClick={() => set({ icon: '' })}>
-                <span className="ed-look-none" aria-hidden="true">
-                  &ndash;
-                </span>
-                <span className="ed-look-text">None</span>
-              </button>
-              {BILL_ICONS.map((icon) => (
-                <button key={icon.id} type="button" className="btn ed-look" aria-pressed={draft.icon === icon.id} onClick={() => set({ icon: icon.id })}>
-                  <BillIcon id={icon.id} size={24} />
-                  <span className="ed-look-text">{icon.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="field">
-            <span id="ed-color-label" className="field-label">
-              Color
-            </span>
-            <div className="ed-looks" role="group" aria-labelledby="ed-color-label">
-              <button type="button" className="btn ed-look" aria-pressed={draft.color === ''} onClick={() => set({ color: '' })}>
-                <span className="ed-look-none" aria-hidden="true">
-                  &ndash;
-                </span>
-                <span className="ed-look-text">Automatic</span>
-              </button>
-              {BILL_COLOR_NAMES.map((name) => (
-                <button key={name} type="button" className="btn ed-look" aria-pressed={draft.color === name} onClick={() => set({ color: name })}>
-                  <span className="ed-swatch" style={{ ['--swatch' as string]: `var(--cal-${name})` }} aria-hidden="true" />
-                  <span className="ed-look-text">{BILL_COLOR_LABEL[name]}</span>
-                </button>
-              ))}
-            </div>
-            <span className="field-hint">Optional. The color is the bill's dot on the Calendar; the icon shows beside the bill's name on the Bills list and the Calendar day list.</span>
-          </div>
-        </>
+        <LookPicker
+          idPrefix="ed"
+          value={draft}
+          onChange={set}
+          colorNoneLabel={isBill ? 'Automatic' : 'None'}
+          hint={
+            isBill
+              ? "Optional. The color is the bill's dot on the Calendar; the icon shows beside the bill's name on the Bills list and the Calendar day list."
+              : "Optional. The color is the paycheck's diamond on the Calendar; the icon shows beside its name on the Cycle, the Calendar day list and the Accounts screen."
+          }
+        />
       );
     case 'notes':
       return <Notes value={draft.notes} onChange={(notes) => set({ notes })} />;

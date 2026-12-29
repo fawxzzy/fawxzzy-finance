@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import type { FinanceData, SetAside } from '../../domain';
 import { Link } from '../../shell/router';
 import { InlineNotice } from '../../ui/Notice';
+import { LookPicker } from '../../ui/LookPicker';
 import { Sheet } from '../../ui/Sheet';
 import { checkSetAsideDraft, draftOf, newSetAsideId } from './model';
 
@@ -24,6 +25,7 @@ export function SetAsideSheet({
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [busy, setBusy] = useState(false);
   const amountHint = useId();
+  // Functional update, so an icon tap followed at once by a color tap keeps both.
   const set = (patch: Partial<typeof draft>) => setDraft((current) => ({ ...current, ...patch }));
 
   async function run(action: () => Promise<boolean>) {
@@ -84,7 +86,7 @@ export function SetAsideSheet({
           </select>
           {noAccounts ? (
             <span className="field-hint">
-              <Link to="/accounts">Add an account first</Link>, then come back.
+              <Link to="/accounts" className="sa-link">Add an account first</Link>, then come back.
             </span>
           ) : null}
         </label>
@@ -111,6 +113,12 @@ export function SetAsideSheet({
           </select>
           <span className="field-hint">Only pick one if the money leaves a different account than the paycheck lands in.</span>
         </label>
+        <LookPicker
+          idPrefix="sa"
+          value={draft}
+          onChange={set}
+          hint="Optional. Shows beside the set-aside on the Cycle, the Set-asides list and the paycheck split."
+        />
         <label className="sa-check">
           <input type="checkbox" checked={draft.enabled} onChange={(event) => set({ enabled: event.target.checked })} />
           <span>

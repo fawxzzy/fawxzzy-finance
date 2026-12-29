@@ -56,7 +56,7 @@ describe('paycheckSplit', () => {
   it('golden: the set-aside goes to savings and the rest to the deposit account', () => {
     const data = goldenData();
     expect(paycheckSplit(data, firstPaycheck(data), GOLDEN_TODAY)).toEqual([
-      { kind: 'setaside', label: 'Test Groceries', accountId: 'savings', amountCents: 20000 },
+      { kind: 'setaside', label: 'Test Groceries', setAsideId: 'groceries', accountId: 'savings', amountCents: 20000 },
       { kind: 'remainder', label: 'What is left', accountId: 'checking', amountCents: 180000 },
     ]);
   });
@@ -131,7 +131,7 @@ describe('paycheckSplit', () => {
 
   it('a set-aside with no target account has a part with no account', () => {
     const data = goldenData({ setAsides: [{ id: 's', name: 'Test loose', amountCents: 5000, enabled: true }] });
-    expect(paycheckSplit(data, firstPaycheck(data), GOLDEN_TODAY)[0]).toEqual({ kind: 'setaside', label: 'Test loose', amountCents: 5000 });
+    expect(paycheckSplit(data, firstPaycheck(data), GOLDEN_TODAY)[0]).toEqual({ kind: 'setaside', label: 'Test loose', setAsideId: 's', amountCents: 5000 });
   });
 
   it('a skipped paycheck or unknown template has no split', () => {

@@ -89,3 +89,21 @@ describe('Cycle screen', () => {
     expect(await screen.findByText(/Nothing here yet/)).toBeTruthy();
   });
 });
+
+describe('Cycle screen: icon and color on paychecks and set-asides', () => {
+  it('draws the badge beside a styled paycheck and set-aside row, and none beside plain ones', async () => {
+    window.history.replaceState(null, '', '/');
+    const sample = makeSampleData('2027-01-18', 'basic');
+    sample.paychecks = sample.paychecks.map((paycheck, i) => (i === 0 ? { ...paycheck, icon: 'bolt', color: 'amber' } : paycheck));
+    sample.setAsides = sample.setAsides.map((setAside) => ({ ...setAside, icon: 'cart' }));
+    const store = createFinanceStore({ repository: createMemoryRepository(sample), today: '2027-01-18', sampleData: makeSampleData });
+    render(<App store={store} />);
+    await screen.findByText('Left over (planned)');
+    const paycheckGroup = screen.getByRole('heading', { name: 'Paycheck' }).closest('section') as HTMLElement;
+    expect(paycheckGroup.querySelector('.bill-badge svg')).toBeTruthy();
+    const setAsideGroup = screen.getByRole('heading', { name: 'Set aside' }).closest('section') as HTMLElement;
+    expect(setAsideGroup.querySelector('.bill-badge svg')).toBeTruthy();
+    const billsGroup = screen.getByRole('heading', { name: 'Bills due' }).closest('section') as HTMLElement;
+    expect(billsGroup.querySelector('.bill-badge')).toBeNull();
+  });
+});

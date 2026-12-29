@@ -8,6 +8,7 @@ import {
   billColor,
   billOccurrences,
   endOfMonth,
+  ownColorOf,
   parseIso,
   paycheckLines,
   paycheckOccurrences,
@@ -128,16 +129,16 @@ export function buildMonthGrid(data: FinanceData, dateInMonth: IsoDate, today: I
   const gridStart = startOfWeek(monthStart);
   const gridEnd = addDays(startOfWeek(endOfMonth(dateInMonth)), 6);
   const names = new Map(data.bills.map((bill) => [bill.id, bill]));
-  const paycheckNames = new Map(data.paychecks.map((paycheck) => [paycheck.id, paycheck.name]));
+  const paychecks = new Map(data.paychecks.map((paycheck) => [paycheck.id, paycheck]));
   const byDate = new Map<IsoDate, DayDot[]>();
   const push = (date: IsoDate, dot: DayDot) => byDate.set(date, [...(byDate.get(date) ?? []), dot]);
 
   for (const occurrence of paycheckOccurrences(data, gridStart, gridEnd, today)) {
     push(occurrence.date, {
       key: occurrence.id,
-      name: paycheckNames.get(occurrence.templateId) ?? 'Paycheck',
+      name: paychecks.get(occurrence.templateId)?.name ?? 'Paycheck',
       kind: 'paycheck',
-      color: 'rgb(var(--fx-accent))',
+      color: ownColorOf(paychecks.get(occurrence.templateId) ?? {}) ?? 'rgb(var(--fx-accent))',
       state: dotState(occurrence),
       late: occurrence.status === 'Unconfirmed',
     });
@@ -203,5 +204,7 @@ export function dayDetail(data: FinanceData, date: IsoDate, today: IsoDate): Day
 /** The colour for a row in the day list: the bill's own colour, or the accent for a paycheck. */
 export function lineColor(data: FinanceData, line: CycleLine): string {
   const bill = data.bills.find((candidate) => candidate.id === line.templateId);
-  return bill ? billColor(bill) : 'rgb(var(--fx-accent))';
+  if (bill) return billColor(bill);
+  const paycheck = data.paychecks.find((candidate) => candidate.id === line.templateId);
+  return (paycheck ? ownColorOf(paycheck) : null) ?? 'rgb(var(--fx-accent))';
 }

@@ -1,9 +1,10 @@
 // Set-asides: a fixed amount moved out of each paycheck into one of your own accounts. Add, edit, turn off
 // and list them here. What they do to the cycle is computed by src/domain (computeCycle), never here.
 import { useEffect, useMemo, useState } from 'react';
-import { computeCycle, cycleContaining, formatCents, type SetAside } from '../domain';
+import { computeCycle, cycleContaining, formatCents, lookOf, type SetAside } from '../domain';
 import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { Link } from '../shell/router';
+import { BillBadge } from '../ui/BillIcon';
 import { Notice } from '../ui/Notice';
 import { appliesNowhere, routeWords } from './setasides/model';
 import { SetAsideSheet } from './setasides/SetAsideSheet';
@@ -56,6 +57,7 @@ export function SetAsidesScreen() {
                 >
                   <span className="row-main">
                     <span className="row-name">
+                      <BillBadge bill={lookOf(setAside)} fallback="rgb(var(--fx-accent))" size={16} />
                       {setAside.name}
                       {setAside.enabled ? null : <span className="tag">Off</span>}
                       {appliesNowhere(data, setAside) ? <span className="tag tag-amber">No paycheck</span> : null}

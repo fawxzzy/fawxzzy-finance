@@ -36,6 +36,9 @@
   font-size: var(--fx-text-sm);
 }
 .acc-part-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fx-space-2);
   min-width: 0;
   overflow-wrap: anywhere;
 }

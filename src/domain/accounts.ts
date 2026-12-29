@@ -24,6 +24,8 @@ export function isBalanceOld(account: Account, today: IsoDate): boolean {
 export interface SplitPart {
   kind: 'setaside' | 'coverBills' | 'remainder';
   label: string;
+  /** The set-aside this part comes from (kind 'setaside' only), so a screen can show its icon and colour. */
+  setAsideId?: string;
   accountId?: string;
   amountCents: Cents;
 }
@@ -61,6 +63,7 @@ export function paycheckSplit(data: FinanceData, occurrence: Occurrence, today: 
     .map((setAside) => ({
       kind: 'setaside' as const,
       label: setAside.name,
+      setAsideId: setAside.id,
       amountCents: setAside.amountCents,
       ...(setAside.toAccountId ? { accountId: setAside.toAccountId } : {}),
     }));

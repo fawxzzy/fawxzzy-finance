@@ -203,6 +203,8 @@ export function draftFromPaycheck(paycheck: Paycheck, data: FinanceData, today: 
     accountId: paycheck.depositAccountId ?? '',
     holidayRule: paycheck.holidayRule,
     isPrimary: paycheck.isPrimary === true,
+    icon: paycheck.icon ?? '',
+    color: paycheck.color ?? '',
   };
 }
 
@@ -243,7 +245,7 @@ export function stepsFor(draft: Draft, isNew: boolean): StepId[] {
     steps.push('look', 'category', 'options', 'notes');
     if (draft.billType === 'payoff') steps.push('payoff');
   } else {
-    steps.push('paycheck');
+    steps.push('look', 'paycheck');
   }
   return steps;
 }
@@ -421,7 +423,7 @@ function omit<T extends object>(value: T | undefined, keys: readonly string[]): 
 }
 
 const BILL_FIELDS = ['name', 'amountCents', 'schedule', 'category', 'accountId', 'paysAccountId', 'autoMarkPaid', 'dateIsEstimate', 'saveForIt', 'apr', 'billType', 'icon', 'color', 'notes'];
-const PAYCHECK_FIELDS = ['name', 'amountCents', 'schedule', 'holidayRule', 'contractInterval', 'depositAccountId', 'isPrimary'];
+const PAYCHECK_FIELDS = ['name', 'amountCents', 'schedule', 'holidayRule', 'contractInterval', 'depositAccountId', 'isPrimary', 'icon', 'color'];
 
 /** Turns a checked draft into stored records. Fields the form does not ask about (paused, pay split) are kept as they were. */
 export function planSave(draft: Draft, data: FinanceData, newId: (prefix: string) => string): SavePlan {
@@ -440,6 +442,8 @@ export function planSave(draft: Draft, data: FinanceData, newId: (prefix: string
       ...(contract ? { contractInterval: contract } : {}),
       ...(draft.accountId !== '' ? { depositAccountId: draft.accountId } : {}),
       ...(draft.isPrimary ? { isPrimary: true } : {}),
+      ...(isBillIcon(draft.icon) ? { icon: draft.icon } : {}),
+      ...(isStoredBillColor(draft.color) ? { color: draft.color.trim() } : {}),
     };
     const unflagged = draft.isPrimary
       ? data.paychecks.filter((other) => other.id !== paycheck.id && other.isPrimary).map((other) => omit(other, ['isPrimary']) as Paycheck)

@@ -38,6 +38,14 @@
   margin-bottom: var(--fx-space-2);
 }
 
+/* "Add an account first": a link in a hint, still a 44px touch target. */
+.sa-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: rgb(var(--fx-accent));
+  text-decoration: underline;
+}
 .sa-textlink {
   color: rgb(var(--fx-accent));
   text-decoration: underline;

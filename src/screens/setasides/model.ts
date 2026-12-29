@@ -1,7 +1,7 @@
 // Pure parts of the Set-asides screen: the form check, names and the words on each row.
 // A set-aside's effect on the cycle is computed only by src/domain (computeCycle, paycheckSplit);
 // nothing here adds money up.
-import { primaryPaycheck, type Account, type FinanceData, type Paycheck, type SetAside } from '../../domain';
+import { isBillIcon, isStoredBillColor, primaryPaycheck, type Account, type FinanceData, type Paycheck, type SetAside } from '../../domain';
 import { centsToInput, parseMoneyInput } from '../../shell/money-input';
 
 export const NAME_MAX = 40;
@@ -18,6 +18,10 @@ export interface SetAsideDraft {
   /** Account id the money leaves, or '' for the paycheck's deposit account. */
   fromAccountId: string;
   enabled: boolean;
+  /** One of BILL_ICONS, or '' for none. */
+  icon: string;
+  /** One of BILL_COLOR_NAMES (or a stored #hex), or '' for none. */
+  color: string;
 }
 
 export function draftOf(setAside: SetAside | null): SetAsideDraft {
@@ -28,6 +32,8 @@ export function draftOf(setAside: SetAside | null): SetAsideDraft {
     fromPaycheckId: setAside?.fromPaycheckId ?? '',
     fromAccountId: setAside?.fromAccountId ?? '',
     enabled: setAside?.enabled ?? true,
+    icon: setAside?.icon ?? '',
+    color: setAside?.color ?? '',
   };
 }
 
@@ -55,7 +61,9 @@ export function checkSetAsideDraft(draft: SetAsideDraft, data: FinanceData, exis
   if (draft.fromPaycheckId !== '' && !data.paychecks.some((paycheck) => paycheck.id === draft.fromPaycheckId)) {
     return { ok: false, problem: 'That paycheck is no longer in your list. Pick another.' };
   }
-  const { id: _id, name: _name, amountCents: _amount, enabled: _enabled, fromPaycheckId: _p, fromAccountId: _f, toAccountId: _t, ...kept } =
+  if (draft.icon !== '' && !isBillIcon(draft.icon)) return { ok: false, problem: 'Pick an icon from the list, or choose none.' };
+  if (draft.color !== '' && !isStoredBillColor(draft.color)) return { ok: false, problem: 'Pick a color from the list, or choose none.' };
+  const { id: _id, name: _name, amountCents: _amount, enabled: _enabled, fromPaycheckId: _p, fromAccountId: _f, toAccountId: _t, icon: _i, color: _c, ...kept } =
     existing ?? ({} as SetAside);
   return {
     ok: true,
@@ -65,6 +73,8 @@ export function checkSetAsideDraft(draft: SetAsideDraft, data: FinanceData, exis
       amountCents: cents,
       enabled: draft.enabled,
       toAccountId: draft.toAccountId,
+      ...(draft.icon !== '' ? { icon: draft.icon } : {}),
+      ...(draft.color !== '' ? { color: draft.color.trim() } : {}),
       ...(draft.fromPaycheckId !== '' ? { fromPaycheckId: draft.fromPaycheckId } : {}),
       ...(draft.fromAccountId !== '' ? { fromAccountId: draft.fromAccountId } : {}),
     },

@@ -41,13 +41,17 @@ export function reviewRows(draft: Draft, data: FinanceData): ReviewRow[] {
     }
   }
   rows.push({ label: isBill ? 'Paid from' : 'Deposits to', value: accountName(draft.accountId), step: 'account' });
+  rows.push({
+    label: 'Icon',
+    value: isBillIcon(draft.icon) ? billIconLabel(draft.icon) : 'None',
+    step: 'look',
+  });
+  rows.push({
+    label: 'Color',
+    value: isBillColor(draft.color) ? BILL_COLOR_LABEL[draft.color] : isStoredBillColor(draft.color) ? 'Custom' : isBill ? 'Automatic' : 'None',
+    step: 'look',
+  });
   if (isBill) {
-    rows.push({
-      label: 'Icon',
-      value: isBillIcon(draft.icon) ? billIconLabel(draft.icon) : 'None',
-      step: 'look',
-    });
-    rows.push({ label: 'Color', value: isBillColor(draft.color) ? BILL_COLOR_LABEL[draft.color] : isStoredBillColor(draft.color) ? 'Custom' : 'Automatic', step: 'look' });
     rows.push({ label: 'Category', value: draft.category.trim() || 'None', step: 'category' });
     rows.push({ label: 'Date is a guess', value: yes(draft.dateIsEstimate), step: 'options' });
     rows.push({ label: 'Auto mark paid', value: yes(draft.autoMarkPaid), step: 'options' });

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import type { FinanceData, Paycheck } from '../../domain';
+import { lookOf, type FinanceData, type Paycheck } from '../../domain';
+import { BillBadge } from '../../ui/BillIcon';
 import { InlineNotice } from '../../ui/Notice';
 import { Sheet } from '../../ui/Sheet';
 import { splitDraftOf, withSplit } from './model';
@@ -38,6 +39,7 @@ export function SplitSheet({
   return (
     <Sheet title={`${paycheck.name} split`} onClose={onClose}>
       <p className="sheet-sub">
+        <BillBadge bill={lookOf(paycheck)} fallback="rgb(var(--fx-accent))" size={16} />{' '}
         {deposit ? `Lands in ${deposit.nickname}.` : 'No deposit account yet.'} Set-asides are the fixed parts of the split; add them on the Set-asides screen.
       </p>
       <form onSubmit={(event) => void submit(event)} noValidate>
@@ -45,7 +47,7 @@ export function SplitSheet({
           <input
             type="checkbox"
             checked={draft.coverBills}
-            onChange={(event) => setDraft({ ...draft, coverBills: event.target.checked })}
+            onChange={(event) => setDraft((current) => ({ ...current, coverBills: event.target.checked }))}
           />
           <span>
             <span className="field-label">Keep enough to cover this cycle’s bills</span>
@@ -57,7 +59,7 @@ export function SplitSheet({
           <select
             className="input"
             value={draft.remainderAccountId}
-            onChange={(event) => setDraft({ ...draft, remainderAccountId: event.target.value })}
+            onChange={(event) => setDraft((current) => ({ ...current, remainderAccountId: event.target.value }))}
           >
             <option value="">{deposit ? `${deposit.nickname} (deposit)` : 'The deposit account'}</option>
             {data.accounts

@@ -1,9 +1,10 @@
 // Accounts: each account's balance and where it should stand after this cycle, how each paycheck is
 // split on payday, and the estimated payoff date of loans and cards. Every number comes from src/domain.
 import { useEffect, useMemo, useState } from 'react';
-import { cycleContaining, formatCents, formatWithWeekday, type Account, type Paycheck } from '../domain';
+import { cycleContaining, formatCents, formatWithWeekday, lookOf, type Account, type Paycheck } from '../domain';
 import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { Link } from '../shell/router';
+import { BillBadge } from '../ui/BillIcon';
 import { Notice } from '../ui/Notice';
 import { BalanceSheet } from './accounts/BalanceSheet';
 import { SplitSheet } from './accounts/SplitSheet';
@@ -131,7 +132,10 @@ export function AccountsScreen() {
         ) : (
           splits.map((row) => (
             <div key={row.paycheck.id} className="acc-card">
-              <p className="row-name">{row.paycheck.name}</p>
+              <p className="row-name">
+                <BillBadge bill={lookOf(row.paycheck)} fallback="rgb(var(--fx-accent))" size={16} />
+                {row.paycheck.name}
+              </p>
               <p className="row-sub">
                 {row.occurrence
                   ? `${formatWithWeekday(row.occurrence.date)} · ${formatCents(row.occurrence.amountCents)}${row.isSplit ? '' : ' · not split'}`
@@ -144,6 +148,7 @@ export function AccountsScreen() {
                   {row.parts.map((part, index) => (
                     <li key={`${part.kind}-${part.label}-${index}`} className="acc-part">
                       <span className="acc-part-name">
+                        {part.look ? <BillBadge bill={part.look} fallback="rgb(var(--fx-accent))" size={16} /> : null}
                         {part.label}
                         {part.accountName ? ` to ${part.accountName}` : ''}
                       </span>
