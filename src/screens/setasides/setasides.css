@@ -1,0 +1,44 @@
+/* Set-asides screen. Only this screen uses these classes. */
+.sa-add {
+  margin-top: var(--fx-space-2);
+}
+.sa-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--fx-space-2);
+  margin-top: var(--fx-space-2);
+  padding: var(--fx-space-3);
+  border: var(--fx-stroke-normal) solid rgb(var(--fx-stroke));
+  border-radius: var(--fx-radius-panel);
+  background: rgb(var(--fx-panel));
+}
+.sa-total-value {
+  margin-left: auto;
+  font-size: var(--fx-text-2xl);
+  font-weight: var(--fx-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.sa-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--fx-space-3);
+  align-items: start;
+  margin-bottom: var(--fx-space-3);
+  min-height: var(--fx-touch-target-preferred);
+}
+.sa-check input {
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  accent-color: rgb(var(--fx-accent));
+}
+.sa-confirm {
+  margin-bottom: var(--fx-space-2);
+}
+
+.sa-textlink {
+  color: rgb(var(--fx-accent));
+  text-decoration: underline;
+}

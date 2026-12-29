@@ -40,3 +40,6 @@
   color: rgb(var(--fx-muted));
   font-size: var(--fx-text-sm);
 }
+.set-link {
+  text-decoration: none;
+}
