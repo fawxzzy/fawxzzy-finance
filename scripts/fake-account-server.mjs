@@ -16,10 +16,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export const FAKE_USERS = {
-  A: { id: '11111111-1111-4111-8111-111111111111', email: 'person@example.test' },
-  B: { id: '22222222-2222-4222-8222-222222222222', email: 'other@example.test' },
+  A: { id: 'a1a1a1a1-1111-4111-a111-a1a1a1a1a1a1', email: 'person@example.test' },
+  B: { id: 'b2b2b2b2-2222-4222-a222-b2b2b2b2b2b2', email: 'other@example.test' },
 };
-const SESSION_ID = '33333333-3333-4333-8333-333333333333';
+const SESSION_ID = 'c3c3c3c3-3333-4333-a333-c3c3c3c3c3c3';
 
 const b64url = (value) => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
 

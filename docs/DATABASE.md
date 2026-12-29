@@ -103,3 +103,8 @@ Runbook, in order:
 
 ## Scratch test stand-ins
 The pglite test stubs what Supabase provides: roles `anon`, `authenticated`, `service_role` (BYPASSRLS), schema `auth` with `auth.users (id)` and `auth.uid()` reading `request.jwt.claim.sub`. Real Supabase `auth.uid()` also reads `request.jwt.claims`; the policies only depend on it returning the caller's id.
+
+## Account sync notes (PR B)
+- `color` is trimmed on save (blank becomes null).
+- `settings` jsonb is refused above 12000 bytes (`SettingsTooBigError`, shown as a failed save) and categories are capped at 60.
+- APR: the app types at most 2 decimals. An older or imported value with a 3rd decimal (24.999) rounds to the nearest basis point (2500) and reads back as 25.
