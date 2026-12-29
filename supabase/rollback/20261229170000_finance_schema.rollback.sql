@@ -16,6 +16,9 @@
 
 begin;
 
+-- Dropping finance FKs locks auth.users: fail fast instead of blocking sign-ins for other apps.
+set local lock_timeout = '3s';
+
 do $guard$
 declare
   finance_oid oid := to_regnamespace('finance');

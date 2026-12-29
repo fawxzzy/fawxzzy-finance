@@ -28,6 +28,9 @@
 
 begin;
 
+-- FKs to auth.users take SHARE ROW EXCLUSIVE: fail fast instead of blocking sign-ins for other apps.
+set local lock_timeout = '3s';
+
 do $preflight$
 begin
   if to_regnamespace('finance') is not null then

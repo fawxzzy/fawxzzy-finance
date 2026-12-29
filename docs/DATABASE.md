@@ -57,13 +57,18 @@ Every foreign key is indexed by its leading columns (the test checks this), plus
 
 ## Applying (home session only)
 Workers never connect to the live database. The home session applies this after review:
-1. Approve the exact migration file by sha256 and take a read-only preimage (`finance` must not exist).
-2. Apply the file as written. It contains its own `begin; ... commit;`; if the runner already wraps each file in a transaction, apply through a path that does not (for example the SQL editor), so the explicit block is the only one.
+1. Approve the exact migration file by sha256 and take a read-only preimage (`finance` must not exist). Preflight: `select current_setting('server_version_num')::int >= 150000` must return true (`on delete set null (column)` needs Postgres 15 or later).
+2. Apply the file as written, with the Supabase SQL editor, psql, or the Management API query endpoint. Do NOT use `supabase db push` or MCP `apply_migration`: Mazer and Fitness share this Supabase project and their migration folders do not contain this version, so a push would see a history mismatch. These paths write no `supabase_migrations.schema_migrations` row; that is deliberate, and the file's sha256 plus the read-back below are the record. The file contains its own `begin; ... commit;`; if a runner wraps each file in a transaction, use a path that does not, so the explicit block is the only one. It sets `lock_timeout = '3s'` (transaction-local): the foreign keys to `auth.users` take SHARE ROW EXCLUSIVE, and it fails fast instead of blocking sign-ins for the other apps. If it fails on the lock, retry later.
 3. Add `finance` to the Data API exposed schemas (project API settings). That is a project setting, not part of the migration. Until then PostgREST cannot see the schema.
-4. Read back: the privilege matrix and policy counts above (the queries in `tests/db/finance-schema.test.ts` work as-is).
+4. Read back: the server version preflight above, the privilege matrix and policy counts above (the queries in `tests/db/finance-schema.test.ts` work as-is).
 
 ## Rollback
-`supabase/rollback/*_finance_schema.rollback.sql` drops schema `finance` with everything in it. It destroys all finance data: export first. It refuses and changes nothing when `finance` does not exist (`FINANCE_SCHEMA_MISSING`) or when any object outside `finance` (view, foreign key, trigger, policy, column default) depends on something inside it (`FINANCE_ROLLBACK_OUTSIDE_DEPENDENTS`, with the list), so `drop ... cascade` can never reach outside the schema.
+`supabase/rollback/*_finance_schema.rollback.sql` drops schema `finance` with everything in it. It destroys all finance data: export first. It refuses and changes nothing when `finance` does not exist (`FINANCE_SCHEMA_MISSING`) or when any object outside `finance` (view, foreign key, trigger, policy, column default) depends on something inside it (`FINANCE_ROLLBACK_OUTSIDE_DEPENDENTS`, with the list), so `drop ... cascade` can never reach outside the schema. It also sets a transaction-local `lock_timeout = '3s'`.
+
+Runbook, in order:
+1. Remove `finance` from the Data API exposed schemas (project API settings) first, so PostgREST stops serving the schema before it is dropped.
+2. Run the rollback SQL (SQL editor, psql or Management API query endpoint; same rule as applying).
+3. Verify the other apps' APIs (Mazer, Fitness, portal sign-in and a read) still work.
 
 ## Scratch test stand-ins
 The pglite test stubs what Supabase provides: roles `anon`, `authenticated`, `service_role` (BYPASSRLS), schema `auth` with `auth.users (id)` and `auth.uid()` reading `request.jwt.claim.sub`. Real Supabase `auth.uid()` also reads `request.jwt.claims`; the policies only depend on it returning the caller's id.
