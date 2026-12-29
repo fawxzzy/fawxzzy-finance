@@ -123,6 +123,21 @@ select:focus-visible {
   margin-bottom: var(--fx-space-1);
   font-weight: var(--fx-weight-medium);
 }
+/* Every label is a real 44px tap target (an emulator measures the label box, not the card it stretches over).
+   Padding grows the box to the touch minimum; the equal negative margin hands the space back, so the layout and
+   the look do not change. Only real <label>s: a legend or span heading is not a tap target. One shared rule: add a
+   new label or choice-row class here (a test in a11y-rules.test.tsx fails when one is left out). */
+label.field-label,
+label.ed-choice-label,
+label.sp-toggle-label,
+label.set-theme-label {
+  --tap-pad: calc((var(--fx-touch-target-min) - 1lh) / 2);
+  padding-block: var(--tap-pad);
+  margin-block: calc(-1 * var(--tap-pad));
+}
+label.field-label {
+  margin-bottom: calc(var(--fx-space-1) - var(--tap-pad));
+}
 .field-hint {
   display: block;
   margin-top: var(--fx-space-1);

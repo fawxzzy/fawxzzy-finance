@@ -99,3 +99,35 @@ describe('hints are tied to their control, outside the label', () => {
     await act(async () => undefined);
   });
 });
+
+describe('standalone labels are 44px tap targets', () => {
+  // An emulator check measures the <label> box itself, not the card its ::after stretches over, so a choice row whose
+  // label is one line of text (24px) fails the check even when the card is tall. One shared rule in app.css grows every
+  // label to the touch minimum (padding) and gives the space back (negative margin), so nothing moves.
+  const css = readFileSync(join(SRC, 'styles/app.css'), 'utf8');
+  const rule = css.match(/((?:label\.[\w-]+,\s*)+label\.[\w-]+)\s*\{([^}]*)\}/);
+  const covered = new Set([...(rule?.[1] ?? '').matchAll(/label\.([\w-]+)/g)].map((match) => match[1]));
+
+  it('the shared rule pads to the touch minimum and hands the space back', () => {
+    expect(rule, 'the shared label rule is missing from app.css').not.toBeNull();
+    const body = rule?.[2] ?? '';
+    expect(body).toMatch(/--tap-pad:\s*calc\(\(var\(--fx-touch-target-min\)\s*-\s*1lh\)\s*\/\s*2\)/);
+    expect(body).toMatch(/padding-block:\s*var\(--tap-pad\)/);
+    expect(body).toMatch(/margin-block:\s*calc\(-1\s*\*\s*var\(--tap-pad\)\)/);
+  });
+
+  it('covers the choice rows named by the live-site check', () => {
+    for (const name of ['ed-choice-label', 'sp-toggle-label', 'set-theme-label', 'field-label']) expect(covered.has(name), name).toBe(true);
+  });
+
+  it('every <label htmlFor=...> in the app carries a covered class', () => {
+    const bad: string[] = [];
+    for (const file of files) {
+      for (const tag of file.text.matchAll(/<label\b[^>]*\bhtmlFor=[^>]*>/g)) {
+        const classes = (tag[0].match(/className="([^"]*)"/)?.[1] ?? '').split(/\s+/);
+        if (!classes.some((name) => covered.has(name))) bad.push(`${file.path}: ${tag[0]}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
