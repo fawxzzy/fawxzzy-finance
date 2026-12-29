@@ -13,20 +13,11 @@ if (!root) throw new Error('Missing #root element');
 
 initTheme();
 
-<<<<<<< HEAD
-void createBoot().then((boot) => {
-  createRoot(root).render(
-    <StrictMode>
-      <App store={boot.store} banner={boot.banner} trackDeviceClock={boot.trackDeviceClock} account={boot.account} />
-    </StrictMode>,
-  );
-});
-=======
 void createBoot()
   .then((boot) => {
     createRoot(root).render(
       <StrictMode>
-        <App store={boot.store} banner={boot.banner} trackDeviceClock={boot.trackDeviceClock} />
+        <App store={boot.store} banner={boot.banner} trackDeviceClock={boot.trackDeviceClock} account={boot.account} />
       </StrictMode>,
     );
     dismissAfterFirstPaint();
@@ -35,7 +26,6 @@ void createBoot()
     dismissBootSplash(); // never leave the splash over an error
     throw error;
   });
->>>>>>> origin/main
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   void navigator.serviceWorker.register('/sw.js');
