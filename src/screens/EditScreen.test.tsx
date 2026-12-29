@@ -128,6 +128,10 @@ describe('Add a bill', () => {
     next();
     next(); // dates
     next(); // account
+    expect(screen.getByRole('heading', { name: 'Pick an icon and a color' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Internet' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Green' }));
+    next(); // look
     next(); // paycheck details
     expect(screen.getByRole('heading', { name: 'Review before you save' })).toBeTruthy();
     await act(async () => {
@@ -135,6 +139,7 @@ describe('Add a bill', () => {
     });
     const paycheck = store.getState().data.paychecks.find((candidate) => candidate.name === 'Sample Extra Pay');
     expect(paycheck?.amountCents).toBe(50000);
+    expect(paycheck).toMatchObject({ icon: 'wifi', color: 'green' });
   });
 
   it('keeps hint text out of every label, so a control is named by its label alone', async () => {

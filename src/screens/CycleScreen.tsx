@@ -6,6 +6,7 @@ import { Link } from '../shell/router';
 import { useCycleView, useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { CycleNav } from './cycle/CycleNav';
 import { LineRow } from './cycle/LineRow';
+import { lineLook } from './cycle/lineLook';
 import { useMarkFlow } from './cycle/useMarkFlow';
 import { Notice } from '../ui/Notice';
 import './cycle/spend-link.css';
@@ -83,7 +84,7 @@ export function CycleScreen() {
   const isEmpty = data.bills.length === 0 && data.paychecks.length === 0;
 
   const renderRow = (line: CycleLine) => (
-    <LineRow key={line.key} line={line} record={mark.recordOf(line)} onOpen={mark.onOpen} onSwipe={mark.onSwipe} />
+    <LineRow key={line.key} line={line} record={mark.recordOf(line)} onOpen={mark.onOpen} onSwipe={mark.onSwipe} look={lineLook(data, line)} />
   );
 
   if (status === 'loading') return <p className="group-empty">Opening your bills…</p>;

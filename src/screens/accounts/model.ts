@@ -10,6 +10,7 @@ import {
   isBalanceOld,
   isDebtAccount,
   isValidIsoDate,
+  lookOf,
   parseIso,
   paycheckOccurrences,
   paycheckSplit,
@@ -25,6 +26,7 @@ import {
   type Paycheck,
   type PayoffEstimate,
   type SplitPart,
+  type Styled,
 } from '../../domain';
 import { parseMoneyInput } from '../../shell/money-input';
 
@@ -112,6 +114,8 @@ export function withoutBalance(account: Account): Account {
 export interface SplitPartRow {
   kind: SplitPart['kind'];
   label: string;
+  /** The icon and colour of the set-aside this part comes from (kind 'setaside'); undefined for the other parts. */
+  look: Styled | undefined;
   /** Account nickname, or null when the part has no account to land in. */
   accountName: string | null;
   amountCents: Cents;
@@ -126,6 +130,11 @@ export interface SplitRow {
   isSplit: boolean;
 }
 
+const setAsideLook = (data: FinanceData, id: string): Styled | undefined => {
+  const setAside = data.setAsides.find((candidate) => candidate.id === id);
+  return setAside ? lookOf(setAside) : undefined;
+};
+
 /** Each paycheck's split on its payday in `cycle`, straight from the domain. Irregular paychecks list no parts. */
 export function splitRows(data: FinanceData, cycle: Cycle, today: IsoDate): SplitRow[] {
   const names = new Map(data.accounts.map((account) => [account.id, account.nickname]));
@@ -139,6 +148,7 @@ export function splitRows(data: FinanceData, cycle: Cycle, today: IsoDate): Spli
       parts: parts.map((part) => ({
         kind: part.kind,
         label: part.label,
+        look: part.setAsideId !== undefined ? setAsideLook(data, part.setAsideId) : undefined,
         accountName: part.accountId ? (names.get(part.accountId) ?? null) : null,
         amountCents: part.amountCents,
       })),

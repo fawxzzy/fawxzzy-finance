@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import type { FinanceData, Paycheck } from '../../domain';
+import { lookOf, type FinanceData, type Paycheck } from '../../domain';
+import { BillBadge } from '../../ui/BillIcon';
 import { InlineNotice } from '../../ui/Notice';
 import { Sheet } from '../../ui/Sheet';
 import { splitDraftOf, withSplit } from './model';
@@ -38,6 +39,7 @@ export function SplitSheet({
   return (
     <Sheet title={`${paycheck.name} split`} onClose={onClose}>
       <p className="sheet-sub">
+        <BillBadge bill={lookOf(paycheck)} fallback="rgb(var(--fx-accent))" size={16} />{' '}
         {deposit ? `Lands in ${deposit.nickname}.` : 'No deposit account yet.'} Set-asides are the fixed parts of the split; add them on the Set-asides screen.
       </p>
       <form onSubmit={(event) => void submit(event)} noValidate>

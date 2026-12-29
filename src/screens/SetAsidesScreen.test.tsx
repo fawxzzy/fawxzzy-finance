@@ -160,3 +160,31 @@ describe('reaching the screen', () => {
     expect(window.location.pathname).toBe('/setasides');
   });
 });
+
+describe('Set-asides: icon and color', () => {
+  it('keeps both when an icon is tapped and a color straight after, saves them, and draws the badge in the list', async () => {
+    const store = await open();
+    await click(screen.getByRole('button', { name: 'Edit Sample Groceries' }));
+    const dialog = await screen.findByRole('dialog');
+    await click(within(dialog).getByRole('button', { name: 'Shopping' }));
+    await click(within(dialog).getByRole('button', { name: 'Teal' }));
+    expect(within(dialog).getByRole('button', { name: 'Shopping' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(dialog).getByRole('button', { name: 'Teal' }).getAttribute('aria-pressed')).toBe('true');
+    await click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(store.getState().data.setAsides[0]).toMatchObject({ icon: 'cart', color: 'teal' });
+    const row = screen.getByRole('button', { name: 'Edit Sample Groceries' });
+    expect(row.querySelector('.bill-badge svg')).toBeTruthy();
+  });
+  it('a set-aside saved before icons existed still opens, lists with no badge and saves without them', async () => {
+    const store = await open();
+    expect(store.getState().data.setAsides[0]).not.toHaveProperty('icon');
+    const row = screen.getByRole('button', { name: 'Edit Sample Groceries' });
+    expect(row.querySelector('.bill-badge')).toBeNull();
+    await click(row);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Shopping' }).getAttribute('aria-pressed')).toBe('false');
+    await click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(store.getState().data.setAsides[0]).not.toHaveProperty('icon');
+    expect(store.getState().data.setAsides[0]).not.toHaveProperty('color');
+  });
+});

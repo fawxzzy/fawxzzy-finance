@@ -35,3 +35,20 @@ describe('BillBadge', () => {
     expect(container.querySelector('svg')).toBeNull();
   });
 });
+
+describe('BillBadge for paychecks and set-asides', () => {
+  it('uses the fallback colour when the item has an icon but no colour, and its own colour when it has one', () => {
+    const plain = render(<BillBadge bill={{ id: 'p', icon: 'bolt' }} fallback="red" />);
+    expect((plain.container.querySelector('.bill-badge') as HTMLElement).style.getPropertyValue('--badge')).toBe('red');
+    plain.unmount();
+    const own = render(<BillBadge bill={{ id: 'p', icon: 'bolt', color: 'teal' }} fallback="red" />);
+    expect((own.container.querySelector('.bill-badge') as HTMLElement).style.getPropertyValue('--badge')).toBe('var(--cal-teal)');
+  });
+  it('draws a stored #hex colour as a dot and still draws nothing for a plain item', () => {
+    const hex = render(<BillBadge bill={{ id: 'p', color: '#abc' }} fallback="red" />);
+    expect(hex.container.querySelector('.bill-badge-dot')).toBeTruthy();
+    hex.unmount();
+    const none = render(<BillBadge bill={{ id: 'p' }} fallback="red" />);
+    expect(none.container.firstChild).toBeNull();
+  });
+});

@@ -1,4 +1,4 @@
-import { billColorNameOf, billIconOf, formatCents, formatShort, formatWithWeekday, type Bill, type CycleLine, type OccurrenceRecord } from '../../domain';
+import { formatCents, formatShort, formatWithWeekday, hasLook, type CycleLine, type OccurrenceRecord, type Styled } from '../../domain';
 import { BillBadge } from '../../ui/BillIcon';
 import { CheckIcon } from '../../ui/icons';
 import { describeLine } from './describe';
@@ -19,8 +19,8 @@ export function LineRow({
   onSwipe: (line: CycleLine) => void;
   /** A colour chip before the name (the Calendar shows each bill in its own colour). Decorative; the name says it all. */
   accent?: string;
-  /** The bill's icon and colour: a badge replaces the chip when the bill has either. */
-  look?: Pick<Bill, 'id' | 'icon' | 'color'>;
+  /** The icon and colour of the bill, paycheck or set-aside behind the row: a badge replaces the chip when it has either. */
+  look?: (Styled & { fallback?: string }) | undefined;
 }) {
   const facts = describeLine(line);
   const dateText = line.date ? `${facts.datePrefix}${formatWithWeekday(line.date)}` : '';
@@ -41,8 +41,8 @@ export function LineRow({
     <>
       <span className="row-main">
         <span className="row-name">
-          {look && (billIconOf(look) !== null || billColorNameOf(look) !== null) ? (
-            <BillBadge bill={look} size={16} />
+          {look && hasLook(look) ? (
+            <BillBadge bill={look} size={16} {...(look.fallback !== undefined ? { fallback: look.fallback } : {})} />
           ) : accent ? (
             <span className="row-swatch" style={{ background: accent }} aria-hidden="true" />
           ) : null}

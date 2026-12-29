@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import type { FinanceData, SetAside } from '../../domain';
 import { Link } from '../../shell/router';
 import { InlineNotice } from '../../ui/Notice';
+import { LookPicker } from '../../ui/LookPicker';
 import { Sheet } from '../../ui/Sheet';
 import { checkSetAsideDraft, draftOf, newSetAsideId } from './model';
 
@@ -24,6 +25,10 @@ export function SetAsideSheet({
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [busy, setBusy] = useState(false);
   const amountHint = useId();
+  const toHint = useId();
+  const fromHint = useId();
+  const enabledHint = useId();
+  // Functional update, so an icon tap followed at once by a color tap keeps both.
   const set = (patch: Partial<typeof draft>) => setDraft((current) => ({ ...current, ...patch }));
 
   async function run(action: () => Promise<boolean>) {
@@ -72,9 +77,17 @@ export function SetAsideSheet({
             Dollars, like 200 or 200.50. A transfer, not spending.
           </span>
         </div>
-        <label className="field">
-          <span className="field-label">Moves to</span>
-          <select className="input" value={draft.toAccountId} onChange={(event) => set({ toAccountId: event.target.value })}>
+        <div className="field">
+          <label className="field-label" htmlFor={`${toHint}-select`}>
+            Moves to
+          </label>
+          <select
+            id={`${toHint}-select`}
+            className="input"
+            value={draft.toAccountId}
+            onChange={(event) => set({ toAccountId: event.target.value })}
+            aria-describedby={noAccounts ? toHint : undefined}
+          >
             <option value="">{noAccounts ? 'No accounts yet' : 'Pick an account'}</option>
             {data.accounts.map((account) => (
               <option key={account.id} value={account.id}>
@@ -83,11 +96,11 @@ export function SetAsideSheet({
             ))}
           </select>
           {noAccounts ? (
-            <span className="field-hint">
-              <Link to="/accounts">Add an account first</Link>, then come back.
+            <span id={toHint} className="field-hint">
+              <Link to="/accounts" className="text-link">Add an account first</Link>, then come back.
             </span>
           ) : null}
-        </label>
+        </div>
         <label className="field">
           <span className="field-label">From paycheck</span>
           <select className="input" value={draft.fromPaycheckId} onChange={(event) => set({ fromPaycheckId: event.target.value })}>
@@ -99,9 +112,17 @@ export function SetAsideSheet({
             ))}
           </select>
         </label>
-        <label className="field">
-          <span className="field-label">Taken from account</span>
-          <select className="input" value={draft.fromAccountId} onChange={(event) => set({ fromAccountId: event.target.value })}>
+        <div className="field">
+          <label className="field-label" htmlFor={`${fromHint}-select`}>
+            Taken from account
+          </label>
+          <select
+            id={`${fromHint}-select`}
+            className="input"
+            value={draft.fromAccountId}
+            onChange={(event) => set({ fromAccountId: event.target.value })}
+            aria-describedby={fromHint}
+          >
             <option value="">Where the paycheck lands</option>
             {data.accounts.map((account) => (
               <option key={account.id} value={account.id}>
@@ -109,15 +130,33 @@ export function SetAsideSheet({
               </option>
             ))}
           </select>
-          <span className="field-hint">Only pick one if the money leaves a different account than the paycheck lands in.</span>
-        </label>
-        <label className="sa-check">
-          <input type="checkbox" checked={draft.enabled} onChange={(event) => set({ enabled: event.target.checked })} />
-          <span>
-            <span className="field-label">On</span>
-            <span className="field-hint">Off keeps it saved but out of the math.</span>
+          <span id={fromHint} className="field-hint">
+            Only pick one if the money leaves a different account than the paycheck lands in.
           </span>
-        </label>
+        </div>
+        <LookPicker
+          idPrefix="sa"
+          value={draft}
+          onChange={set}
+          hint="Optional. Shows beside the set-aside on the Cycle, the Set-asides list and the paycheck split."
+        />
+        <div className="sa-check">
+          <input
+            id={`${enabledHint}-on`}
+            type="checkbox"
+            checked={draft.enabled}
+            aria-describedby={enabledHint}
+            onChange={(event) => set({ enabled: event.target.checked })}
+          />
+          <div>
+            <label htmlFor={`${enabledHint}-on`} className="field-label">
+              On
+            </label>
+            <span id={enabledHint} className="field-hint">
+              Off keeps it saved but out of the math.
+            </span>
+          </div>
+        </div>
         {problem ? <InlineNotice>{problem}</InlineNotice> : null}
         {confirmRemove && setAside ? (
           <div className="sa-confirm">

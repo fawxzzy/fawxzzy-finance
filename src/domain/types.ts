@@ -94,6 +94,10 @@ export interface Paycheck {
   coverBills?: boolean;
   /** Account that receives "whatever is left" of a split paycheck; defaults to the deposit account. */
   remainderAccountId?: string;
+  /** One of BILL_ICONS (billStyle.ts). Optional; drawn beside the paycheck's name. */
+  icon?: string;
+  /** One of BILL_COLOR_NAMES (billStyle.ts). Optional; the paycheck's Calendar dot and badge colour. */
+  color?: string;
 }
 
 export interface SetAside {
@@ -105,6 +109,10 @@ export interface SetAside {
   fromPaycheckId?: string;
   fromAccountId?: string;
   toAccountId?: string;
+  /** One of BILL_ICONS (billStyle.ts). Optional; drawn beside the set-aside's name. */
+  icon?: string;
+  /** One of BILL_COLOR_NAMES (billStyle.ts). Optional; the colour of the set-aside's badge. */
+  color?: string;
 }
 
 export type BillStatus =

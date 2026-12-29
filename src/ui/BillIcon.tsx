@@ -3,7 +3,7 @@
 // beside it always carries the bill's name, so the svg is hidden from screen readers.
 import type { ReactNode } from 'react';
 import './bill-badge.css';
-import { billColor, billColorNameOf, billIconOf, type Bill, type BillIconId } from '../domain';
+import { billColor, billColorNameOf, billIconOf, ownColorOf, type BillIconId, type Styled } from '../domain';
 
 const PATHS: Record<BillIconId, ReactNode> = {
   home: (
@@ -83,14 +83,17 @@ export function BillIcon({ id, size = 20 }: { id: BillIconId; size?: number }) {
 }
 
 /**
- * A round badge: the bill's icon in its colour. Shows nothing when the bill has neither an icon nor a
- * colour of its own (a plain bill keeps its plain row). With a colour but no icon it shows a solid dot.
+ * A round badge: the item's icon in its colour. Works for a bill, a paycheck or a set-aside (anything with
+ * an id, an icon and a colour). Shows nothing when it has neither an icon nor a colour of its own (a plain
+ * row stays plain). With a colour but no icon it shows a solid dot. With no colour of its own a bill takes
+ * one from its id; give `fallback` (a CSS colour) for items that should use a fixed one instead.
  */
-export function BillBadge({ bill, size = 20 }: { bill: Pick<Bill, 'id' | 'icon' | 'color'>; size?: number }) {
+export function BillBadge({ bill, size = 20, fallback }: { bill: Styled; size?: number; fallback?: string }) {
   const icon = billIconOf(bill);
-  if (icon === null && billColorNameOf(bill) === null) return null;
+  if (icon === null && billColorNameOf(bill) === null && ownColorOf(bill) === null) return null;
+  const colour = fallback !== undefined ? (ownColorOf(bill) ?? fallback) : billColor(bill);
   return (
-    <span className="bill-badge" style={{ ['--badge' as string]: billColor(bill) }} aria-hidden="true">
+    <span className="bill-badge" style={{ ['--badge' as string]: colour }} aria-hidden="true">
       {icon !== null ? <BillIcon id={icon} size={size} /> : <span className="bill-badge-dot" />}
     </span>
   );
