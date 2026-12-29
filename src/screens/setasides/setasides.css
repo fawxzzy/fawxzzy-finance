@@ -21,12 +21,18 @@
   font-variant-numeric: tabular-nums;
 }
 .sa-check {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: var(--fx-space-3);
   align-items: start;
   margin-bottom: var(--fx-space-3);
   min-height: var(--fx-touch-target-preferred);
+}
+.sa-check label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 .sa-check input {
   width: 24px;

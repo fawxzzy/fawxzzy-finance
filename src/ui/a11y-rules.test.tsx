@@ -4,7 +4,7 @@
 // Static scans cover every screen in every state; the DOM checks cover the screens the bug was found on.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { createMemoryRepository } from '../data/memory-repository';
@@ -26,9 +26,6 @@ function sourceFiles(dir: string): string[] {
 }
 const files = sourceFiles(SRC).map((path) => ({ path: path.slice(SRC.length + 1).replace(/\\/g, '/'), text: readFileSync(path, 'utf8') }));
 
-// Owned by the icon/color lane (SetAsideSheet.tsx); it still has a hint inside a label and an unclassed link.
-// Remove the entry when that lane lands; the "stale" tests below fail if the entry is no longer needed.
-const PENDING_OTHER_LANE = ['screens/setasides/SetAsideSheet.tsx'];
 
 describe('no .field-hint inside a <label>', () => {
   const offenders = (text: string): number => {
@@ -37,14 +34,8 @@ describe('no .field-hint inside a <label>', () => {
     return count;
   };
   it('holds in every screen and sheet', () => {
-    const bad = files.filter((file) => !PENDING_OTHER_LANE.includes(file.path) && offenders(file.text) > 0).map((file) => file.path);
+    const bad = files.filter((file) => offenders(file.text) > 0).map((file) => file.path);
     expect(bad).toEqual([]);
-  });
-  it('the pending-lane exception is still needed (else delete it)', () => {
-    for (const path of PENDING_OTHER_LANE) {
-      const file = files.find((entry) => entry.path === path);
-      expect(file && offenders(file.text) > 0, `${path} no longer needs the exception`).toBe(true);
-    }
   });
 });
 
@@ -58,13 +49,13 @@ describe('inline links are 44px tap targets', () => {
   it('every <Link> is a button, a row, a dock tab, or a .text-link', () => {
     const bad: string[] = [];
     for (const file of files) {
-      if (PENDING_OTHER_LANE.includes(file.path) || file.path === 'shell/router.tsx') continue; // router.tsx defines Link itself
+      if (file.path === 'shell/router.tsx') continue; // router.tsx defines Link itself
       for (const tag of file.text.matchAll(/<(?:Link|a)\b[^>]*>/g)) if (!/className="[^"]*\b(btn|text-link|row|bl-link|dock-link)\b/.test(tag[0])) bad.push(`${file.path}: ${tag[0]}`);
     }
     expect(bad).toEqual([]);
   });
   it('no per-spot link classes are left behind', () => {
-    for (const file of files) expect(file.text, file.path).not.toMatch(/acc-textlink|sa-textlink/);
+    for (const file of files) expect(file.text, file.path).not.toMatch(/acc-textlink|sa-textlink|sa-link/);
   });
   it('the Set-asides and Accounts links carry the class', async () => {
     const store = createFinanceStore({ repository: createMemoryRepository(makeSampleData(TODAY, 'busy')), today: TODAY, sampleData: makeSampleData });
@@ -82,7 +73,42 @@ describe('inline links are 44px tap targets', () => {
   });
 });
 
+describe('the set-aside sheet', () => {
+  it('has a .text-link to add an account and a checkbox hint outside its label', async () => {
+    const empty = makeSampleData(TODAY, 'busy');
+    const store = createFinanceStore({ repository: createMemoryRepository({ ...empty, accounts: [], setAsides: [] }), today: TODAY, sampleData: makeSampleData });
+    window.history.replaceState(null, '', '/setasides');
+    render(<App store={store} />);
+    const add = await screen.findByRole('button', { name: 'Add a set-aside' });
+    await act(async () => {
+      fireEvent.click(add);
+    });
+    const link = await screen.findByRole('link', { name: 'Add an account first' });
+    expect(link.className).toContain('text-link');
+    expect(link.closest('label')).toBeNull();
+    const on = screen.getByRole('checkbox', { name: 'On' });
+    const hint = document.getElementById(on.getAttribute('aria-describedby') ?? '');
+    expect(hint?.classList.contains('field-hint')).toBe(true);
+    expect(hint?.closest('label')).toBeNull();
+    expect(document.querySelectorAll('label .field-hint').length).toBe(0);
+  });
+});
+
+describe('draft updates never lose a rapid second change', () => {
+  it('no screen or sheet sets a draft from a stale object', () => {
+    // setDraft({ ...draft, x }) reads the draft of the render that made the handler; a second tap before the
+    // re-render overwrites the first. Use setDraft((current) => ({ ...current, x })).
+    const bad = files.filter((file) => /setDraft\(\s*\{/.test(file.text)).map((file) => file.path);
+    expect(bad).toEqual([]);
+  });
+});
+
 describe('hints are tied to their control, outside the label', () => {
+  it('the icon and color pickers describe both groups with their hint', () => {
+    const text = files.find((file) => file.path === 'ui/LookPicker.tsx')?.text ?? '';
+    expect(text.match(/aria-describedby=\{described\}/g)?.length).toBe(2);
+    expect(text).toMatch(/id=\{hintId\}/);
+  });
   it('Settings theme options', async () => {
     const store = createFinanceStore({ repository: createMemoryRepository(makeSampleData(TODAY, 'busy')), today: TODAY, sampleData: makeSampleData });
     window.history.replaceState(null, '', '/settings');

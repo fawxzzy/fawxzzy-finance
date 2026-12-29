@@ -89,6 +89,24 @@ describe('data export', () => {
     expect(exportFilename(TODAY)).toBe('fawxzzy-finance-2027-01-18.json');
   });
   const LONG = ['12345', '67890'].join('');
+  it('includes the icon and color of bills, paychecks and set-asides', () => {
+    const data = sample();
+    const [bill] = data.bills;
+    const [paycheck] = data.paychecks;
+    const [setAside] = data.setAsides;
+    if (!bill || !paycheck || !setAside) throw new Error('sample has all three');
+    const styled: FinanceData = {
+      ...data,
+      bills: [{ ...bill, icon: 'home', color: 'blue' }],
+      paychecks: [{ ...paycheck, icon: 'bolt', color: 'amber' }],
+      setAsides: [{ ...setAside, icon: 'cart', color: 'teal' }],
+    };
+    const file = exportData(styled, TODAY);
+    expect(file.data.paychecks[0]).toMatchObject({ icon: 'bolt', color: 'amber' });
+    expect(file.data.setAsides[0]).toMatchObject({ icon: 'cart', color: 'teal' });
+    expect(file.data.bills[0]).toMatchObject({ icon: 'home', color: 'blue' });
+    expect(exportData(data, TODAY).data.setAsides[0]).not.toHaveProperty('icon');
+  });
   it('never carries an account number: only a nickname, a type and 1 to 4 last digits', () => {
     const data = sample();
     const dirty: FinanceData = { ...data, accounts: [...data.accounts, { id: 'z', nickname: 'Bad', type: 'checking', last4: LONG } as Account] };

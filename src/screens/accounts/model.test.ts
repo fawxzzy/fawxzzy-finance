@@ -131,6 +131,12 @@ describe('splitRows', () => {
     // The parts add up to the paycheck.
     expect(row?.parts.reduce((total, part) => total + part.amountCents, 0)).toBe(occurrence.amountCents);
   });
+  it('carries the icon and color of the set-aside behind a split part, and nothing for the other parts', () => {
+    const styled: FinanceData = { ...basic, setAsides: basic.setAsides.map((setAside) => ({ ...setAside, icon: 'cart', color: 'teal' })) };
+    const [row] = splitRows(styled, cycleContaining(styled, TODAY), TODAY);
+    expect(row?.parts[0]?.look).toMatchObject({ icon: 'cart', color: 'teal' });
+    expect(row?.parts[1]?.look).toBeUndefined();
+  });
   it('shows one whole-paycheck part when nothing is split', () => {
     const data: FinanceData = { ...basic, setAsides: [] };
     const [row] = splitRows(data, cycleContaining(data, TODAY), TODAY);

@@ -92,3 +92,32 @@ export function cleanNotes(text: string): string | undefined {
   const trimmed = text.trim();
   return trimmed === '' ? undefined : trimmed.slice(0, MAX_NOTES_LENGTH);
 }
+
+/** Anything that can carry an icon and a colour: a bill, a paycheck or a set-aside. */
+export interface Styled {
+  id: string;
+  icon?: string | undefined;
+  color?: string | undefined;
+}
+
+/** Just the icon and colour a record carries, ready to hand to `BillBadge`; fields it lacks are left off. */
+export function lookOf(item: Styled, fallback?: string): Styled & { fallback?: string } {
+  return {
+    id: item.id,
+    ...(item.icon !== undefined ? { icon: item.icon } : {}),
+    ...(item.color !== undefined ? { color: item.color } : {}),
+    ...(fallback !== undefined ? { fallback } : {}),
+  };
+}
+
+/** The colour a paycheck or set-aside was given (a palette name or a stored #hex), or null when it has none. */
+export function ownColorOf(item: { color?: unknown }): string | null {
+  const own = typeof item.color === 'string' ? item.color.trim() : '';
+  if ((BILL_COLOR_NAMES as readonly string[]).includes(own)) return `var(--cal-${own})`;
+  return HEX_COLOR.test(own) ? own : null;
+}
+
+/** True when the item has a valid icon or a valid colour of its own (so a badge is worth drawing). */
+export function hasLook(item: { icon?: unknown; color?: unknown }): boolean {
+  return isBillIcon(item.icon) || ownColorOf(item) !== null;
+}

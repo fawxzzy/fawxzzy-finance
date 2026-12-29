@@ -1,0 +1,39 @@
+/* Icon and color pickers (bill and paycheck "look" step, set-aside sheet): buttons you press, 44px tall at least */
+.ed-looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: var(--fx-space-2);
+}
+.ed-look {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fx-space-1);
+  min-height: 64px;
+  padding: var(--fx-space-2) var(--fx-space-1);
+  text-align: center;
+}
+.ed-look-text {
+  font-size: var(--fx-text-sm);
+  line-height: var(--fx-leading-tight);
+  overflow-wrap: anywhere;
+}
+.ed-look-none {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+.ed-look[aria-pressed='true'] {
+  background: rgb(var(--fx-accent));
+  border-color: rgb(var(--fx-accent));
+  color: rgb(var(--fx-on-accent));
+}
+.ed-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 2px rgb(var(--fx-panel));
+}
