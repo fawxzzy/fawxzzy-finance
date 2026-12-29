@@ -1,0 +1,161 @@
+// Types only. Contract: docs/DOMAIN-RULES.md. Money is integer cents; dates are local calendar dates.
+
+/** Local calendar date, `YYYY-MM-DD`. */
+export type IsoDate = string;
+/** Integer cents. Never a float. */
+export type Cents = number;
+
+export type BillRepeats =
+  | 'daily'
+  | 'weekly'
+  | 'biweekly'
+  | 'semimonthly'
+  | 'monthly'
+  | 'every_n_months'
+  | 'yearly'
+  | 'one_time';
+
+export type PaycheckRepeats =
+  | 'weekly'
+  | 'biweekly'
+  | 'semimonthly'
+  | 'monthly'
+  | 'irregular'
+  | 'contract'
+  | 'one_time';
+
+export type ContractInterval = 'weekly' | 'biweekly' | 'monthly';
+export type HolidayRule = 'before' | 'after';
+export type AccountType = 'checking' | 'savings' | 'credit_card' | 'loan' | 'cash';
+export type OccurrenceKind = 'bill' | 'paycheck' | 'setaside';
+
+export interface Schedule<R extends string = string> {
+  repeats: R;
+  anchor: IsoDate;
+  dayOfMonth?: number;
+  secondDayOfMonth?: number;
+  everyMonths?: number;
+  start?: IsoDate;
+  end?: IsoDate;
+}
+
+export interface Account {
+  id: string;
+  nickname: string;
+  type: AccountType;
+  /** At most 4 digits; never a full account number. */
+  last4?: string;
+  balanceCents?: Cents;
+  balanceAsOf?: IsoDate;
+}
+
+export interface Bill {
+  id: string;
+  name: string;
+  amountCents: Cents;
+  schedule: Schedule<BillRepeats>;
+  category?: string;
+  /** Account the bill is paid from. */
+  accountId?: string;
+  /** Set when this bill is the payment of a credit-card or loan account. */
+  paysAccountId?: string;
+  autoMarkPaid?: boolean;
+  dateIsEstimate?: boolean;
+  /** Yearly or every_n_months bills: reserve a share each cycle. */
+  saveForIt?: boolean;
+  /** APR percent, for payoff estimates on loans and cards. */
+  apr?: number;
+  paused?: boolean;
+  pausedReason?: string;
+}
+
+export interface Paycheck {
+  id: string;
+  name: string;
+  amountCents: Cents;
+  schedule: Schedule<PaycheckRepeats>;
+  holidayRule: HolidayRule;
+  /** Required with `repeats: 'contract'`; the schedule must also carry an `end`. */
+  contractInterval?: ContractInterval;
+  depositAccountId?: string;
+  isPrimary?: boolean;
+  /** Optional part of the paycheck that covers this cycle's bills from the deposit account. */
+  coverBills?: boolean;
+}
+
+export interface SetAside {
+  id: string;
+  name: string;
+  amountCents: Cents;
+  enabled: boolean;
+  /** Defaults to the primary paycheck when absent. */
+  fromPaycheckId?: string;
+  fromAccountId?: string;
+  toAccountId?: string;
+}
+
+export type BillStatus =
+  | 'Skipped'
+  | 'Paid'
+  | 'AutoMarked'
+  | 'Unconfirmed'
+  | 'EstimatedDate'
+  | 'Expected';
+
+export type PaycheckStatus = 'Skipped' | 'Received' | 'Unconfirmed' | 'Expected';
+export type OccurrenceStatus = BillStatus | PaycheckStatus;
+export type RecordStatus = 'paid' | 'skipped' | 'received' | null;
+
+/** Stored override of a generated occurrence, keyed by identity. */
+export interface OccurrenceRecord {
+  /** `${kind}:${templateId}:${scheduledDate}` */
+  id: string;
+  kind: OccurrenceKind;
+  templateId: string;
+  scheduledDate: IsoDate;
+  status: RecordStatus;
+  actualAmountCents?: Cents;
+  actualDate?: IsoDate;
+  overrideAmountCents?: Cents;
+  overrideDate?: IsoDate;
+  note?: string;
+  /** Irregular paychecks: a record with no generated twin. */
+  manual?: boolean;
+}
+
+/** A generated (and record-merged) occurrence ready to display and sum. */
+export interface Occurrence {
+  id: string;
+  kind: OccurrenceKind;
+  templateId: string;
+  scheduledDate: IsoDate;
+  /** Effective date after holiday shift and overrides. */
+  date: IsoDate;
+  amountCents: Cents;
+  status: OccurrenceStatus;
+  movedFrom?: IsoDate;
+}
+
+export interface Settings {
+  allowanceEnabled: boolean;
+  allowanceCents: Cents;
+  reminderDaysBefore: number;
+  remindersEnabled: boolean;
+  savingsTargetCents?: Cents;
+}
+
+export interface SpendLog {
+  id: string;
+  date: IsoDate;
+  amountCents: Cents;
+  note?: string;
+}
+
+/** Half-open span `[start, end)` between two primary paydays (or a calendar month). */
+export interface Cycle {
+  start: IsoDate;
+  end: IsoDate;
+  label: string;
+  /** True when no primary paycheck exists and the cycle is a calendar month. */
+  isMonthFallback: boolean;
+}

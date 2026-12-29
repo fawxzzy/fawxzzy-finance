@@ -1,0 +1,48 @@
+{
+  "name": "fawxzzy-finance",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && tsc -p tsconfig.sw.json && vite build",
+    "typecheck": "tsc -b && tsc -p tsconfig.sw.json",
+    "test": "vitest run",
+    "privacy:check": "node scripts/privacy-check.mjs",
+    "icons": "node scripts/render-icons.mjs",
+    "verify": "node scripts/playbook-runtime.mjs verify",
+    "ai-context": "node scripts/playbook-runtime.mjs ai-context",
+    "ai-contract": "node scripts/playbook-runtime.mjs ai-contract",
+    "context": "node scripts/playbook-runtime.mjs context",
+    "index": "node scripts/playbook-runtime.mjs index",
+    "plan": "node scripts/playbook-runtime.mjs plan",
+    "pilot": "node scripts/playbook-runtime.mjs pilot",
+    "playbook-runtime:install-official-fallback": "node scripts/playbook-runtime.mjs --install-official-fallback"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vercel/node": "44.0.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "jsdom": "29.1.1",
+    "sharp": "0.35.6",
+    "typescript": "7.1.2",
+    "vite": "7.3.8",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "3.2.7",
+    "workbox-build": "7.4.1",
+    "workbox-core": "7.4.1",
+    "workbox-precaching": "7.4.1",
+    "workbox-window": "7.4.1"
+  }
+}

@@ -14,3 +14,4 @@ playwright-report/
 OLD_BILL_TRACKING_FINDINGS.md
 *FINDINGS*.md
 private/
+*.tsbuildinfo
