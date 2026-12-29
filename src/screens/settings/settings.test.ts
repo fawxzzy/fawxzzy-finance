@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { emptyFinanceData } from '../../data/mutations';
+import { DEFAULT_SETTINGS, emptyFinanceData } from '../../data/mutations';
+import { settingsToRow } from '../../data/supabase-rows';
 import { makeSampleData, type Account, type FinanceData } from '../../domain';
 import { accountTypeLabel, accountUse, checkAccountDraft, describeUse, newAccountId } from './accounts';
-import { billsRenamed, categoryList, categoryUsage, checkCategoryName, DEFAULT_CATEGORIES, MAX_CATEGORY_LENGTH } from './categories';
+import { billsRenamed, categoryList, categoryUsage, checkCategoryName, DEFAULT_CATEGORIES, MAX_CATEGORIES, MAX_CATEGORY_LENGTH } from './categories';
 import { exportData, exportFilename, exportText, downloadExport, EXPORT_FORMAT } from './exportData';
 
 const TODAY = '2027-01-18';
 const sample = (): FinanceData => makeSampleData(TODAY, 'basic');
 
 describe('categories', () => {
+  it('refuses a new category past the most there is room for, and the longest list still fits an account', () => {
+    const full = Array.from({ length: MAX_CATEGORIES }, (_v, i) => `Category ${i}`);
+    const refused = checkCategoryName('One more', full);
+    expect(refused.ok).toBe(false);
+    expect(checkCategoryName('Category 3 renamed', full, 'Category 3').ok).toBe(true);
+    const longest = Array.from({ length: MAX_CATEGORIES }, (_v, i) => `${'é'.repeat(MAX_CATEGORY_LENGTH - 3)}${String(i).padStart(3, '0')}`);
+    expect(() => settingsToRow({ ...DEFAULT_SETTINGS, categories: longest }, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).not.toThrow();
+  });
+
   it('starts from the built-in list and adds any category a bill already uses', () => {
     expect(categoryList(emptyFinanceData())).toEqual([...DEFAULT_CATEGORIES]);
     const data = sample();

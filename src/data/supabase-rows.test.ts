@@ -11,6 +11,9 @@ import {
   UnstorableItemError,
   billFromRow,
   billToRow,
+  MAX_SETTINGS_BYTES,
+  SettingsTooBigError,
+  settingsToRow,
   dataFromRows,
   idMapFor,
   idsIn,
@@ -189,6 +192,27 @@ describe('remoteId', () => {
 });
 
 describe('field maps', () => {
+  it('stores a colour trimmed, so a space-padded #hex never exceeds the 32-character column', async () => {
+    const idOf = await idOfAll(USER_A, handMade);
+    const padded = `   #12abef${' '.repeat(40)}`;
+    expect(billToRow({ ...fullBill, color: padded }, USER_A, idOf, NOW).color).toBe('#12abef');
+    expect(billToRow({ ...fullBill, color: '   ' }, USER_A, idOf, NOW).color).toBeNull();
+  });
+
+  it('rounds a third APR decimal to the nearest basis point', async () => {
+    const idOf = await idOfAll(USER_A, handMade);
+    expect(billToRow({ ...fullBill, apr: 24.999 }, USER_A, idOf, NOW).apr_bps).toBe(2500);
+    expect(billToRow({ ...fullBill, apr: 24.994 }, USER_A, idOf, NOW).apr_bps).toBe(2499);
+  });
+
+  it('refuses settings that would not fit the 16000-byte settings column, before anything is sent', () => {
+    const small: Settings = { ...DEFAULT_SETTINGS, categories: ['Housing', 'Car'] };
+    expect(settingsToRow(small, USER_A).data).toEqual(small);
+    const huge: Settings = { ...DEFAULT_SETTINGS, categories: Array.from({ length: 800 }, (_v, i) => `Category number ${i}`) };
+    expect(() => settingsToRow(huge, USER_A)).toThrow(SettingsTooBigError);
+    expect(MAX_SETTINGS_BYTES).toBeLessThan(16000);
+  });
+
   it('names the columns as the schema does', async () => {
     const idOf = await idOfAll(USER_A, handMade);
     const bill = billToRow(fullBill, USER_A, idOf, NOW);

@@ -6,6 +6,7 @@ import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { centsToInput, parseMoneyInput } from '../shell/money-input';
 import { Link } from '../shell/router';
 import { InlineNotice, Notice } from '../ui/Notice';
+import { AccountSection } from './settings/AccountSection';
 import { AccountSheet } from './settings/AccountSheet';
 import { accountTypeLabel } from './settings/accounts';
 import { billsRenamed, categoryList, categoryUsage } from './settings/categories';
@@ -103,6 +104,8 @@ export function SettingsScreen() {
   return (
     <div className="settings-screen">
       {notice ? <Notice notice={notice} onDismiss={store.dismissNotice} /> : null}
+
+      <AccountSection />
 
       <section className="group" aria-labelledby="set-plan-title">
         <h2 id="set-plan-title" className="group-title">

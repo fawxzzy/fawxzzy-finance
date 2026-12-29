@@ -46,6 +46,30 @@
   position: absolute;
   inset: 0;
 }
+.set-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fx-space-3);
+  margin-top: var(--fx-space-2);
+}
+.set-import {
+  margin-top: var(--fx-space-3);
+  padding: var(--fx-space-3);
+  border: var(--fx-stroke-normal) solid rgb(var(--fx-accent));
+  border-radius: var(--fx-radius-panel);
+  background: rgb(var(--fin-row-bg));
+}
+.set-import-title {
+  margin: 0 0 var(--fx-space-2);
+  font-size: var(--fx-text-body, 1rem);
+  font-weight: var(--fx-weight-medium);
+}
+.set-import-actions {
+  display: grid;
+  gap: var(--fx-space-2);
+  margin-top: var(--fx-space-3);
+}
 .set-link {
   text-decoration: none;
 }
