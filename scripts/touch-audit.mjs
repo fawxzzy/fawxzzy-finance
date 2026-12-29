@@ -76,6 +76,7 @@ const page = await context.newPage();
 const consoleErrors = [];
 page.on('pageerror', (error) => consoleErrors.push(String(error.message)));
 const found = new Map();
+const visited = [];
 const note = (where, items) => {
   for (const item of items) if (!found.has(item.key)) found.set(item.key, { ...item, where });
 };
@@ -98,9 +99,37 @@ for (const route of ROUTES) {
     note(`${route} after click "${label}"`, await page.evaluate(audit, MIN));
   }
 }
+// The Add wizard (bill and paycheck): every step has to be reached to be measured, so walk it with Next,
+// filling the visible empty field when a step will not advance. Reaches the icon/color step and the review.
+for (const kind of ['A bill', 'A paycheck']) {
+  await page.goto(`http://127.0.0.1:${PORT}/bills/new?test=1&today=2027-01-18&sample=busy`, { waitUntil: 'load' });
+  await page.locator('h1').first().waitFor({ timeout: 8000 }).catch(() => undefined);
+  await page.getByText(kind, { exact: true }).first().click().catch(() => undefined);
+  for (let step = 0; step < 24; step++) {
+    await page.waitForTimeout(150);
+    const title = (await page.locator('h2').first().textContent().catch(() => '')) ?? '';
+    visited.push(`${kind}: ${title.trim()}`);
+    note(`/bills/new (${kind}) step ${step + 1} "${title.trim().slice(0, 30)}"`, await page.evaluate(audit, MIN));
+    const next = page.getByRole('button', { name: /^(Next|Back to review)$/ });
+    if ((await next.count()) === 0) break; // the review stage: Save, not Next
+    await next.first().click();
+    await page.waitForTimeout(150);
+    const after = (await page.locator('h2').first().textContent().catch(() => '')) ?? '';
+    if (after === title) {
+      // Stuck on a validation error: fill the first empty visible text-like field, then continue.
+      const field = page.locator('input:visible:not([type=radio]):not([type=checkbox]):not([type=hidden])').first();
+      if (await field.count()) {
+        const type = (await field.getAttribute('type')) ?? 'text';
+        const mode = (await field.getAttribute('inputmode')) ?? '';
+        await field.fill(type === 'date' ? '2027-02-10' : type === 'number' || mode === 'decimal' || mode === 'numeric' ? '25' : 'Test item').catch(() => undefined);
+      }
+    }
+  }
+}
 await browser.close();
 
 console.log(`[touch-audit] engine=${ENGINE} viewport=${WIDTH}x${HEIGHT} min=${MIN}px clicks=${CLICKS} page-errors=${consoleErrors.length}`);
+console.log(`[touch-audit] wizard steps reached: ${visited.join(' > ')}`);
 console.log('| where first seen | element | text | size (w x h) |\n|---|---|---|---|');
 for (const item of found.values()) console.log(`| ${item.where} | ${item.tag}${item.cls ? `.${item.cls}` : ''} | ${item.text} | ${item.w} x ${item.h} |`);
 console.log(found.size === 0 ? '[touch-audit] PASS: nothing under 44px (emulation; nothing checked on a real phone)' : `[touch-audit] ${found.size} element(s) under 44px`);
