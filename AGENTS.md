@@ -7,7 +7,7 @@ Fawxzzy Finance: a bills app (Vite 7, React 19, strict TypeScript, Node 22).
 - `npm run privacy:check`, `npm run verify` (Playbook), `npm run icons`
 
 ## Layout
-- `src/domain/` pure logic and types (contract: `docs/DOMAIN-RULES.md`), `src/sw.ts` service worker, `api/` Vercel functions, `scripts/` tooling, `docs/` spec, rules, notes.
+- `src/domain/` pure logic and types (contract: `docs/DOMAIN-RULES.md`), `src/sw.ts` service worker, `scripts/` tooling, `docs/` spec, rules, notes.
 
 ## Rules
 - No real personal or financial data in code, fixtures, tests or docs. Use obviously fake values.

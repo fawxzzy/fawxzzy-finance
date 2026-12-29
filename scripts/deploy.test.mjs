@@ -10,8 +10,8 @@ describe('deploySteps', () => {
       `vercel deploy --prod --skip-domain --yes --scope fawxzzy --build-env VERCEL_GIT_COMMIT_SHA=${SHA}`,
     );
   });
-  it('probes app-version for the sha', () => {
-    expect(steps[1]).toContain('/api/app-version');
+  it('probes app-version.json for the sha', () => {
+    expect(steps[1]).toContain('/app-version.json');
     expect(steps[1]).toContain(`buildId === ${SHA}`);
   });
   it('aliases then offers a rollback', () => {

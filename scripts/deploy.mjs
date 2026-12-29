@@ -12,7 +12,7 @@ export function deploySteps(sha) {
   }
   return [
     `vercel deploy --prod --skip-domain --yes --scope ${SCOPE} --build-env VERCEL_GIT_COMMIT_SHA=${sha}`,
-    `probe: GET <url>/api/app-version and require buildId === ${sha}`,
+    `probe: GET <url>/app-version.json and require buildId === ${sha}`,
     `vercel alias set <url> ${DOMAIN} --scope ${SCOPE}`,
     `rollback: vercel alias set <previous-url> ${DOMAIN} --scope ${SCOPE}`,
   ];
