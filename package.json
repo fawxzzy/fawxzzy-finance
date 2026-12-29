@@ -11,6 +11,7 @@
     "build": "tsc -b && tsc -p tsconfig.sw.json && vite build",
     "typecheck": "tsc -b && tsc -p tsconfig.sw.json",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "privacy:check": "node scripts/privacy-check.mjs",
     "icons": "node scripts/render-icons.mjs",
     "verify": "node scripts/playbook-runtime.mjs verify",

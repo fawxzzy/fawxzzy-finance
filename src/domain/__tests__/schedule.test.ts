@@ -180,7 +180,7 @@ describe('occurrencesBetween: bounds', () => {
 });
 
 describe('contract and irregular', () => {
-  const contract: Schedule = { repeats: 'contract', anchor: '2027-01-08', start: '2027-01-08', end: '2027-02-05' };
+  const contract: Schedule<'contract'> = { repeats: 'contract', anchor: '2027-01-08', start: '2027-01-08', end: '2027-02-05' };
 
   it('contract repeats on its interval until the required end date', () => {
     expect(occurrencesBetween(contract, '2027-01-01', '2027-03-31', 'weekly')).toEqual([
