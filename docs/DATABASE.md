@@ -81,7 +81,7 @@ Every row carries `user_id` (the signed-in account); RLS limits every read and w
 | `Bill.apr` (percent) | `bills.apr_bps` (basis points, `round(apr * 100)`) |
 | `Bill.paused` (yes/no) | `bills.paused_at` (timestamp when paused, else null) |
 | `Bill.accountId` | `bills.paid_from_account_id` |
-| `Bill.icon`, `Bill.color` | `bills.icon`, `bills.color` |
+| `Bill.icon`, `Bill.color`, `Paycheck.icon`, `Paycheck.color`, `SetAside.icon`, `SetAside.color` | `icon`, `color` on `bills`, `paychecks`, `set_asides` (null when not set; no migration, the columns are in the base schema) |
 | `Paycheck.contractInterval` | inside `paychecks.schedule` (jsonb; no column) |
 | `Paycheck.coverBills`, `Paycheck.remainderAccountId` | inside `paychecks.split` (jsonb; null when neither is set) |
 | `SetAside.fromAccountId` | `set_asides.from_account_id` (needs the pending migration above) |

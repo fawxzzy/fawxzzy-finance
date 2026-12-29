@@ -1,9 +1,12 @@
 // @vitest-environment node
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { makeSampleData, type Bill, type FinanceData, type OccurrenceRecord, type Paycheck, type SetAside } from '../domain';
+import { makeSampleData, type Account, type Bill, type FinanceData, type OccurrenceRecord, type Paycheck, type SetAside, type Settings, type SpendLog } from '../domain';
 import { COLLECTION_NAMES, DEFAULT_SETTINGS, type CollectionItem } from './mutations';
 import {
   TABLES,
+  accountToRow,
   UnstorableItemError,
   billToRow,
   dataFromRows,
@@ -63,7 +66,19 @@ async function remapped(data: FinanceData, userId: string): Promise<FinanceData>
   };
 }
 
-const fullBill: Bill = {
+// Every sample below is `satisfies Required<T>`: it must list EVERY key of the app type. Adding a field to
+// the app type without adding it here fails typecheck; adding it here without mapping it in supabase-rows.ts
+// fails the round-trip tests below (the row map would drop it).
+const fullAccount = {
+  id: 'acct-test-checking',
+  nickname: 'Test checking',
+  type: 'checking',
+  last4: '0001',
+  balanceCents: 123456,
+  balanceAsOf: '2027-01-01',
+} satisfies Required<Account>;
+
+const fullBill = {
   id: 'bill-test-card',
   name: 'Test card payment',
   amountCents: 4500,
@@ -81,9 +96,9 @@ const fullBill: Bill = {
   icon: 'card',
   color: 'blue',
   notes: 'Fake note',
-};
+} satisfies Required<Bill>;
 
-const fullPaycheck: Paycheck = {
+const fullPaycheck = {
   id: 'pay-test-contract',
   name: 'Test contract pay',
   amountCents: 150000,
@@ -94,9 +109,34 @@ const fullPaycheck: Paycheck = {
   isPrimary: true,
   coverBills: true,
   remainderAccountId: 'acct-test-savings',
-};
+  icon: 'bolt',
+  color: 'green',
+} satisfies Required<Paycheck>;
 
-const fullRecord: OccurrenceRecord = {
+const fullSetAside = {
+  id: 'sa-test',
+  name: 'Test move',
+  amountCents: 2000,
+  enabled: false,
+  fromPaycheckId: 'pay-test-contract',
+  fromAccountId: 'acct-test-checking',
+  toAccountId: 'acct-test-savings',
+  icon: 'home',
+  color: 'teal',
+} satisfies Required<SetAside>;
+
+const fullSpend = { id: 'spend-test', date: '2027-01-16', amountCents: 1250, note: 'Fake lunch', category: 'Food' } satisfies Required<SpendLog>;
+
+const fullSettings = {
+  allowanceEnabled: true,
+  allowanceCents: 5000,
+  reminderDaysBefore: 3,
+  remindersEnabled: false,
+  savingsTargetCents: 75000,
+  categories: ['Food', 'Cards'],
+} satisfies Required<Settings>;
+
+const fullRecord = {
   id: 'bill:bill-test-card:2027-01-05',
   kind: 'bill',
   templateId: 'bill-test-card',
@@ -108,22 +148,20 @@ const fullRecord: OccurrenceRecord = {
   overrideDate: '2027-01-06',
   note: 'Fake',
   manual: true,
-};
+} satisfies Required<OccurrenceRecord>;
 
 const handMade: FinanceData = {
   accounts: [
-    { id: 'acct-test-checking', nickname: 'Test checking', type: 'checking', last4: '0001', balanceCents: 123456, balanceAsOf: '2027-01-01' },
+    fullAccount,
     { id: 'acct-test-savings', nickname: 'Test savings', type: 'savings' },
     { id: 'acct-test-card', nickname: 'Test card', type: 'credit_card' },
   ],
   paychecks: [fullPaycheck],
   bills: [fullBill],
-  setAsides: [
-    { id: 'sa-test', name: 'Test move', amountCents: 2000, enabled: false, fromPaycheckId: 'pay-test-contract', fromAccountId: 'acct-test-checking', toAccountId: 'acct-test-savings' },
-  ],
+  setAsides: [fullSetAside],
   records: [fullRecord],
-  spendLog: [{ id: 'spend-test', date: '2027-01-16', amountCents: 1250, note: 'Fake lunch', category: 'Food' }],
-  settings: { ...DEFAULT_SETTINGS, allowanceEnabled: true, allowanceCents: 5000, categories: ['Food', 'Cards'] },
+  spendLog: [fullSpend],
+  settings: fullSettings,
 };
 
 describe('remoteId', () => {
@@ -211,5 +249,88 @@ describe('field maps', () => {
   it('lists parents before children and knows every collection', () => {
     expect(TABLES.map((t) => t.table)).toEqual(['accounts', 'paychecks', 'bills', 'set_asides', 'occurrence_records', 'spend_logs']);
     for (const name of COLLECTION_NAMES) expect(tableOf(name)).toBeTruthy();
+  });
+});
+
+describe('nothing the app saves is dropped by a row map', () => {
+  const keysOf = (items: readonly object[]) => items.map((item) => Object.keys(item).sort());
+
+  it('gives back exactly the keys of each full sample, entity by entity', async () => {
+    const back = dataFromRows(await toRows(handMade, USER_A));
+    const want = await remapped(handMade, USER_A);
+    expect(keysOf(back.accounts)).toEqual(keysOf(want.accounts));
+    expect(keysOf(back.paychecks)).toEqual(keysOf(want.paychecks));
+    expect(keysOf(back.bills)).toEqual(keysOf(want.bills));
+    expect(keysOf(back.setAsides)).toEqual(keysOf(want.setAsides));
+    expect(keysOf(back.records)).toEqual(keysOf(want.records));
+    expect(keysOf(back.spendLog)).toEqual(keysOf(want.spendLog));
+    expect(Object.keys(back.settings).sort()).toEqual(Object.keys(want.settings).sort());
+    // The three "look" entities carry icon and color through the row and back, unchanged.
+    expect(back.paychecks[0]).toMatchObject({ icon: 'bolt', color: 'green' });
+    expect(back.setAsides[0]).toMatchObject({ icon: 'home', color: 'teal', fromAccountId: want.setAsides[0]!.fromAccountId });
+    expect(back.bills[0]).toMatchObject({ icon: 'card', color: 'blue' });
+  });
+
+  it('writes null for an icon or color that is not set, and reads null back as absent', async () => {
+    const idOf = await idOfAll(USER_A, handMade);
+    const { icon: _i, color: _c, ...plainPaycheck } = fullPaycheck;
+    const { icon: _si, color: _sc, ...plainSetAside } = fullSetAside;
+    expect(paycheckToRow(plainPaycheck, USER_A, idOf)).toMatchObject({ icon: null, color: null });
+    expect(setAsideToRow(plainSetAside, USER_A, idOf)).toMatchObject({ icon: null, color: null });
+    const paycheckBack = dataFromRows({ ...(await toRows(handMade, USER_A)), paychecks: [{ ...paycheckToRow(plainPaycheck, USER_A, idOf) }] }).paychecks[0]!;
+    expect(paycheckBack).not.toHaveProperty('icon');
+    expect(paycheckBack).not.toHaveProperty('color');
+    const setAsideBack = dataFromRows({ ...(await toRows(handMade, USER_A)), set_asides: [{ ...setAsideToRow(plainSetAside, USER_A, idOf) }] }).setAsides[0]!;
+    expect(setAsideBack).not.toHaveProperty('icon');
+    expect(setAsideBack).not.toHaveProperty('color');
+  });
+
+  // The row maps against the live schema: every key a map writes is a column, and every column the maps
+  // leave alone is on this list on purpose (server-managed, or no app field for it).
+  const MIGRATIONS = join(__dirname, '..', '..', 'supabase', 'migrations');
+  function schemaColumns(): Map<string, Set<string>> {
+    const sql = readdirSync(MIGRATIONS)
+      .filter((name) => name.endsWith('.sql'))
+      .sort()
+      .map((name) => readFileSync(join(MIGRATIONS, name), 'utf8'))
+      .join('\n');
+    const tables = new Map<string, Set<string>>();
+    for (const match of sql.matchAll(/create table finance\.(\w+) \(\n([\s\S]*?)\n\);/g)) {
+      const columns = new Set<string>();
+      for (const line of match[2]!.split('\n')) {
+        const column = /^ {2}(\w+) /.exec(line)?.[1];
+        if (column && column !== 'constraint') columns.add(column);
+      }
+      tables.set(match[1]!, columns);
+    }
+    for (const match of sql.matchAll(/alter table finance\.(\w+) add column (\w+)/g)) tables.get(match[1]!)?.add(match[2]!);
+    return tables;
+  }
+  const UNMAPPED: Record<string, readonly string[]> = {
+    accounts: ['sort_order', 'archived_at', 'created_at', 'updated_at'],
+    paychecks: ['created_at', 'updated_at'],
+    bills: ['balance_cents', 'balance_as_of', 'created_at', 'updated_at'],
+    set_asides: ['created_at', 'updated_at'],
+    occurrence_records: ['id', 'created_at', 'updated_at'],
+    spend_logs: ['created_at', 'updated_at'],
+    settings: ['updated_at'],
+  };
+
+  it('writes only columns the schema has, and leaves unwritten only the columns listed above', async () => {
+    const schema = schemaColumns();
+    const rows = (await toRows(handMade, USER_A)) as unknown as Record<string, object[]>;
+    expect([...schema.keys()].filter((table) => table in UNMAPPED).sort()).toEqual(Object.keys(UNMAPPED).sort());
+    for (const [table, allowedUnmapped] of Object.entries(UNMAPPED)) {
+      const columns = schema.get(table);
+      expect(columns, `table ${table} in the migrations`).toBeDefined();
+      const written = new Set(Object.keys(rows[table]![0]!));
+      expect([...written].filter((key) => !columns!.has(key)), `${table}: keys with no column`).toEqual([]);
+      expect([...columns!].filter((column) => !written.has(column) && !allowedUnmapped.includes(column)), `${table}: columns no map writes`).toEqual([]);
+    }
+  });
+
+  it('builds the account row from the full account sample', async () => {
+    const idOf = await idOfAll(USER_A, handMade);
+    expect(accountToRow(fullAccount, USER_A, idOf)).toMatchObject({ last4: '0001', balance_cents: 123456, balance_as_of: '2027-01-01' });
   });
 });

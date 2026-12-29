@@ -123,6 +123,8 @@ export interface PaycheckRow {
   holiday_rule: Paycheck['holidayRule'];
   is_primary: boolean;
   split: PaycheckSplit | null;
+  icon: string | null;
+  color: string | null;
 }
 
 export interface SetAsideRow {
@@ -135,6 +137,8 @@ export interface SetAsideRow {
   /** Added by the follow-up migration *_finance_set_aside_from_account.sql. */
   from_account_id: string | null;
   enabled: boolean;
+  icon: string | null;
+  color: string | null;
 }
 
 export interface RecordRow {
@@ -237,6 +241,8 @@ export function paycheckToRow(paycheck: Paycheck, userId: string, idOf: IdOf): P
     holiday_rule: paycheck.holidayRule,
     is_primary: paycheck.isPrimary === true,
     split: Object.keys(split).length > 0 ? split : null,
+    icon: orNull(paycheck.icon),
+    color: orNull(paycheck.color),
   };
 }
 
@@ -253,6 +259,8 @@ export function setAsideToRow(setAside: SetAside, userId: string, idOf: IdOf): S
     from_paycheck_id: ref(idOf, setAside.fromPaycheckId),
     from_account_id: ref(idOf, setAside.fromAccountId),
     enabled: setAside.enabled,
+    icon: orNull(setAside.icon),
+    color: orNull(setAside.color),
   };
 }
 
@@ -340,6 +348,8 @@ export function paycheckFromRow(row: PaycheckRow): Paycheck {
     ...flag('isPrimary', row.is_primary),
     ...flag('coverBills', row.split?.coverBills === true),
     ...opt('remainderAccountId', row.split?.remainderAccountId),
+    ...opt('icon', row.icon),
+    ...opt('color', row.color),
   };
 }
 
@@ -352,6 +362,8 @@ export function setAsideFromRow(row: SetAsideRow): SetAside {
     ...opt('fromPaycheckId', row.from_paycheck_id),
     ...opt('fromAccountId', row.from_account_id),
     toAccountId: row.to_account_id,
+    ...opt('icon', row.icon),
+    ...opt('color', row.color),
   };
 }
 
