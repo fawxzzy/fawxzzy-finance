@@ -1,6 +1,7 @@
 // One row of the Bills list: tap the row to edit, tap the dots for pause / resume / delete.
 import { formatCents, formatShort, formatWithWeekday } from '../../domain';
 import { Link } from '../../shell/router';
+import { BillBadge } from '../../ui/BillIcon';
 import { BILL_TYPE_LABEL, type ListItem } from './model';
 
 function nextText(item: ListItem): string {
@@ -20,6 +21,7 @@ export function BillRow({ item, onMore }: { item: ListItem; onMore: (item: ListI
   return (
     <li className={`bl-item${muted ? ' is-muted' : ''}`}>
       <Link to={`/bills/${item.id}`} className="bl-link" aria-label={`Edit ${item.name}. ${typeText(item)}, ${formatCents(item.amountCents)}. ${nextText(item)}.`}>
+        {item.look ? <BillBadge bill={item.look} /> : null}
         <span className="row-main">
           <span className="row-name">
             {item.name}
@@ -28,6 +30,7 @@ export function BillRow({ item, onMore }: { item: ListItem; onMore: (item: ListI
           </span>
           <span className="row-sub">{sub}</span>
           <span className="row-sub">{nextText(item)}</span>
+          {item.notes ? <span className="row-sub bl-notes">{item.notes}</span> : null}
           {item.state === 'paused' ? <span className="row-sub">Not counted in any total.</span> : null}
         </span>
         <span className={`row-amount bl-amount${item.kind === 'paycheck' ? ' is-income' : ''}`}>

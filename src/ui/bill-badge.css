@@ -1,0 +1,18 @@
+/* The round icon-in-colour badge shown beside a bill's name (Bills list, Calendar day list). */
+.bill-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--badge);
+  background: color-mix(in srgb, var(--badge) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--badge);
+}
+.bill-badge-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--badge);
+}

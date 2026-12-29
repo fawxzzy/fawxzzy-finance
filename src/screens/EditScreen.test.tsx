@@ -42,9 +42,20 @@ describe('Add a bill', () => {
     next();
     next(); // dates
     next(); // account
+    // look: an icon and a color are optional; pick both
+    expect(screen.getByRole('heading', { name: 'Pick an icon and a color' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Phone' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Teal' }));
+    expect(screen.getByRole('button', { name: 'Phone' }).getAttribute('aria-pressed')).toBe('true');
+    next();
     next(); // category
     next(); // options
+    expect(screen.getByRole('heading', { name: 'Any notes?' })).toBeTruthy();
+    type('Notes', 'Sample note: autopay from checking');
+    next();
     expect(screen.getByRole('heading', { name: 'Review before you save' })).toBeTruthy();
+    expect(screen.getByText('Teal')).toBeTruthy();
+    expect(screen.getByText('Sample note: autopay from checking')).toBeTruthy();
     expect(screen.getByText('$45.50')).toBeTruthy();
     expect(screen.getByText('Monthly on the 5th')).toBeTruthy();
 
@@ -57,7 +68,7 @@ describe('Add a bill', () => {
       next('Save bill');
     });
     const saved = store.getState().data.bills.find((bill) => bill.name === 'Sample Phone Plan');
-    expect(saved).toMatchObject({ amountCents: 5000, billType: 'fixed' });
+    expect(saved).toMatchObject({ amountCents: 5000, billType: 'fixed', icon: 'phone', color: 'teal', notes: 'Sample note: autopay from checking' });
     expect(window.location.pathname).toBe('/bills');
     expect(await screen.findByText('Added Sample Phone Plan.')).toBeTruthy();
   });
@@ -73,6 +84,8 @@ describe('Add a bill', () => {
     next();
     next();
     type('Next due date', '2027-02-20');
+    next();
+    next();
     next();
     next();
     next();

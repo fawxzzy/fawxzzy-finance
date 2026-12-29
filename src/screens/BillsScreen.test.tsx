@@ -116,3 +116,24 @@ describe('Bills screen', () => {
     expect(screen.getByRole('link', { name: 'Add your first one' })).toBeTruthy();
   });
 });
+
+describe('Bills screen look and notes', () => {
+  it('shows the icon badge in the bill colour and a notes line, and a bill without them shows neither', async () => {
+    window.history.replaceState(null, '', '/bills');
+    const seed = makeSampleData(TODAY, 'busy');
+    const [first, second] = seed.bills;
+    if (!first || !second) throw new Error('sample has bills');
+    const data = { ...seed, bills: [{ ...first, icon: 'phone', color: 'teal', notes: 'Sample autopay note' }, second] };
+    const store = createFinanceStore({ repository: createMemoryRepository(data), today: TODAY, sampleData: makeSampleData });
+    render(<App store={store} />);
+    await screen.findByRole('heading', { name: 'Bills', level: 1 });
+    await screen.findByText(/in all$/);
+    const row = screen.getByRole('link', { name: new RegExp(`^Edit ${first.name}\\.`) });
+    expect(row.querySelector('.bill-badge')).toBeTruthy();
+    expect((row.querySelector('.bill-badge') as HTMLElement).style.getPropertyValue('--badge')).toBe('var(--cal-teal)');
+    expect(row.textContent).toContain('Sample autopay note');
+    const plain = screen.getByRole('link', { name: new RegExp(`^Edit ${second.name}\\.`) });
+    expect(plain.querySelector('.bill-badge')).toBeNull();
+    expect(plain.querySelector('.bl-notes')).toBeNull();
+  });
+});

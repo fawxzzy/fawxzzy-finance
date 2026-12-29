@@ -97,3 +97,28 @@ describe('applyQuery', () => {
     expect(usedCategories(items)).toContain('Utilities');
   });
 });
+
+describe('look and notes on the list', () => {
+  it('carry the icon, colour and notes of a bill; a paycheck has none', () => {
+    const d = data();
+    const [first] = d.bills;
+    if (!first) throw new Error('sample has bills');
+    d.bills = [{ ...first, icon: 'wifi', color: 'purple', notes: 'Sample autopay note' }];
+    const items = buildItems(d, TODAY);
+    const billItem = items.find((item) => item.kind === 'bill');
+    expect(billItem?.look).toEqual({ id: first.id, icon: 'wifi', color: 'purple' });
+    expect(billItem?.notes).toBe('Sample autopay note');
+    const paycheckItem = items.find((item) => item.kind === 'paycheck');
+    expect(paycheckItem?.look).toBeUndefined();
+    expect(paycheckItem?.notes).toBe('');
+  });
+  it('search finds a bill by a word in its notes', () => {
+    const d = data();
+    const [first] = d.bills;
+    if (!first) throw new Error('sample has bills');
+    d.bills = [{ ...first, notes: 'ask about the quokka plan' }];
+    const items = buildItems(d, TODAY);
+    expect(applyQuery(items, { ...DEFAULT_QUERY, search: 'quokka' }).map((item) => item.id)).toEqual([first.id]);
+    expect(applyQuery(items, { ...DEFAULT_QUERY, search: 'zebra' })).toEqual([]);
+  });
+});

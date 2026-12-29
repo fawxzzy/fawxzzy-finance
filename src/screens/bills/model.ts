@@ -122,6 +122,10 @@ export interface ListItem {
   repeatText: string;
   /** Estimated date or estimated amount ("variable"). */
   estimate: boolean;
+  /** The bill's own icon and colour (the badge on the row); undefined for paychecks. */
+  look: Pick<Bill, 'id' | 'icon' | 'color'> | undefined;
+  /** The bill's notes; '' when none (and for paychecks). */
+  notes: string;
 }
 
 export const UNCATEGORIZED = 'Uncategorized';
@@ -172,6 +176,8 @@ export function buildItems(data: FinanceData, today: IsoDate): ListItem[] {
       endedOn: ended,
       repeatText: describeSchedule(bill.schedule),
       estimate: bill.dateIsEstimate === true || bill.billType === 'variable',
+      look: { id: bill.id, ...(bill.icon !== undefined ? { icon: bill.icon } : {}), ...(bill.color !== undefined ? { color: bill.color } : {}) },
+      notes: bill.notes?.trim() ?? '',
     };
   });
   const paychecks = data.paychecks.map((paycheck): ListItem => {
@@ -192,6 +198,8 @@ export function buildItems(data: FinanceData, today: IsoDate): ListItem[] {
       endedOn: ended,
       repeatText: describeSchedule(paycheck.schedule, paycheck.contractInterval),
       estimate: false,
+      look: undefined,
+      notes: '',
     };
   });
   return [...paychecks, ...bills];
@@ -227,7 +235,7 @@ function matchesSearch(item: ListItem, search: string): boolean {
   const needle = search.trim().toLowerCase();
   if (needle === '') return true;
   const typeText = item.type === 'paycheck' ? 'paycheck' : BILL_TYPE_LABEL[item.type];
-  const hay = [item.name, item.category, item.accountName, typeText, item.pausedReason].join(' ').toLowerCase();
+  const hay = [item.name, item.category, item.accountName, typeText, item.pausedReason, item.notes].join(' ').toLowerCase();
   return needle.split(/\s+/).every((word) => hay.includes(word));
 }
 

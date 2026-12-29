@@ -1,5 +1,5 @@
 // The review screen: every answer in one list, each with a Change button, before anything is saved.
-import { formatCents, formatShort, formatWithWeekday, isValidIsoDate, parseIso, type FinanceData } from '../../domain';
+import { BILL_COLOR_LABEL, billIconLabel, isBillColor, isBillIcon, formatCents, formatShort, formatWithWeekday, isValidIsoDate, parseIso, type FinanceData } from '../../domain';
 import { parseMoneyInput } from '../../shell/money-input';
 import { BILL_TYPE_LABEL, describeSchedule } from '../bills/model';
 import { NEW_ACCOUNT, buildSchedule, canSaveForIt, parseApr, usesEndDate, type Draft, type StepId } from './draft';
@@ -42,10 +42,17 @@ export function reviewRows(draft: Draft, data: FinanceData): ReviewRow[] {
   }
   rows.push({ label: isBill ? 'Paid from' : 'Deposits to', value: accountName(draft.accountId), step: 'account' });
   if (isBill) {
+    rows.push({
+      label: 'Icon',
+      value: isBillIcon(draft.icon) ? billIconLabel(draft.icon) : 'None',
+      step: 'look',
+    });
+    rows.push({ label: 'Color', value: isBillColor(draft.color) ? BILL_COLOR_LABEL[draft.color] : 'Automatic', step: 'look' });
     rows.push({ label: 'Category', value: draft.category.trim() || 'None', step: 'category' });
     rows.push({ label: 'Date is a guess', value: yes(draft.dateIsEstimate), step: 'options' });
     rows.push({ label: 'Auto mark paid', value: yes(draft.autoMarkPaid), step: 'options' });
     if (canSaveForIt(draft)) rows.push({ label: 'Save for it', value: yes(draft.saveForIt), step: 'options' });
+    rows.push({ label: 'Notes', value: draft.notes.trim() || 'None', step: 'notes' });
     if (draft.billType === 'payoff') {
       const balance = parseMoneyInput(draft.balance);
       rows.push({
