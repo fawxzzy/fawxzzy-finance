@@ -18,7 +18,7 @@ Deploy only a sha whose CI is green on main.
 ## Account sync go-live (home session)
 Sign-in and per-account data turn on only when a build carries BOTH `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (`src/account/config.ts`); without them the build stays local-only (IndexedDB), which is what CI, previews and emulation builds use. With this PR on main the next deploy carries the sign-in UI.
 
-Already done (do not repeat): the base schema and the set-aside migration are live, Vercel Production has both env values, and the OAuth redirect list for client `0b4c11cc-5445-40ec-a9ed-33d5a6c4e28e` was read back. `VITE_OAUTH_CLIENT_ID` and `VITE_OAUTH_REDIRECT_URI` are optional (defaults: that public PKCE client and `https://finance.fawxzzy.com/`).
+Already done (do not repeat): the base schema and the set-aside migration are live. Still to confirm before relying on sign-in in production: that Vercel Production has both env values, and that the OAuth redirect list for client `0b4c11cc-5445-40ec-a9ed-33d5a6c4e28e` includes the production redirect (not verified from this repo). `VITE_OAUTH_CLIENT_ID` and `VITE_OAUTH_REDIRECT_URI` are optional (defaults: that public PKCE client and `https://finance.fawxzzy.com/`).
 
 Remaining: deploy with the sequence above once this PR is on main, then one real sign-in and one real-phone check (not done by any agent).
 

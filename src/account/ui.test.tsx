@@ -107,6 +107,27 @@ describe('Settings > Your account', () => {
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 
+  it('signed in: the theme and export notes say account and browser, never "this device"; signed out is unchanged', async () => {
+    await openSettings(localStore(), { kind: 'signed-in', email: null, portalUrl: 'https://account.fawxzzy.com/', signOut: async () => undefined, importer: null });
+    const page = document.body.textContent ?? '';
+    expect(page).toMatch(/Saved in this browser only\. Your account does not keep the theme\./);
+    expect(page).toMatch(/Download everything in your account as one JSON file\./);
+    expect(page).not.toMatch(/Saved on this device\./);
+    expect(page).not.toMatch(/Download everything on this device/);
+    cleanup();
+    await openSettings(localStore(), { kind: 'signed-out', signIn: async () => undefined });
+    expect(document.body.textContent).toMatch(/Saved on this device\./);
+    expect(document.body.textContent).toMatch(/Download everything on this device as one JSON file\./);
+  });
+
+  it('the offer does not claim that nothing in the account is replaced', async () => {
+    const importer = fakeImporter({ phase: 'offer', device: { ...zero, bills: 1 }, account: { ...zero, bills: 2 }, settings: false, accountHasSettings: false });
+    await openSettings(localStore(), { kind: 'signed-in', email: null, portalUrl: 'https://account.fawxzzy.com/', signOut: async () => undefined, importer });
+    const text = screen.getByTestId('import-account-counts').textContent ?? '';
+    expect(text).toMatch(/already holds 2 bills/);
+    expect(text).not.toMatch(/nothing there is replaced/);
+  });
+
   it('signed in with device data: the offer shows both counts and the two choices; moving and starting fresh are wired', async () => {
     const importer = fakeImporter({
       phase: 'offer',

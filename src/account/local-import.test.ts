@@ -8,7 +8,7 @@ import { createMemoryRepository } from '../data/memory-repository';
 import { cloneData, emptyFinanceData } from '../data/mutations';
 import { createSupabaseRepository } from '../data/supabase-repository';
 import { makeSampleData, type FinanceData } from '../domain';
-import { createImportController, describeCounts, importKey, readMark, countsOf, totalOf, type ImportController } from './local-import';
+import { MOVE_SETTINGS_TOO_BIG, createImportController, describeCounts, importKey, readMark, countsOf, totalOf, type ImportController } from './local-import';
 
 const USER_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const USER_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -123,6 +123,19 @@ describe('moving the data', () => {
     expect(controller.getState().phase).toBe('moved');
     expect(readMark(storage, USER_A)).toBe('imported');
     expect(totalOf(countsOf(await remote.load()))).toBeGreaterThan(0);
+  });
+
+  it('oversized settings get their own message, not the connection one', async () => {
+    const data = deviceData();
+    const huge = { ...data, settings: { ...data.settings, categories: Array.from({ length: 800 }, (_v, i) => `Category number ${i}`) } };
+    const { storage, forUser } = setup({ data: huge });
+    const { controller } = forUser(USER_A);
+    await controller.inspect();
+    await controller.move();
+    const state = controller.getState();
+    expect(state.phase === 'offer' && state.problem).toBe(MOVE_SETTINGS_TOO_BIG);
+    expect(MOVE_SETTINGS_TOO_BIG).not.toMatch(/online|connection/i);
+    expect(readMark(storage, USER_A)).toBeNull();
   });
 
   it('does not mark it moved when the account does not hold everything afterwards', async () => {

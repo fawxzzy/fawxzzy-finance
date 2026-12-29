@@ -92,6 +92,7 @@ export interface ImportController {
 }
 
 const MOVE_FAILED = 'Could not finish moving your data into your account. Nothing was lost and nothing was removed from this device. Try again when you are online.';
+export const MOVE_SETTINGS_TOO_BIG = 'Your settings are too big to store in an account, so the move stopped. Some bills may already be in your account. Nothing was removed from this device. Choose Start fresh to keep using your account as it is.';
 const READBACK_FAILED = 'Your account did not hold everything after the move, so it was not marked as moved. Nothing was removed from this device. Try again.';
 
 /** Row ids an account already owns, the same lowercase form PR A's repository uses to decide whether a uuid is its own. */
@@ -182,8 +183,8 @@ export function createImportController(deps: ImportDeps): ImportController {
         mark('imported');
         set({ phase: 'moved', moved: totalOf(countsOf(device)) - result.skipped, kept: result.skipped });
         deps.onMoved?.();
-      } catch {
-        set({ ...offer, problem: MOVE_FAILED });
+      } catch (error) {
+        set({ ...offer, problem: error instanceof Error && error.name === 'SettingsTooBigError' ? MOVE_SETTINGS_TOO_BIG : MOVE_FAILED });
       }
     },
 

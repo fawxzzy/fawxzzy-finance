@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createMemoryRepository } from '../data/memory-repository';
 import type { FinanceRepository } from '../data/repository';
 import { makeSampleData } from '../domain';
-import { createFinanceStore } from './store';
+import { createFinanceStore, SETTINGS_TOO_BIG } from './store';
 
 const TODAY = '2027-01-26';
 async function ready(sample = true) {
@@ -93,5 +93,17 @@ describe('store', () => {
     expect(calls).toBe(4);
     expect(store.getState().data.settings.allowanceEnabled).toBe(true);
     expect(store.getState().data.bills.some((b) => b.id === 'sample-rent')).toBe(false);
+  });
+});
+
+describe('a save refused because the settings are too big', () => {
+  it('says so, not "check your connection", and changes nothing', async () => {
+    const repo = createMemoryRepository(makeSampleData('2027-01-18', 'basic'));
+    const tooBig = Object.assign(new Error('settings are too big to store'), { name: 'SettingsTooBigError' });
+    const store = createFinanceStore({ repository: { ...repo, saveSettings: async () => { throw tooBig; } }, today: '2027-01-18', saveFailedText: 'Check your connection and try again.' });
+    await store.init();
+    expect(await store.saveSettings({ ...store.getState().data.settings, categories: ['x'] })).toBe(false);
+    expect(store.getState().notice?.text).toBe(SETTINGS_TOO_BIG);
+    expect(SETTINGS_TOO_BIG).not.toMatch(/connection/i);
   });
 });

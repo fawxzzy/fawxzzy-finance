@@ -21,7 +21,7 @@ function ImportOffer({ state, importer }: { state: Extract<ImportState, { phase:
         holds.
       </p>
       <p className="group-note" data-testid="import-account-counts">
-        {account === null ? 'Your account is empty so far, so nothing there will be mixed in.' : `Your account already holds ${account}. Moving adds to it; nothing there is replaced.`}
+        {account === null ? 'Your account is empty so far, so nothing there will be mixed in.' : `Your account already holds ${account}. Moving adds to it and could overwrite an item that has the same id.`}
         {state.settings && state.accountHasSettings ? ' Your account keeps its own settings.' : ''}
       </p>
       <p className="group-note">Either way the copy on this device stays where it is.</p>

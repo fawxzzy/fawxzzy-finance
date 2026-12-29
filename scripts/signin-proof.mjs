@@ -112,7 +112,12 @@ async function seedDevice(page) {
 
 async function run(engine, width) {
   const tag = `${engine}-${width}`;
-  const shot = async (page, name) => page.screenshot({ path: join(OUT, `${tag}-${name}.png`), fullPage: true });
+  // The boot splash fades out after first paint; a shot taken mid-fade is unusable evidence, and a splash that never
+  // leaves is a real bug, so wait for it to be gone (throws after 3 s) before every capture.
+  const shot = async (page, name) => {
+    await page.locator('#boot-splash').waitFor({ state: 'detached', timeout: 3000 });
+    return page.screenshot({ path: join(OUT, `${tag}-${name}.png`), fullPage: true });
+  };
   const browser = await pw[engine].launch({ headless: true });
   const context = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
   const page = await context.newPage();

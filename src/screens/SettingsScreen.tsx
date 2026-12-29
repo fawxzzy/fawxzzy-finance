@@ -6,6 +6,7 @@ import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { centsToInput, parseMoneyInput } from '../shell/money-input';
 import { Link } from '../shell/router';
 import { InlineNotice, Notice } from '../ui/Notice';
+import { useAccountView } from '../account/AccountContext';
 import { AccountSection } from './settings/AccountSection';
 import { AccountSheet } from './settings/AccountSheet';
 import { accountTypeLabel } from './settings/accounts';
@@ -24,6 +25,7 @@ const THEMES: readonly { id: ThemeMode; label: string; hint: string }[] = [
 export function SettingsScreen() {
   const store = useFinanceStore();
   const { data, today, status, notice } = useFinanceState();
+  const signedIn = useAccountView().kind === 'signed-in';
   const [account, setAccount] = useState<Account | 'new' | null>(null);
   const [category, setCategory] = useState<string | 'new' | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
@@ -246,14 +248,16 @@ export function SettingsScreen() {
             </div>
           ))}
         </div>
-        <p className="group-note">Saved on this device.</p>
+        <p className="group-note">{signedIn ? 'Saved in this browser only. Your account does not keep the theme.' : 'Saved on this device.'}</p>
       </section>
 
       <section className="group" aria-labelledby="set-export-title">
         <h2 id="set-export-title" className="group-title">
           Data export
         </h2>
-        <p className="group-note">Download everything on this device as one JSON file. Accounts keep a nickname and last digits only.</p>
+        <p className="group-note">
+          {signedIn ? 'Download everything in your account as one JSON file.' : 'Download everything on this device as one JSON file.'} Accounts keep a nickname and last digits only.
+        </p>
         <button type="button" className="btn set-add" onClick={runExport}>
           Download my data (JSON)
         </button>
