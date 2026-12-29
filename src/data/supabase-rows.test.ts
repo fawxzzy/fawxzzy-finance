@@ -2,12 +2,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { makeSampleData, type Account, type Bill, type FinanceData, type OccurrenceRecord, type Paycheck, type SetAside, type Settings, type SpendLog } from '../domain';
+import { BILL_COLOR_NAMES, BILL_ICONS, isStoredBillColor, makeSampleData, type Account, type Bill, type FinanceData, type OccurrenceRecord, type Paycheck, type SetAside, type Settings, type SpendLog } from '../domain';
+import { NEW_ACCOUNT, blankDraft, parseApr, stepProblems } from '../screens/edit/draft';
 import { COLLECTION_NAMES, DEFAULT_SETTINGS, type CollectionItem } from './mutations';
 import {
   TABLES,
   accountToRow,
   UnstorableItemError,
+  billFromRow,
   billToRow,
   dataFromRows,
   idMapFor,
@@ -332,5 +334,59 @@ describe('nothing the app saves is dropped by a row map', () => {
   it('builds the account row from the full account sample', async () => {
     const idOf = await idOfAll(USER_A, handMade);
     expect(accountToRow(fullAccount, USER_A, idOf)).toMatchObject({ last4: '0001', balance_cents: 123456, balance_as_of: '2027-01-01' });
+  });
+});
+
+describe('APR is one grammar for the form and the row', () => {
+  const aprRow = async (apr: number) => {
+    const data = makeSampleData('2027-01-18', 'busy');
+    const bill: Bill = { ...data.bills[0]!, apr };
+    const idOf = await idOfAll(USER_A, { ...data, bills: [bill] });
+    return billToRow(bill, USER_A, idOf, NOW);
+  };
+
+  it('every value the form accepts (0.00 to 100.00) is stored as typed and read back unchanged', async () => {
+    const data = makeSampleData('2027-01-18', 'busy');
+    const bill0 = data.bills[0]!;
+    const idOf = await idOfAll(USER_A, { ...data, bills: [bill0] });
+    for (let n = 0; n <= 10000; n++) {
+      const value = n / 100;
+      const forms = new Set([value.toFixed(2), String(value)]);
+      for (const typed of forms) {
+        for (const text of [typed, `${typed}%`, ` ${typed} % `]) {
+          expect(parseApr(text), text).toBe(value);
+        }
+      }
+      const row = billToRow({ ...bill0, apr: value }, USER_A, idOf, NOW);
+      expect(row.apr_bps).toBe(n);
+      expect(billFromRow(row).apr, String(n)).toBe(value);
+    }
+  });
+
+  it('refuses every 3-decimal value and anything above 100', () => {
+    const accepted: string[] = [];
+    for (let n = 0; n <= 100000; n++) {
+      if (n % 10 === 0) continue;
+      const text = (n / 1000).toFixed(3);
+      if (parseApr(text) !== null || parseApr(`${text}%`) !== null) accepted.push(text);
+    }
+    expect(accepted).toEqual([]);
+    for (const text of ['100.01', '101', '1000', '-1', 'abc', '5.', '.5', '1e2']) expect(parseApr(text), text).toBeNull();
+    expect(stepProblems({ ...blankDraft('bill', '2027-01-18', makeSampleData('2027-01-18', 'busy')), billType: 'payoff', payAccountId: NEW_ACCOUNT, apr: '24.999' }, 'payoff').join(' ')).toMatch(/at most 2 decimals/);
+  });
+
+  it('keeps a 0% rate', async () => {
+    expect(billFromRow(await aprRow(0))).toHaveProperty('apr', 0);
+  });
+});
+
+describe('icon and color fit their columns', () => {
+  it('every picker icon id is within 64 characters and every colour within 32', () => {
+    for (const id of BILL_ICONS.map((icon) => icon.id)) expect(id.length).toBeLessThanOrEqual(64);
+    for (const name of BILL_COLOR_NAMES) expect(name.length).toBeLessThanOrEqual(32);
+    for (const hex of ['#abc', '#' + 'aB1'.repeat(2)]) {
+      expect(isStoredBillColor(hex)).toBe(true);
+      expect(hex.length).toBeLessThanOrEqual(32);
+    }
   });
 });

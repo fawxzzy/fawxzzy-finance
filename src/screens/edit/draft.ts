@@ -268,9 +268,10 @@ function wholeNumber(text: string): number | null {
   return /^\d{1,3}$/.test(text.trim()) ? Number(text.trim()) : null;
 }
 
+/** The one APR grammar: 0 to 100 with at most 2 decimals. The database keeps basis points (apr_bps), so a 3rd decimal could not be stored as typed. */
 export function parseApr(text: string): number | null {
   const cleaned = text.trim().replace(/%$/, '').trim();
-  if (!/^\d{1,3}(\.\d{1,3})?$/.test(cleaned)) return null;
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(cleaned)) return null;
   const value = Number(cleaned);
   return value <= 100 ? value : null;
 }
@@ -384,7 +385,7 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
       const balance = parseMoneyInput(draft.balance);
       if (balance === null) problems.push('Enter the balance left like 12000.00.');
       if (!isValidIsoDate(draft.balanceAsOf)) problems.push('Pick the date that balance was true.');
-      if (draft.apr.trim() !== '' && parseApr(draft.apr) === null) problems.push('The interest rate is a number from 0 to 100, like 6.5.');
+      if (draft.apr.trim() !== '' && parseApr(draft.apr) === null) problems.push('The interest rate is a number from 0 to 100 with at most 2 decimals, like 6.5.');
       break;
     }
     default:
