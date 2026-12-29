@@ -159,6 +159,7 @@ export function CalendarScreen() {
                     onOpen={mark.onOpen}
                     onSwipe={mark.onSwipe}
                     accent={lineColor(data, line)}
+                    look={data.bills.find((bill) => bill.id === line.templateId)}
                   />
                 ))}
               </ul>

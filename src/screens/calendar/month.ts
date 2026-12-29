@@ -4,6 +4,8 @@ import {
   addDays,
   addMonthsClamped,
   billLines,
+  BILL_COLOR_NAMES,
+  billColor,
   billOccurrences,
   endOfMonth,
   parseIso,
@@ -12,7 +14,7 @@ import {
   startOfMonth,
   startOfWeek,
   weekday,
-  type Bill,
+  type BillColorName,
   type CycleLine,
   type FinanceData,
   type IsoDate,
@@ -48,32 +50,8 @@ export const GRID_HEADERS = [
 /** At most this many dots are drawn in a day; the rest read as "+n". */
 export const MAX_DOTS = 4;
 
-/** Colours a bill can have, by name. Drawn from `--cal-<name>` in calendar.css. */
-export const BILL_COLOR_NAMES = ['blue', 'green', 'amber', 'red', 'purple', 'teal', 'pink', 'slate'] as const;
-export type BillColorName = (typeof BILL_COLOR_NAMES)[number];
-
-const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
-
-function hashText(text: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-/**
- * The colour a bill is drawn in. A bill can carry its own `color` (a palette name or a #hex, set by the
- * bill form); without one, the colour is picked from the palette by the bill's id, so it is the same on
- * every visit and a given bill never changes colour.
- */
-export function billColor(bill: Pick<Bill, 'id'> & { color?: unknown }): string {
-  const own = typeof bill.color === 'string' ? bill.color.trim() : '';
-  if ((BILL_COLOR_NAMES as readonly string[]).includes(own)) return `var(--cal-${own})`;
-  if (HEX_COLOR.test(own)) return own;
-  return `var(--cal-${BILL_COLOR_NAMES[hashText(bill.id) % BILL_COLOR_NAMES.length]})`;
-}
+/** The colour names live in the domain (billStyle.ts); they are drawn from `--cal-<name>` in calendar.css. */
+export { BILL_COLOR_NAMES, billColor, type BillColorName };
 
 export type DotState = 'open' | 'paid' | 'skipped';
 

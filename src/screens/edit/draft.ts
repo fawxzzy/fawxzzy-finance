@@ -4,9 +4,13 @@
 import {
   compare,
   isValidIsoDate,
+  isStoredBillColor,
+  isBillIcon,
   isValidLast4,
   parseIso,
   validateSchedule,
+  MAX_NOTES_LENGTH,
+  cleanNotes,
   type Account,
   type Bill,
   type BillRepeats,
@@ -25,7 +29,7 @@ import { MAX_CATEGORY_LENGTH } from '../settings/categories';
 
 export type EditKind = 'bill' | 'paycheck';
 
-export type StepId = 'kind' | 'name' | 'type' | 'amount' | 'repeats' | 'due' | 'dates' | 'account' | 'category' | 'options' | 'payoff' | 'paycheck';
+export type StepId = 'kind' | 'name' | 'type' | 'amount' | 'repeats' | 'due' | 'dates' | 'account' | 'look' | 'category' | 'options' | 'notes' | 'payoff' | 'paycheck';
 
 export const NEW_ACCOUNT = 'new';
 
@@ -47,6 +51,11 @@ export interface Draft {
   /** Paid from (bill) or deposits to (paycheck); '' for none. */
   accountId: string;
   category: string;
+  /** A BILL_ICONS id, or '' for none. */
+  icon: string;
+  /** A BILL_COLOR_NAMES name, or '' for none (the calendar then picks one from the id). */
+  color: string;
+  notes: string;
   dateIsEstimate: boolean;
   autoMarkPaid: boolean;
   saveForIt: boolean;
@@ -101,8 +110,10 @@ export const STEP_TITLE: Record<StepId, string> = {
   due: 'When is it due?',
   dates: 'Start and end dates',
   account: 'Which account?',
+  look: 'Pick an icon and a color',
   category: 'Which category?',
   options: 'A few options',
+  notes: 'Any notes?',
   payoff: 'About the balance',
   paycheck: 'Paycheck details',
 };
@@ -126,6 +137,9 @@ export function blankDraft(kind: EditKind, today: IsoDate, data: FinanceData): D
     contractInterval: '',
     accountId: '',
     category: '',
+    icon: '',
+    color: '',
+    notes: '',
     dateIsEstimate: false,
     autoMarkPaid: false,
     saveForIt: false,
@@ -164,6 +178,9 @@ export function draftFromBill(bill: Bill, data: FinanceData, today: IsoDate): Dr
     ...scheduleFields(bill.schedule, today),
     accountId: bill.accountId ?? '',
     category: bill.category ?? '',
+    icon: bill.icon ?? '',
+    color: bill.color ?? '',
+    notes: bill.notes ?? '',
     dateIsEstimate: bill.dateIsEstimate === true,
     autoMarkPaid: bill.autoMarkPaid === true,
     saveForIt: bill.saveForIt === true,
@@ -223,7 +240,7 @@ export function stepsFor(draft: Draft, isNew: boolean): StepId[] {
   if (hasSchedule(draft) && draft.repeats !== 'one_time') steps.push('dates');
   steps.push('account');
   if (draft.kind === 'bill') {
-    steps.push('category', 'options');
+    steps.push('look', 'category', 'options', 'notes');
     if (draft.billType === 'payoff') steps.push('payoff');
   } else {
     steps.push('paycheck');
@@ -347,6 +364,13 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
     case 'category':
       if (draft.category.trim().length > MAX_CATEGORY_LENGTH) problems.push(`Keep the category under ${MAX_CATEGORY_LENGTH + 1} characters.`);
       break;
+    case 'look':
+      if (draft.icon !== '' && !isBillIcon(draft.icon)) problems.push('Pick an icon from the list, or choose none.');
+      if (draft.color !== '' && !isStoredBillColor(draft.color)) problems.push('Pick a color from the list, or choose none.');
+      break;
+    case 'notes':
+      if (draft.notes.length > MAX_NOTES_LENGTH) problems.push(`Keep the notes under ${MAX_NOTES_LENGTH + 1} characters.`);
+      break;
     case 'payoff': {
       if (draft.payAccountId === '') problems.push('Pick the loan or card this pays down, or add a new one.');
       if (draft.payAccountId === NEW_ACCOUNT) {
@@ -396,7 +420,7 @@ function omit<T extends object>(value: T | undefined, keys: readonly string[]): 
   return copy as Partial<T>;
 }
 
-const BILL_FIELDS = ['name', 'amountCents', 'schedule', 'category', 'accountId', 'paysAccountId', 'autoMarkPaid', 'dateIsEstimate', 'saveForIt', 'apr', 'billType'];
+const BILL_FIELDS = ['name', 'amountCents', 'schedule', 'category', 'accountId', 'paysAccountId', 'autoMarkPaid', 'dateIsEstimate', 'saveForIt', 'apr', 'billType', 'icon', 'color', 'notes'];
 const PAYCHECK_FIELDS = ['name', 'amountCents', 'schedule', 'holidayRule', 'contractInterval', 'depositAccountId', 'isPrimary'];
 
 /** Turns a checked draft into stored records. Fields the form does not ask about (paused, pay split) are kept as they were. */
@@ -454,6 +478,9 @@ export function planSave(draft: Draft, data: FinanceData, newId: (prefix: string
     schedule: schedule as Bill['schedule'],
     billType: draft.billType,
     ...(draft.category.trim() !== '' ? { category: draft.category.trim() } : {}),
+    ...(isBillIcon(draft.icon) ? { icon: draft.icon } : {}),
+    ...(isStoredBillColor(draft.color) ? { color: draft.color.trim() } : {}),
+    ...(cleanNotes(draft.notes) !== undefined ? { notes: cleanNotes(draft.notes) } : {}),
     ...(draft.accountId !== '' ? { accountId: draft.accountId } : {}),
     ...(paysAccountId ? { paysAccountId } : {}),
     ...(draft.autoMarkPaid ? { autoMarkPaid: true } : {}),

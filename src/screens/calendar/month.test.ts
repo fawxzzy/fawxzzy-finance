@@ -112,3 +112,18 @@ describe('dayDetail', () => {
     }
   });
 });
+
+describe('calendar dots use the bill own colour', () => {
+  it('a bill with a colour draws that colour on its dot and in the day list; one without keeps the id colour', () => {
+    const d = sample();
+    const [first, second] = d.bills;
+    if (!first || !second) throw new Error('sample has bills');
+    d.bills = [{ ...first, color: 'teal' }, { ...second, color: '#112233' }, ...d.bills.slice(2)];
+    const dots = buildMonthGrid(d, TODAY, TODAY).weeks.flat().flatMap((day) => day.dots).filter((dot) => dot.kind === 'bill');
+    expect(dots.some((dot) => dot.color === 'var(--cal-teal)')).toBe(true);
+    expect(dots.some((dot) => dot.color === '#112233')).toBe(true);
+    const plain = sample().bills[2];
+    if (!plain) throw new Error('sample has a third bill');
+    expect(billColor(plain)).toMatch(/^var\(--cal-/);
+  });
+});

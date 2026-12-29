@@ -3,6 +3,7 @@ import { addDays, addMonthsClamped, compare, diffDays } from './dates';
 import { cycleContainsDate, cycleContaining, primaryPaycheck } from './cycles';
 import { scaleCents, sumCents } from './money';
 import { billOccurrences, isOwed, paycheckOccurrences } from './occurrences';
+import { spendBetween } from './spending';
 import type { Bill, Cents, Cycle, FinanceData, IsoDate, Occurrence, OccurrenceStatus } from './types';
 
 /** How far back an Unconfirmed bill still rolls into the current cycle as overdue. */
@@ -209,10 +210,10 @@ export function computeCycle(data: FinanceData, cycle: Cycle, today: IsoDate): C
   const reserves = reserveLines(data, cycle);
 
   const days = diffDays(cycle.end, cycle.start);
-  const logged = data.spendLog.filter((entry) => compare(entry.date, cycle.start) >= 0 && compare(entry.date, last) <= 0);
+  const logged = spendBetween(data.spendLog, cycle.start, last);
   const spending: CycleLine[] = logged.map((entry) => ({
     key: `spend:${entry.id}`,
-    name: entry.note ?? 'Everyday spending',
+    name: entry.note ?? entry.category ?? 'Everyday spending',
     date: entry.date,
     amountCents: entry.amountCents,
     countedCents: 0,

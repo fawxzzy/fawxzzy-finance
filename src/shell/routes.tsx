@@ -7,6 +7,7 @@ import { CycleScreen } from '../screens/CycleScreen';
 import { EditScreen } from '../screens/EditScreen';
 import { SetAsidesScreen } from '../screens/SetAsidesScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { SpendingScreen } from '../screens/SpendingScreen';
 import { SummaryScreen } from '../screens/SummaryScreen';
 import { BillsIcon, CalendarIcon, CycleIcon, SettingsIcon, SummaryIcon } from '../ui/icons';
 import { matchPath } from './router';
@@ -41,6 +42,7 @@ export const ROUTES: readonly AppRoute[] = [
   { path: '/bills', title: 'Bills', Screen: BillsScreen, tab: '/bills' },
   { path: '/bills/new', title: 'Add new', Screen: EditScreen, tab: '/bills' },
   { path: '/bills/:id', title: 'Edit', Screen: EditScreen, tab: '/bills' },
+  { path: '/spending', title: 'Everyday spending', Screen: SpendingScreen, tab: '/' },
   { path: '/settings', title: 'Settings', Screen: SettingsScreen, tab: '/settings' },
   { path: '/accounts', title: 'Accounts', Screen: AccountsScreen, tab: '/settings' },
   { path: '/setasides', title: 'Set-asides', Screen: SetAsidesScreen, tab: '/settings' },

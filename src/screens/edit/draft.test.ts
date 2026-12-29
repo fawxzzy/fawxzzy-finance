@@ -74,3 +74,54 @@ describe('planSave', () => {
     expect(plan.paycheck?.coverBills).toEqual(other.coverBills);
   });
 });
+
+describe('icon, colour and notes', () => {
+  it('a bill has a look step before category and a notes step after options; a paycheck has neither', () => {
+    const steps = stepsFor(bill(), true);
+    expect(steps.indexOf('look')).toBeGreaterThan(steps.indexOf('account'));
+    expect(steps.indexOf('look')).toBeLessThan(steps.indexOf('category'));
+    expect(steps.indexOf('notes')).toBeGreaterThan(steps.indexOf('options'));
+    const paycheckSteps = stepsFor(blankDraft('paycheck', TODAY, data()), true);
+    expect(paycheckSteps).not.toContain('look');
+    expect(paycheckSteps).not.toContain('notes');
+  });
+  it('is optional: blank is fine; a value outside the set or too much text is a plain sentence', () => {
+    expect(stepProblems(bill(), 'look')).toEqual([]);
+    expect(stepProblems(bill({ icon: 'phone', color: 'teal' }), 'look')).toEqual([]);
+    expect(stepProblems(bill({ icon: 'rocket' }), 'look')).toHaveLength(1);
+    expect(stepProblems(bill({ color: 'mauve' }), 'look')).toHaveLength(1);
+    expect(stepProblems(bill({ notes: 'ok' }), 'notes')).toEqual([]);
+    expect(stepProblems(bill({ notes: 'x'.repeat(501) }), 'notes')).toHaveLength(1);
+  });
+  it('saves a valid icon and colour and trimmed notes; leaves empty ones off', () => {
+    const saved = planSave(bill({ icon: 'phone', color: 'teal', notes: '  Sample note  ' }), data(), newId).bill;
+    expect(saved).toMatchObject({ icon: 'phone', color: 'teal', notes: 'Sample note' });
+    const plain = planSave(bill(), data(), newId).bill;
+    expect(plain).not.toHaveProperty('icon');
+    expect(plain).not.toHaveProperty('color');
+    expect(plain).not.toHaveProperty('notes');
+  });
+  it('keeps a stored #hex colour unchanged on save and does not block the look step', () => {
+    const d = data();
+    const [first] = d.bills;
+    if (!first) throw new Error('sample has bills');
+    d.bills[0] = { ...first, color: '#1a73e8' };
+    const draft = draftFromBill(d.bills[0] as typeof first, d, TODAY);
+    expect(draft.color).toBe('#1a73e8');
+    expect(stepProblems(draft, 'look')).toEqual([]);
+    expect(planSave(draft, d, newId).bill).toMatchObject({ color: '#1a73e8' });
+    expect(planSave({ ...draft, color: 'javascript:1' }, d, newId).bill).not.toHaveProperty('color');
+  });
+  it('editing loads them back and clearing removes them', () => {
+    const d = data();
+    const [first] = d.bills;
+    if (!first) throw new Error('sample has bills');
+    d.bills[0] = { ...first, icon: 'home', color: 'blue', notes: 'Sample note' };
+    const draft = draftFromBill(d.bills[0] as typeof first, d, TODAY);
+    expect(draft).toMatchObject({ icon: 'home', color: 'blue', notes: 'Sample note' });
+    const cleared = planSave({ ...draft, icon: '', color: '', notes: '' }, d, newId).bill;
+    expect(cleared).not.toHaveProperty('icon');
+    expect(cleared).not.toHaveProperty('color');
+    expect(cleared).not.toHaveProperty('notes');
+  });
+});

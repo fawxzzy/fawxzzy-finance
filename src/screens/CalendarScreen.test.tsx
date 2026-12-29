@@ -47,6 +47,21 @@ describe('Calendar screen', () => {
     expect(screen.getAllByRole('button', { name: /^(?!.*(Previous|Next|Back)).*Sample/ }).length).toBeGreaterThan(0);
   });
 
+  it('draws the bill badge (icon in its colour) in the day list, and a plain bill keeps its colour chip', async () => {
+    window.history.replaceState(null, '', '/calendar');
+    const sample = makeSampleData('2027-01-18', 'basic');
+    sample.bills = sample.bills.map((bill) => ({ ...bill, icon: 'home', color: 'blue' }));
+    const store = createFinanceStore({ repository: createMemoryRepository(sample), today: '2027-01-18', sampleData: makeSampleData });
+    render(<App store={store} />);
+    await screen.findByRole('table');
+    const dayWith = dayButtons().find((b) => /\d bills?/.test(b.getAttribute('aria-label') ?? '') && b.getAttribute('aria-pressed') === 'false');
+    fireEvent.click(dayWith as HTMLElement);
+    const detail = document.querySelector('.cal-detail') as HTMLElement;
+    expect(detail.querySelectorAll('.bill-badge').length).toBeGreaterThan(0);
+    expect(detail.querySelectorAll('.row-swatch')).toHaveLength(0);
+    store.dismissNotice();
+  });
+
   it('marks a bill paid from the day list with the Cycle flow, then dims it and tells you with Undo', async () => {
     const store = await open();
     const billDay = dayButtons().find((b) => /\d bills?, none paid$/.test(b.getAttribute('aria-label') ?? '')) as HTMLElement;

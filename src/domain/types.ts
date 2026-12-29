@@ -72,6 +72,12 @@ export interface Bill {
   pausedReason?: string;
   /** What kind of bill this is. Absent on older records; the Bills screen then works it out from the other fields. */
   billType?: BillType;
+  /** One of BILL_ICONS (billStyle.ts). Drawn on the Bills list and the Calendar day list. */
+  icon?: string;
+  /** One of BILL_COLOR_NAMES (billStyle.ts). The calendar dot colour; absent means a colour picked from the id. */
+  color?: string;
+  /** Free text, optional. */
+  notes?: string;
 }
 
 export interface Paycheck {
@@ -158,6 +164,8 @@ export interface SpendLog {
   date: IsoDate;
   amountCents: Cents;
   note?: string;
+  /** Optional category of a quick-log amount. */
+  category?: string;
 }
 
 /** Half-open span `[start, end)` between two primary paydays (or a calendar month). */

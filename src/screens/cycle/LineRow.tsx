@@ -1,4 +1,5 @@
-import { formatCents, formatShort, formatWithWeekday, type CycleLine, type OccurrenceRecord } from '../../domain';
+import { billColorNameOf, billIconOf, formatCents, formatShort, formatWithWeekday, type Bill, type CycleLine, type OccurrenceRecord } from '../../domain';
+import { BillBadge } from '../../ui/BillIcon';
 import { CheckIcon } from '../../ui/icons';
 import { describeLine } from './describe';
 import { SwipeRow } from './SwipeRow';
@@ -9,6 +10,7 @@ export function LineRow({
   onOpen,
   onSwipe,
   accent,
+  look,
 }: {
   line: CycleLine;
   /** The stored mark for this row, when there is one (shows the paid date). */
@@ -17,6 +19,8 @@ export function LineRow({
   onSwipe: (line: CycleLine) => void;
   /** A colour chip before the name (the Calendar shows each bill in its own colour). Decorative; the name says it all. */
   accent?: string;
+  /** The bill's icon and colour: a badge replaces the chip when the bill has either. */
+  look?: Pick<Bill, 'id' | 'icon' | 'color'>;
 }) {
   const facts = describeLine(line);
   const dateText = line.date ? `${facts.datePrefix}${formatWithWeekday(line.date)}` : '';
@@ -37,7 +41,11 @@ export function LineRow({
     <>
       <span className="row-main">
         <span className="row-name">
-          {accent ? <span className="row-swatch" style={{ background: accent }} aria-hidden="true" /> : null}
+          {look && (billIconOf(look) !== null || billColorNameOf(look) !== null) ? (
+            <BillBadge bill={look} size={16} />
+          ) : accent ? (
+            <span className="row-swatch" style={{ background: accent }} aria-hidden="true" />
+          ) : null}
           <span className={facts.struck ? 'struck' : undefined}>{line.name}</span>
           {facts.tags.map((tag) => (
             <span key={tag} className={`tag tag-${tag === 'Unconfirmed' ? 'amber' : 'plain'}`}>
