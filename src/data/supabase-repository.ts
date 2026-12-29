@@ -19,7 +19,7 @@ import {
 } from './supabase-rows';
 import { COLLECTION_NAMES, type CollectionItem, type CollectionName } from './mutations';
 
-/** Supabase caps a response at 1000 rows by default, so reads page in steps of this size. */
+/** Supabase caps a response at 1000 rows by default, so reads ask for pages of this size and go on until a page comes back empty. */
 export const PAGE_SIZE = 1000;
 /** Bulk writes go in chunks so one request stays small. */
 export const WRITE_CHUNK = 200;
@@ -34,6 +34,35 @@ export interface ImportResult {
   written: number;
   /** Items the database cannot hold (a set-aside without a target account); they stay on the device. */
   skipped: number;
+}
+
+/** Per collection, how many items the database cannot hold. */
+export type UnstorableCounts = Partial<Record<CollectionName, number>>;
+
+const COLLECTION_LABEL: Record<CollectionName, string> = {
+  accounts: 'account',
+  paychecks: 'paycheck',
+  bills: 'bill',
+  setAsides: 'set-aside',
+  records: 'payment record',
+  spendLog: 'spending entry',
+};
+
+/**
+ * A replace was refused because part of the data cannot be stored (a set-aside with no account to move
+ * money into). Thrown BEFORE anything is read for delete, written or deleted, so the stored data is unchanged.
+ */
+export class UnstorableDataError extends Error {
+  readonly counts: UnstorableCounts;
+  constructor(counts: UnstorableCounts) {
+    const parts = COLLECTION_NAMES.filter((name) => (counts[name] ?? 0) > 0).map((name) => {
+      const count = counts[name] ?? 0;
+      return `${count} ${COLLECTION_LABEL[name]}${count === 1 ? '' : 's'}`;
+    });
+    super(`Cannot store ${parts.join(' and ')} (a set-aside needs an account to move money into). Nothing was changed.`);
+    this.name = 'UnstorableDataError';
+    this.counts = counts;
+  }
 }
 
 export interface SupabaseRepository extends FinanceRepository {
@@ -60,6 +89,11 @@ function chunks<T>(list: readonly T[], size: number): T[][] {
   return out;
 }
 
+interface PreparedRows {
+  byTable: Map<string, object[]>;
+  skipped: UnstorableCounts;
+}
+
 export function createSupabaseRepository(options: SupabaseRepositoryOptions): SupabaseRepository {
   const { db, userId } = options;
   const clock = options.now ?? (() => new Date());
@@ -67,14 +101,17 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
 
   async function readAll<T>(table: string, order: string[]): Promise<T[]> {
     const rows: T[] = [];
-    for (let from = 0; ; from += PAGE_SIZE) {
+    // Page until an empty page, advancing by the rows actually returned: a server that caps a response
+    // below PAGE_SIZE (a lower max-rows setting) would otherwise end the read early and lose rows.
+    for (let from = 0; ; ) {
       let query = db.from(table).select('*').eq('user_id', userId);
       for (const column of order) query = query.order(column, { ascending: true });
       const result = await query.range(from, from + PAGE_SIZE - 1);
       check(result, `read ${table}`);
       const page = (result.data ?? []) as T[];
+      if (page.length === 0) return rows;
       rows.push(...page);
-      if (page.length < PAGE_SIZE) return rows;
+      from += page.length;
     }
   }
 
@@ -103,13 +140,13 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
    * Bulk rows carry `created_at` one millisecond apart so a later load returns them in the order the
    * device kept them (a single upsert leaves `created_at` to the database, which puts new rows last).
    */
-  async function rowsFor(data: FinanceData): Promise<{ byTable: Map<string, object[]>; skipped: number }> {
+  async function rowsFor(data: FinanceData): Promise<PreparedRows> {
     const idOf = await idMapFor(
       userId,
       COLLECTION_NAMES.flatMap((name) => (data[name] as readonly CollectionItem<typeof name>[]).flatMap((item) => idsIn(name, item))),
     );
     const byTable = new Map<string, object[]>();
-    let skipped = 0;
+    const skipped: UnstorableCounts = {};
     let stamp = clock().getTime();
     for (const { collection, table } of TABLES) {
       const rows: object[] = [];
@@ -119,7 +156,7 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
           rows.push({ ...row, created_at: new Date(stamp++).toISOString() });
         } catch (error) {
           if (!(error instanceof UnstorableItemError)) throw error;
-          skipped += 1;
+          skipped[collection] = (skipped[collection] ?? 0) + 1;
         }
       });
       byTable.set(table, rows);
@@ -127,23 +164,25 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
     return { byTable, skipped };
   }
 
+  const skippedTotal = (counts: UnstorableCounts): number => Object.values(counts).reduce((sum, value) => sum + (value ?? 0), 0);
+
   async function saveSettings(settings: Settings): Promise<void> {
     check(await db.from('settings').upsert(settingsToRow(settings, userId), { onConflict: 'user_id' }), 'write settings');
   }
 
-  async function writeAll(data: FinanceData, withSettings: boolean): Promise<ImportResult & { byTable: Map<string, object[]> }> {
-    const { byTable, skipped } = await rowsFor(data);
+  async function writeAll(prepared: PreparedRows, settings: Settings | null): Promise<number> {
+    const { byTable } = prepared;
     let written = 0;
     for (const { table } of TABLES) {
       const rows = byTable.get(table) ?? [];
       await writeRows(table, rows);
       written += rows.length;
     }
-    if (withSettings) {
-      await saveSettings(data.settings);
+    if (settings !== null) {
+      await saveSettings(settings);
       written += 1;
     }
-    return { written, skipped, byTable };
+    return written;
   }
 
   return {
@@ -181,8 +220,12 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
     // Writes the new data first and only then deletes what is no longer in it (children before parents),
     // so a failure part way leaves every row that should survive in place.
     async replaceAll(data: FinanceData) {
+      // Refuse first: nothing is read for delete, written or deleted when part of the data cannot be stored.
+      const prepared = await rowsFor(data);
+      if (skippedTotal(prepared.skipped) > 0) throw new UnstorableDataError(prepared.skipped);
       const before = await loadRows();
-      const { byTable } = await writeAll(data, true);
+      const { byTable } = prepared;
+      await writeAll(prepared, data.settings);
       for (const { table } of [...TABLES].reverse()) {
         const keep = new Set(
           table === 'occurrence_records'
@@ -201,8 +244,9 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
     },
 
     async importData(data, { settings }) {
-      const { written, skipped } = await writeAll(data, settings);
-      return { written, skipped };
+      const prepared = await rowsFor(data);
+      const written = await writeAll(prepared, settings ? data.settings : null);
+      return { written, skipped: skippedTotal(prepared.skipped) };
     },
 
     async hasSettings() {

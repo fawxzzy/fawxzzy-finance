@@ -8,7 +8,7 @@ import { makeSampleData, type FinanceData } from '../domain';
 import { SIGNED_OUT_MESSAGE, createFinanceDb } from '../account/remote';
 import { emptyFinanceData } from './mutations';
 import { remoteId } from './supabase-rows';
-import { PAGE_SIZE, createSupabaseRepository, type FinanceDb } from './supabase-repository';
+import { PAGE_SIZE, UnstorableDataError, createSupabaseRepository, type FinanceDb } from './supabase-repository';
 
 const USER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const BASE = 'https://fake-project.example.test/rest/v1';
@@ -24,7 +24,7 @@ interface Call {
 type Row = Record<string, unknown>;
 
 /** Enough of PostgREST for this adapter: eq/in filters, order is ignored (insertion order), offset/limit, upsert. */
-function fakePostgrest(options: { failOn?: (call: Call) => boolean } = {}) {
+function fakePostgrest(options: { failOn?: (call: Call) => boolean; maxRows?: number } = {}) {
   const tables = new Map<string, Row[]>();
   const calls: Call[] = [];
   const rowsOf = (table: string): Row[] => {
@@ -57,7 +57,7 @@ function fakePostgrest(options: { failOn?: (call: Call) => boolean } = {}) {
     if (call.method === 'GET') {
       const found = rows.filter((row) => matches(row, call.params));
       const offset = Number(call.params.get('offset') ?? 0);
-      const limit = Number(call.params.get('limit') ?? found.length);
+      const limit = Math.min(Number(call.params.get('limit') ?? found.length), options.maxRows ?? Infinity);
       return new Response(JSON.stringify(found.slice(offset, offset + limit)), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     if (call.method === 'POST') {
@@ -168,7 +168,19 @@ describe('createSupabaseRepository', () => {
     const back = await repo.load();
     expect(back.spendLog.length).toBe(PAGE_SIZE + 5);
     const reads = server.calls.slice(start).filter((c) => c.method === 'GET' && c.table === 'spend_logs');
-    expect(reads.map((c) => c.params.get('offset'))).toEqual(['0', String(PAGE_SIZE)]);
+    // Pages go on until an empty page, advancing by the rows returned.
+    expect(reads.map((c) => c.params.get('offset'))).toEqual(['0', String(PAGE_SIZE), String(PAGE_SIZE + 5)]);
+  });
+
+  it('loses nothing when the server caps a response below the page size', async () => {
+    const server = fakePostgrest({ maxRows: 3 });
+    const repo = createSupabaseRepository({ db: server.db, userId: USER });
+    const data = sample();
+    await repo.replaceAll(data);
+    expect(Math.max(...Object.values(counts(data)))).toBeGreaterThan(3); // the cap really bites
+    expect(counts(await repo.load())).toEqual(counts(data));
+    const reads = server.calls.filter((c) => c.method === 'GET' && c.table === 'accounts').map((c) => Number(c.params.get('offset')));
+    expect(reads.some((offset) => offset > 0 && offset % 3 === 0)).toBe(true);
   });
 
   it('writes everything before it deletes, and deletes children before parents', async () => {
@@ -202,6 +214,23 @@ describe('createSupabaseRepository', () => {
     expect(failing.calls.some((c) => c.method === 'POST' && c.table === 'bills')).toBe(true); // the failing write really ran
     expect(failing.calls.some((c) => c.method === 'DELETE')).toBe(false);
     expect(counts(await createSupabaseRepository({ db: failing.db, userId: USER }).load())).toEqual(counts(data));
+  });
+
+  it('refuses a replace that cannot store everything before it reads, writes or deletes anything', async () => {
+    const server = fakePostgrest();
+    const repo = createSupabaseRepository({ db: server.db, userId: USER });
+    const data = sample();
+    await repo.replaceAll(data);
+    const snapshot = JSON.stringify([...server.tables].sort(([a], [b]) => a.localeCompare(b)));
+    const start = server.calls.length;
+    const loose = { id: 'sa-loose', name: 'Loose', amountCents: 1, enabled: true };
+    const error = await repo.replaceAll({ ...emptyFinanceData(), setAsides: [loose] }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnstorableDataError);
+    expect((error as UnstorableDataError).counts).toEqual({ setAsides: 1 });
+    expect((error as Error).message).toMatch(/Cannot store 1 set-aside .*Nothing was changed/);
+    expect(server.calls.length).toBe(start); // no read-for-delete, write or delete
+    expect(JSON.stringify([...server.tables].sort(([a], [b]) => a.localeCompare(b)))).toBe(snapshot);
+    expect(counts(await repo.load())).toEqual(counts(data));
   });
 
   it('imports without deleting, skips a set-aside it cannot hold, and reports whether settings exist', async () => {
