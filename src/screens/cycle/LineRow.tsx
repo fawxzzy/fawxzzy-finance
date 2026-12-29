@@ -8,12 +8,15 @@ export function LineRow({
   record,
   onOpen,
   onSwipe,
+  accent,
 }: {
   line: CycleLine;
   /** The stored mark for this row, when there is one (shows the paid date). */
   record: OccurrenceRecord | undefined;
   onOpen: (line: CycleLine) => void;
   onSwipe: (line: CycleLine) => void;
+  /** A colour chip before the name (the Calendar shows each bill in its own colour). Decorative; the name says it all. */
+  accent?: string;
 }) {
   const facts = describeLine(line);
   const dateText = line.date ? `${facts.datePrefix}${formatWithWeekday(line.date)}` : '';
@@ -34,6 +37,7 @@ export function LineRow({
     <>
       <span className="row-main">
         <span className="row-name">
+          {accent ? <span className="row-swatch" style={{ background: accent }} aria-hidden="true" /> : null}
           <span className={facts.struck ? 'struck' : undefined}>{line.name}</span>
           {facts.tags.map((tag) => (
             <span key={tag} className={`tag tag-${tag === 'Unconfirmed' ? 'amber' : 'plain'}`}>
