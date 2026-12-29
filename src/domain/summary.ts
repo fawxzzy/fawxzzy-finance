@@ -182,7 +182,8 @@ export function monthlyEquivalentCents(
   }
 }
 
-function paycheckMonthlyCents(paycheck: Paycheck, isPrimary: boolean): Cents {
+function paycheckMonthlyCents(paycheck: Paycheck, isPrimary: boolean, today: IsoDate): Cents {
+  if (paycheck.schedule.end !== undefined && compare(paycheck.schedule.end, today) < 0) return 0;
   const repeats = paycheck.schedule.repeats === 'contract' ? paycheck.contractInterval : paycheck.schedule.repeats;
   if (isPrimary && (repeats === 'weekly' || repeats === 'biweekly')) return paycheck.amountCents * 2;
   return monthlyEquivalentCents(paycheck.amountCents, paycheck.schedule.repeats, {
@@ -204,7 +205,7 @@ function billMonthlyCents(data: FinanceData, bill: Bill, today: IsoDate): Cents 
  */
 export function monthlyBlock(data: FinanceData, today: IsoDate): MonthlyBlock {
   const primaryId = primaryPaycheck(data)?.id;
-  const takeHomeCents = sumCents(data.paychecks.map((paycheck) => paycheckMonthlyCents(paycheck, paycheck.id === primaryId)));
+  const takeHomeCents = sumCents(data.paychecks.map((paycheck) => paycheckMonthlyCents(paycheck, paycheck.id === primaryId, today)));
   const billsCents = sumCents(data.bills.map((bill) => billMonthlyCents(data, bill, today)));
   const savingsTargetCents = data.settings.savingsTargetCents ?? 0;
   const leftPerMonthCents = takeHomeCents - billsCents - savingsTargetCents;
