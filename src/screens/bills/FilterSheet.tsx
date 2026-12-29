@@ -14,7 +14,7 @@ export function FilterSheet({
   query: ListQuery;
   categories: string[];
   accounts: Account[];
-  onChange: (query: ListQuery) => void;
+  onChange: (patch: Partial<ListQuery>) => void;
   onClear: () => void;
   onClose: () => void;
 }) {
@@ -22,7 +22,7 @@ export function FilterSheet({
     <Sheet title="Filter the list" onClose={onClose}>
       <label className="field">
         <span className="field-label">Type</span>
-        <select className="input" value={query.type} onChange={(event) => onChange({ ...query, type: event.target.value as ListQuery['type'] })}>
+        <select className="input" value={query.type} onChange={(event) => onChange({ type: event.target.value as ListQuery['type'] })}>
           <option value="all">All types</option>
           {BILL_TYPES.map((type) => (
             <option key={type} value={type}>
@@ -34,7 +34,7 @@ export function FilterSheet({
       </label>
       <label className="field">
         <span className="field-label">Category</span>
-        <select className="input" value={query.category} onChange={(event) => onChange({ ...query, category: event.target.value })}>
+        <select className="input" value={query.category} onChange={(event) => onChange({ category: event.target.value })}>
           <option value="all">All categories</option>
           {categories.map((category) => (
             <option key={category} value={category}>
@@ -45,7 +45,7 @@ export function FilterSheet({
       </label>
       <label className="field">
         <span className="field-label">Paid from</span>
-        <select className="input" value={query.account} onChange={(event) => onChange({ ...query, account: event.target.value })}>
+        <select className="input" value={query.account} onChange={(event) => onChange({ account: event.target.value })}>
           <option value="all">Any account</option>
           <option value="none">No account</option>
           {accounts.map((account) => (
@@ -57,7 +57,7 @@ export function FilterSheet({
       </label>
       <label className="field">
         <span className="field-label">Active or ended</span>
-        <select className="input" value={query.state} onChange={(event) => onChange({ ...query, state: event.target.value as ListQuery['state'] })}>
+        <select className="input" value={query.state} onChange={(event) => onChange({ state: event.target.value as ListQuery['state'] })}>
           <option value="all">All</option>
           <option value="active">Active</option>
           <option value="ended">Ended</option>

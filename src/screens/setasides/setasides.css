@@ -38,7 +38,3 @@
   margin-bottom: var(--fx-space-2);
 }
 
-.sa-textlink {
-  color: rgb(var(--fx-accent));
-  text-decoration: underline;
-}

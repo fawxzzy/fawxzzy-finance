@@ -83,9 +83,12 @@ export function MarkSheet({
         </div>
       ) : (
         <form onSubmit={submit} noValidate>
-          <label className="field">
-            <span className="field-label">Amount {doneVerb}</span>
+          <div className="field">
+            <label className="field-label" htmlFor="mark-amount">
+              Amount {doneVerb}
+            </label>
             <input
+              id="mark-amount"
               className="input"
               inputMode="decimal"
               autoComplete="off"
@@ -96,7 +99,7 @@ export function MarkSheet({
             <span id="mark-amount-hint" className="field-hint">
               Starts at the template amount. Change it if the real one was different.
             </span>
-          </label>
+          </div>
           <label className="field">
             <span className="field-label">Date {doneVerb}</span>
             <input className="input" type="date" value={date} onChange={(event) => setDate(event.target.value)} />

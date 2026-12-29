@@ -182,13 +182,14 @@ export interface StepProps {
   draft: Draft;
   isNew: boolean;
   data: FinanceData;
-  change: (next: Draft) => void;
+  /** Takes an updater, not a draft: two changes before a render (icon, then color) must both stick. */
+  change: (update: (current: Draft) => Draft) => void;
   /** The kind step starts a fresh draft of the other kind. */
   pickKind: (kind: EditKind) => void;
 }
 
 export function StepFields({ step, draft, data, change, pickKind }: StepProps) {
-  const set = (patch: Partial<Draft>) => change({ ...draft, ...patch });
+  const set = (patch: Partial<Draft>) => change((current) => ({ ...current, ...patch }));
   const isBill = draft.kind === 'bill';
 
   switch (step) {
@@ -222,7 +223,7 @@ export function StepFields({ step, draft, data, change, pickKind }: StepProps) {
           legend="Bill type"
           name="billType"
           value={draft.billType}
-          onChange={(value: BillType) => change(withBillType(draft, value))}
+          onChange={(value: BillType) => change((current) => withBillType(current, value))}
           options={BILL_TYPES.map((type) => ({ value: type, label: BILL_TYPE_LABEL[type], help: BILL_TYPE_HELP[type] }))}
         />
       );
@@ -247,7 +248,10 @@ export function StepFields({ step, draft, data, change, pickKind }: StepProps) {
       return (
         <label className="field">
           <span className="field-label">Repeats</span>
-          <select className="input" value={draft.repeats} onChange={(event) => change(withRepeats(draft, event.target.value as Draft['repeats']))}>
+          <select className="input" value={draft.repeats} onChange={(event) => {
+              const repeats = event.target.value as Draft['repeats'];
+              change((current) => withRepeats(current, repeats));
+            }}>
             {(isBill ? BILL_REPEATS : PAYCHECK_REPEATS).map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -266,7 +270,7 @@ export function StepFields({ step, draft, data, change, pickKind }: StepProps) {
             : 'Pick one real payday. Every other payday is counted from it.';
       return (
         <>
-          <DateField label={dateLabel} hint={dateHint} value={draft.anchor} onChange={(anchor) => change(withAnchor(draft, anchor))} />
+          <DateField label={dateLabel} hint={dateHint} value={draft.anchor} onChange={(anchor) => change((current) => withAnchor(current, anchor))} />
           {draft.repeats === 'monthly' || draft.repeats === 'every_n_months' ? (
             <Text label="Day of the month" inputMode="numeric" maxLength={2} value={draft.dayOfMonth} onChange={(dayOfMonth) => set({ dayOfMonth })} hint="A day past the end of a short month moves to its last day." />
           ) : null}

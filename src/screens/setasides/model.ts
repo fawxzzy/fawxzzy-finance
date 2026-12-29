@@ -5,7 +5,7 @@ import { primaryPaycheck, type Account, type FinanceData, type Paycheck, type Se
 import { centsToInput, parseMoneyInput } from '../../shell/money-input';
 
 export const NAME_MAX = 40;
-/** The most one set-aside can move each payday: $99,999,999.99 fits the money input; keep it sensible. */
+/** The most one set-aside can move each payday: 99_999_999 cents is $999,999.99; keep it sensible. */
 export const AMOUNT_MAX_CENTS = 99_999_999;
 
 export interface SetAsideDraft {

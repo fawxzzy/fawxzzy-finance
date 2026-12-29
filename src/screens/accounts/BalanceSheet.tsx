@@ -49,9 +49,12 @@ export function BalanceSheet({
   return (
     <Sheet title={`${account.nickname} balance`} onClose={onClose}>
       <form onSubmit={submit} noValidate>
-        <label className="field">
-          <span className="field-label">{debt ? 'Amount you owe' : 'Balance'}</span>
+        <div className="field">
+          <label className="field-label" htmlFor={`${hintId}-input`}>
+            {debt ? 'Amount you owe' : 'Balance'}
+          </label>
           <input
+            id={`${hintId}-input`}
             className="input"
             inputMode={debt ? 'decimal' : 'text'}
             autoComplete="off"
@@ -63,7 +66,7 @@ export function BalanceSheet({
           <span id={hintId} className="field-hint">
             {debt ? 'What is owed right now. Payments you mark paid lower it from here.' : 'What is in the account right now. Update it whenever you want.'}
           </span>
-        </label>
+        </div>
         <label className="field">
           <span className="field-label">As of</span>
           <input className="input" type="date" max={today} value={asOf} onChange={(event) => setAsOf(event.target.value)} />
