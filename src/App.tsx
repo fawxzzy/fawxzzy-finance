@@ -1,8 +1,12 @@
-export function App() {
+import type { ReactNode } from 'react';
+import { AppShell } from './shell/AppShell';
+import { FinanceProvider } from './shell/FinanceProvider';
+import type { FinanceStore } from './shell/store';
+
+export function App({ store, banner, trackDeviceClock = true }: { store: FinanceStore; banner?: ReactNode; trackDeviceClock?: boolean }) {
   return (
-    <main>
-      <h1>Fawxzzy Finance</h1>
-      <p>Build {__BUILD_ID__.slice(0, 8)}</p>
-    </main>
+    <FinanceProvider store={store} trackDeviceClock={trackDeviceClock}>
+      <AppShell banner={banner} />
+    </FinanceProvider>
   );
 }

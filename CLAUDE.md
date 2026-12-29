@@ -7,11 +7,14 @@ Fawxzzy Finance: a bills app (Vite 7, React 19, strict TypeScript, Node 22).
 - `npm run privacy:check`, `npm run verify` (Playbook), `npm run icons`
 
 ## Layout
+- `src/data/` repository interface (memory + IndexedDB, no Supabase), `src/shell/` router/store/clock, `src/screens/` one file per tab (Cycle built; lane B owns Calendar, Summary, Bills, Edit, Settings bodies), `src/ui/` shared pieces, `src/testmode/` test mode, `src/styles/app.css`. Theme and layout come from `@fawxzzy/app-kit` v0.1.0, not copies.
 - `src/domain/` pure logic and types (contract: `docs/DOMAIN-RULES.md`), `src/sw.ts` service worker, `scripts/` tooling, `docs/` spec, rules, notes.
 
 ## Rules
 - No real personal or financial data in code, fixtures, tests or docs. Use obviously fake values.
 - `OLD_BILL_TRACKING_FINDINGS.md` (and any `*FINDINGS*` file) is never committed; `privacy:check` fails on it.
+- Test mode runs only with `?test=1` plus a dev server or `VITE_TEST_MODE=1`; production builds must not contain it (`scripts/test-mode-bundle.test.ts`).
+- After any `npm i`, `package-lock.json` must have no `git+ssh` URLs (rewrite the app-kit one to `git+https`), or CI install fails.
 - Money is integer cents, dates are `YYYY-MM-DD`.
 - Changes under `src/**`, `scripts/**`, `tests/**` need a note in `docs/playbook-notes/`.
 - Run typecheck, test, build, privacy:check and verify before opening a PR.
