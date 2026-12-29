@@ -7,7 +7,7 @@ Fawxzzy Finance: a bills app (Vite 7, React 19, strict TypeScript, Node 22).
 - `npm run privacy:check`, `npm run verify` (Playbook), `npm run icons`
 
 ## Layout
-- `src/data/` repository interface (memory + IndexedDB, no Supabase), `src/shell/` router/store/clock, `src/screens/` one file per tab (Cycle, Calendar, Summary, Settings built; lane B owns Bills and Edit bodies), `src/ui/` shared pieces (including `BillIcon` and the bill badge), `src/testmode/` test mode, `src/styles/app.css`. Theme and layout come from `@fawxzzy/app-kit` v0.1.0, not copies.
+- `src/data/` repository interface (memory + IndexedDB, no Supabase), `src/shell/` router/store/clock, `src/screens/` one file per tab (all built: Cycle, Calendar, Summary, Settings, Bills, Edit, Accounts, Set-asides, Spending; `PlaceholderScreen` is only the page-not-found view), `src/ui/` shared pieces (including `BillIcon` and the bill badge), `src/testmode/` test mode, `src/styles/app.css`. Theme and layout come from `@fawxzzy/app-kit` v0.1.0, not copies.
 - `src/domain/` pure logic and types (contract: `docs/DOMAIN-RULES.md`), `src/sw.ts` service worker, `scripts/` tooling, `docs/` spec, rules, notes.
 
 ## Rules

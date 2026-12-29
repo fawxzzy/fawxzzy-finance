@@ -41,23 +41,35 @@ export function SplitSheet({
         {deposit ? `Lands in ${deposit.nickname}.` : 'No deposit account yet.'} Set-asides are the fixed parts of the split; add them on the Set-asides screen.
       </p>
       <form onSubmit={(event) => void submit(event)} noValidate>
-        <label className="acc-check">
+        <div className="acc-check">
           <input
+            id="split-cover-bills"
             type="checkbox"
             checked={draft.coverBills}
-            onChange={(event) => setDraft({ ...draft, coverBills: event.target.checked })}
+            aria-describedby="split-cover-bills-hint"
+            onChange={(event) => {
+              const checked = event.target.checked;
+              setDraft((current) => ({ ...current, coverBills: checked }));
+            }}
           />
-          <span>
-            <span className="field-label">Keep enough to cover this cycle’s bills</span>
-            <span className="field-hint">Holds back what the bills paid from {deposit?.nickname ?? 'the deposit account'} add up to.</span>
-          </span>
-        </label>
+          <div>
+            <label htmlFor="split-cover-bills" className="field-label">
+              Keep enough to cover this cycle’s bills
+            </label>
+            <span id="split-cover-bills-hint" className="field-hint">
+              Holds back what the bills paid from {deposit?.nickname ?? 'the deposit account'} add up to.
+            </span>
+          </div>
+        </div>
         <label className="field">
           <span className="field-label">What is left goes to</span>
           <select
             className="input"
             value={draft.remainderAccountId}
-            onChange={(event) => setDraft({ ...draft, remainderAccountId: event.target.value })}
+            onChange={(event) => {
+              const remainderAccountId = event.target.value;
+              setDraft((current) => ({ ...current, remainderAccountId }));
+            }}
           >
             <option value="">{deposit ? `${deposit.nickname} (deposit)` : 'The deposit account'}</option>
             {data.accounts

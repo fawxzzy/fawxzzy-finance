@@ -86,7 +86,7 @@ export function SetAsidesScreen() {
         </p>
         <p className="group-note">
           The total the Cycle screen subtracts from what is left.{' '}
-          <Link to="/accounts" className="sa-textlink">See where each paycheck lands</Link>.
+          <Link to="/accounts" className="text-link">See where each paycheck lands</Link>.
         </p>
       </section>
 
