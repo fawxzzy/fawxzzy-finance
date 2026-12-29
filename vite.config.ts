@@ -17,7 +17,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: false,
       injectRegister: false,
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'] },
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // Precache only what the offline shell needs. The OS fetches the other icons at install and the iOS launch
+        // images at launch; the og image is for link previews. Other manifest sizes are not shown by the shell.
+        globIgnores: ['splash/**', 'og-image.png', 'icon-maskable-*.png', 'icon-{48,72,96,128,144,152,256,384,512}.png', 'apple-touch-icon-167.png'],
+      },
     }),
   ],
   test: {

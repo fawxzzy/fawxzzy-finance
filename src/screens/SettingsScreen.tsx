@@ -12,6 +12,7 @@ import { accountTypeLabel } from './settings/accounts';
 import { billsRenamed, categoryList, categoryUsage } from './settings/categories';
 import { CategorySheet } from './settings/CategorySheet';
 import { downloadExport, exportFilename } from './settings/exportData';
+import { BootScreen } from '../ui/BootScreen';
 import './settings/settings.css';
 
 const THEMES: readonly { id: ThemeMode; label: string; hint: string }[] = [
@@ -31,7 +32,7 @@ export function SettingsScreen() {
   const targetId = useId();
   useEffect(() => () => store.dismissNotice(), [store]);
 
-  if (status === 'loading') return <p className="group-empty">Opening your bills…</p>;
+  if (status === 'loading') return <BootScreen variant="inline" text="Opening your bills…" />;
 
   const categories = categoryList(data);
   const savings = data.settings.savingsTargetCents;

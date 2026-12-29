@@ -20,6 +20,7 @@ import {
 } from './edit/draft';
 import { Review } from './edit/Review';
 import { StepFields } from './edit/StepFields';
+import { BootScreen } from '../ui/BootScreen';
 import './edit/edit.css';
 
 /** A fresh id for a stored record. */
@@ -161,7 +162,7 @@ export function EditScreen() {
   const { status, data, today } = useFinanceState();
   const id = matchPath('/bills/:id', path)?.params.id ?? 'new';
 
-  if (status === 'loading') return <p className="group-empty">Opening your bills…</p>;
+  if (status === 'loading') return <BootScreen variant="inline" text="Opening your bills…" />;
 
   if (id === 'new') {
     return <EditForm key="new" initial={blankDraft('bill', today, data)} isNew data={data} today={today} />;

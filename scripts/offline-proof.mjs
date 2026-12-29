@@ -129,7 +129,7 @@ try {
   // Precached files still come from the cache.
   const files = await page.evaluate(async () => {
     const out = {};
-    for (const path of ['/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/icon.svg']) {
+    for (const path of ['/manifest.webmanifest', '/icon-192.png', '/apple-touch-icon.png', '/favicon-32.png']) {
       try {
         out[path] = (await fetch(path)).status;
       } catch {

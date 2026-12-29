@@ -9,6 +9,7 @@ import { LineRow } from './cycle/LineRow';
 import { lineLook } from './cycle/lineLook';
 import { useMarkFlow } from './cycle/useMarkFlow';
 import { Notice } from '../ui/Notice';
+import { BootScreen } from '../ui/BootScreen';
 import './cycle/spend-link.css';
 
 function Group({ title, note, lines, empty, action, children }: { title: string; note?: string; lines: CycleLine[]; empty?: string; action?: ReactNode; children: (line: CycleLine) => ReactNode }) {
@@ -87,7 +88,7 @@ export function CycleScreen() {
     <LineRow key={line.key} line={line} record={mark.recordOf(line)} onOpen={mark.onOpen} onSwipe={mark.onSwipe} look={lineLook(data, line)} />
   );
 
-  if (status === 'loading') return <p className="group-empty">Opening your bills…</p>;
+  if (status === 'loading') return <BootScreen variant="inline" text="Opening your bills…" />;
 
   return (
     <div className="cycle-screen">

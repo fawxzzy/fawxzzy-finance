@@ -6,6 +6,7 @@ import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { ChevronLeftIcon, ChevronRightIcon } from '../ui/icons';
 import { Notice } from '../ui/Notice';
 import { PERIODS, periodNoun, periodTitle, relationToToday, shiftPeriod, splitRows } from './summary/period';
+import { BootScreen } from '../ui/BootScreen';
 import './summary/summary.css';
 
 type SplitBy = 'category' | 'account';
@@ -40,7 +41,7 @@ export function SummaryScreen() {
   };
   const rows = splitRows(splitBy === 'category' ? summary.byCategory : summary.byAccount, splitBy === 'category' ? (key) => key : accountName);
 
-  if (status === 'loading') return <p className="group-empty">Opening your bills…</p>;
+  if (status === 'loading') return <BootScreen variant="inline" text="Opening your bills…" />;
 
   const noun = periodNoun(period);
   const empty = summary.moneyInCents === 0 && summary.billsOutCents === 0;
