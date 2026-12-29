@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Privacy check
+        run: npm run privacy:check
+
+  playbook-clean-environment:
+    name: Playbook clean-environment validation
+    runs-on: ubuntu-latest
+    env:
+      PLAYBOOK_OFFICIAL_FALLBACK_SPEC: https://github.com/fawxzzy/playbook/releases/download/v0.90.0/playbook-cli-0.90.0.tgz
+      PLAYBOOK_OFFICIAL_FALLBACK_SHA256: 662ff2db7a7214e9b4642a7a7759cbe0cf841515ba9111358dc28c9b38782100
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies from a clean environment
+        run: npm ci
+
+      - name: Acquire Playbook runtime from the canonical official distribution
+        run: node scripts/playbook-runtime.mjs --install-official-fallback
+
+      - name: Validate canonical Playbook command ladder
+        run: |
+          unset PLAYBOOK_BIN
+
+          node scripts/playbook-runtime.mjs ai-context
+          node scripts/playbook-runtime.mjs ai-contract
+          node scripts/playbook-runtime.mjs context
+          node scripts/playbook-runtime.mjs index
+          node scripts/playbook-runtime.mjs verify
+          node scripts/playbook-runtime.mjs plan
+          node scripts/playbook-runtime.mjs pilot
+
+      - name: Assert required runtime artifacts are written under .playbook/
+        run: |
+          required_artifacts=(
+            ".playbook/findings.json"
+            ".playbook/plan.json"
+            ".playbook/repo-graph.json"
+          )
+
+          for artifact in "${required_artifacts[@]}"; do
+            if [ ! -f "$artifact" ]; then
+              echo "Expected required Playbook artifact '$artifact' to exist, but it was missing."
+              exit 1
+            fi
+          done
+
+          echo "All required Playbook artifacts are present under .playbook/."

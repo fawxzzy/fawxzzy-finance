@@ -1,0 +1,19 @@
+{
+  "runtime": {
+    "stateRoot": ".playbook"
+  },
+  "commands": {
+    "verify": "npm run verify",
+    "plan": "npm run plan"
+  },
+  "verify": {
+    "rules": {
+      "requireNotesOnChanges": [
+        {
+          "whenChanged": ["src/**", "scripts/**", "tests/**"],
+          "mustTouch": ["docs/playbook-notes/**"]
+        }
+      ]
+    }
+  }
+}
