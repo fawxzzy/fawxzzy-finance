@@ -141,7 +141,13 @@ export function validateSchedule(schedule: Schedule, contractInterval?: Contract
   ] as const) {
     if (value !== undefined && !isValidIsoDate(value)) problems.push(`${label} date is not a valid date.`);
   }
-  if (schedule.start && schedule.end && compare(schedule.start, schedule.end) > 0) {
+  if (
+    schedule.start &&
+    schedule.end &&
+    isValidIsoDate(schedule.start) &&
+    isValidIsoDate(schedule.end) &&
+    compare(schedule.start, schedule.end) > 0
+  ) {
     problems.push('Start date is after the end date.');
   }
   for (const day of [schedule.dayOfMonth, schedule.secondDayOfMonth]) {
