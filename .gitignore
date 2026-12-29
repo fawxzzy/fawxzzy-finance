@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.vercel/
+.playbook/
+.env
+.env.*
+!.env.example
+*.log
+test-results/
+playwright-report/
+.tmp/
+# Private finance notes never go in any repo (Zac 2026-12-29)
+OLD_BILL_TRACKING_FINDINGS.md
+*FINDINGS*.md
+private/
