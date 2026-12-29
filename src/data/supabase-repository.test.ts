@@ -11,6 +11,7 @@ import { remoteId } from './supabase-rows';
 import { PAGE_SIZE, UnstorableDataError, createSupabaseRepository, type FinanceDb } from './supabase-repository';
 
 const USER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const USER_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const BASE = 'https://fake-project.example.test/rest/v1';
 
 interface Call {
@@ -64,6 +65,10 @@ function fakePostgrest(options: { failOn?: (call: Call) => boolean; maxRows?: nu
       const keys = (call.params.get('on_conflict') ?? 'id').split(',');
       for (const incoming of (Array.isArray(call.body) ? call.body : [call.body]) as Row[]) {
         const at = rows.findIndex((row) => keys.every((key) => row[key] === incoming[key]));
+        // Row level security: a row another account owns cannot be touched (a primary-key collision fails).
+        if (at >= 0 && rows[at]?.user_id !== incoming.user_id) {
+          return new Response(JSON.stringify({ message: 'new row violates row-level security policy' }), { status: 403 });
+        }
         if (at >= 0) rows[at] = { ...rows[at], ...incoming };
         else rows.push({ id: incoming.id ?? globalThis.crypto.randomUUID(), ...incoming });
       }
@@ -78,6 +83,8 @@ function fakePostgrest(options: { failOn?: (call: Call) => boolean; maxRows?: nu
   const db: FinanceDb = new PostgrestClient(BASE, { schema: 'finance', fetch: fetchImpl });
   return { db, calls, tables, fetchImpl };
 }
+
+const TABLE_NAMES = ['accounts', 'paychecks', 'bills', 'set_asides', 'occurrence_records', 'spend_logs'];
 
 const sample = (): FinanceData => {
   const data = makeSampleData('2027-01-18', 'busy');
@@ -231,6 +238,49 @@ describe('createSupabaseRepository', () => {
     expect(server.calls.length).toBe(start); // no read-for-delete, write or delete
     expect(JSON.stringify([...server.tables].sort(([a], [b]) => a.localeCompare(b)))).toBe(snapshot);
     expect(counts(await repo.load())).toEqual(counts(data));
+  });
+
+  it('importing one device data into two accounts in turn never reuses the other account ids', async () => {
+    const server = fakePostgrest();
+    const fixed = () => new Date('2027-01-18T12:00:00.000Z');
+    const repoA = createSupabaseRepository({ db: server.db, userId: USER, now: fixed });
+    const repoB = () => createSupabaseRepository({ db: server.db, userId: USER_B, now: fixed });
+    await repoA.replaceAll(sample());
+    const fromA = await repoA.load(); // ids are now row uuids of account A
+    const rowsOf = (user: string, table: string) => (server.tables.get(table) ?? []).filter((row) => row.user_id === user);
+    const snapshot = (user: string) => JSON.stringify(TABLE_NAMES.map((table) => rowsOf(user, table)));
+    const aBefore = snapshot(USER);
+
+    // The same data (carrying A's uuids) imported into B: no collision, own ids, references stay consistent.
+    const first = await repoB().importData(fromA, { settings: true });
+    expect(first.skipped).toBe(0);
+    const idsOf = (user: string) => TABLE_NAMES.flatMap((table) => rowsOf(user, table).map((row) => String(row.id)));
+    const aIds = new Set(idsOf(USER));
+    expect(idsOf(USER_B).length).toBeGreaterThan(0);
+    expect(idsOf(USER_B).filter((id) => aIds.has(id))).toEqual([]);
+    expect(snapshot(USER)).toBe(aBefore); // account A untouched
+    const fromB = await repoB().load();
+    expect(counts(fromB)).toEqual(counts(fromA));
+    const bAccounts = new Set(fromB.accounts.map((a) => a.id));
+    for (const bill of fromB.bills) for (const ref of [bill.accountId, bill.paysAccountId]) if (ref !== undefined) expect(bAccounts.has(ref), `bill ref ${ref}`).toBe(true);
+    for (const p of fromB.paychecks) for (const ref of [p.depositAccountId, p.remainderAccountId]) if (ref !== undefined) expect(bAccounts.has(ref), `paycheck ref ${ref}`).toBe(true);
+    for (const sa of fromB.setAsides) for (const ref of [sa.fromAccountId, sa.toAccountId]) if (ref !== undefined) expect(bAccounts.has(ref), `set-aside ref ${ref}`).toBe(true);
+    const bTemplates = new Set([...fromB.bills, ...fromB.paychecks].map((t) => t.id));
+    for (const record of fromB.records) expect(bTemplates.has(record.templateId), `record template ${record.templateId}`).toBe(true);
+    for (const sa of fromB.setAsides) if (sa.fromPaycheckId !== undefined) expect(fromB.paychecks.some((p) => p.id === sa.fromPaycheckId)).toBe(true);
+
+    // Re-import into B (a fresh repository, so nothing is remembered): the same rows, nothing new.
+    const bAfterFirst = snapshot(USER_B);
+    await repoB().importData(fromA, { settings: true });
+    expect(snapshot(USER_B)).toBe(bAfterFirst);
+    // B's own loaded data stays B's (its ids are kept), and A's round trip keeps A's ids.
+    await repoB().replaceAll(fromB);
+    expect(snapshot(USER_B)).toBe(bAfterFirst);
+    await repoA.replaceAll(fromA);
+    expect(snapshot(USER)).toBe(aBefore);
+    // The other direction: B's loaded data imported into A hashes B's uuids too.
+    await createSupabaseRepository({ db: server.db, userId: USER, now: fixed }).importData(fromB, { settings: false });
+    expect(snapshot(USER_B)).toBe(bAfterFirst);
   });
 
   it('imports without deleting, skips a set-aside it cannot hold, and reports whether settings exist', async () => {

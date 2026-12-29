@@ -11,7 +11,9 @@ import {
   UnstorableItemError,
   dataFromRows,
   idMapFor,
+  type IdOf,
   idsIn,
+  isUuid,
   itemToRow,
   settingsToRow,
   tableOf,
@@ -115,6 +117,16 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
     }
   }
 
+  // Row ids this account owns (what a load returned or this repository wrote). A uuid in device data that is
+  // not in this set belongs to another account (or is stale) and is remapped, never reused.
+  const own = new Set<string>();
+  let ownLoaded = false;
+
+  async function idMap(ids: readonly string[]): Promise<IdOf> {
+    if (!ownLoaded && ids.some(isUuid)) await loadRows();
+    return idMapFor(userId, ids, (rowId) => own.has(rowId));
+  }
+
   async function loadRows(): Promise<LoadedRows> {
     const [accounts, paychecks, bills, set_asides, occurrence_records, spend_logs, settings] = await Promise.all([
       readAll<LoadedRows['accounts'][number]>('accounts', ['sort_order', 'created_at', 'id']),
@@ -125,6 +137,8 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
       readAll<LoadedRows['spend_logs'][number]>('spend_logs', ['logged_on', 'created_at', 'id']),
       readAll<LoadedRows['settings'][number]>('settings', ['user_id']),
     ]);
+    for (const rows of [accounts, paychecks, bills, set_asides, spend_logs]) for (const row of rows as { id: string }[]) own.add(row.id.toLowerCase());
+    ownLoaded = true;
     return { accounts, paychecks, bills, set_asides, occurrence_records, spend_logs, settings };
   }
 
@@ -132,6 +146,7 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
     const onConflict = table === 'occurrence_records' ? RECORD_IDENTITY : 'id';
     for (const part of chunks(rows, WRITE_CHUNK)) {
       check(await db.from(table).upsert(part, { onConflict }), `write ${table}`);
+      if (table !== 'occurrence_records') for (const row of part as { id: string }[]) own.add(row.id.toLowerCase());
     }
   }
 
@@ -141,10 +156,7 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
    * device kept them (a single upsert leaves `created_at` to the database, which puts new rows last).
    */
   async function rowsFor(data: FinanceData): Promise<PreparedRows> {
-    const idOf = await idMapFor(
-      userId,
-      COLLECTION_NAMES.flatMap((name) => (data[name] as readonly CollectionItem<typeof name>[]).flatMap((item) => idsIn(name, item))),
-    );
+    const idOf = await idMap(COLLECTION_NAMES.flatMap((name) => (data[name] as readonly CollectionItem<typeof name>[]).flatMap((item) => idsIn(name, item))));
     const byTable = new Map<string, object[]>();
     const skipped: UnstorableCounts = {};
     let stamp = clock().getTime();
@@ -191,7 +203,7 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
     },
 
     async upsert<K extends CollectionName>(collection: K, item: CollectionItem<K>) {
-      const idOf = await idMapFor(userId, idsIn(collection, item));
+      const idOf = await idMap(idsIn(collection, item));
       await writeRows(tableOf(collection), [itemToRow(collection, item, userId, idOf, now())]);
     },
 
@@ -199,7 +211,7 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
       if (collection === 'records') {
         const ref = parseOccurrenceId(id);
         if (!ref) throw new Error('not an occurrence id');
-        const idOf = await idMapFor(userId, [ref.templateId]);
+        const idOf = await idMap([ref.templateId]);
         const result = await db
           .from('occurrence_records')
           .delete()
@@ -210,7 +222,7 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
         check(result, 'remove occurrence_records');
         return;
       }
-      const idOf = await idMapFor(userId, [id]);
+      const idOf = await idMap([id]);
       const table = tableOf(collection);
       check(await db.from(table).delete().eq('user_id', userId).eq('id', idOf(id)), `remove ${table}`);
     },

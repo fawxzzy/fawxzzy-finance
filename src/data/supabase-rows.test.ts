@@ -390,3 +390,18 @@ describe('icon and color fit their columns', () => {
     }
   });
 });
+
+describe('a uuid stays only when it is one of the account own row ids', () => {
+  it('hashes another account uuid per account and keeps an own one', async () => {
+    const mine = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const theirs = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const isOwn = (id: string) => id === mine;
+    expect(await remoteId(USER_B, mine, undefined, isOwn)).toBe(mine);
+    const moved = await remoteId(USER_B, theirs, undefined, isOwn);
+    expect(moved).not.toBe(theirs);
+    expect(isUuid(moved)).toBe(true);
+    expect(await remoteId(USER_A, theirs, undefined, isOwn)).not.toBe(moved); // per account
+    expect(await remoteId(USER_B, theirs, undefined, isOwn)).toBe(moved); // stable
+    expect(await remoteId(USER_B, theirs)).toBe(theirs); // no isOwn: every uuid is taken as own (pure map helpers)
+  });
+});

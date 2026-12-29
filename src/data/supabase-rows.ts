@@ -5,8 +5,10 @@
 // Ids: the database keys every row by uuid, while ids made on a device look like `bill-<uuid>`
 // (and test samples use names like `sample-rent`). `remoteId` turns any app id into a uuid that is
 // stable for one account, so a re-run import, a later edit or a remove all hit the same row, and two
-// accounts that hold the same device id never collide. An id that already is a uuid stays as it is,
-// which is what every id loaded from the database is.
+// accounts that hold the same device id never collide. An id that already is a uuid stays as it is when it
+// is one of THIS account's own row ids (what a load returns); a uuid that is not (another account's row id
+// carried in on the same device data) is hashed per account like any other id, so two accounts never share
+// a primary key and a row of one account is never read or overwritten from the other.
 import { occurrenceId, type Account, type Bill, type FinanceData, type OccurrenceRecord, type Paycheck, type SetAside, type Settings, type SpendLog } from '../domain';
 import { billTypeOf } from '../screens/bills/model';
 import { DEFAULT_SETTINGS, type CollectionItem, type CollectionName } from './mutations';
@@ -18,8 +20,14 @@ export function isUuid(value: string): boolean {
 }
 
 /** A uuid for an app id, stable per account. SHA-256 of `finance:<userId>:<id>`, version nibble 8 (custom). */
-export async function remoteId(userId: string, id: string, subtle: SubtleCrypto = globalThis.crypto.subtle): Promise<string> {
-  if (isUuid(id)) return id.toLowerCase();
+export async function remoteId(
+  userId: string,
+  id: string,
+  subtle: SubtleCrypto = globalThis.crypto.subtle,
+  isOwn?: (rowId: string) => boolean,
+): Promise<string> {
+  // `isOwn` omitted: every uuid is taken as the account's own. Given: only a uuid it recognises stays.
+  if (isUuid(id) && (isOwn === undefined || isOwn(id.toLowerCase()))) return id.toLowerCase();
   const digest = new Uint8Array(await subtle.digest('SHA-256', new TextEncoder().encode(`finance:${userId}:${id}`)));
   const bytes = digest.slice(0, 16);
   bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x80;
@@ -61,9 +69,9 @@ export function idsIn<K extends CollectionName>(collection: K, item: CollectionI
   return ids.filter((id): id is string => typeof id === 'string' && id !== '');
 }
 
-export async function idMapFor(userId: string, ids: Iterable<string>): Promise<IdOf> {
+export async function idMapFor(userId: string, ids: Iterable<string>, isOwn?: (rowId: string) => boolean): Promise<IdOf> {
   const map = new Map<string, string>();
-  for (const id of ids) if (!map.has(id)) map.set(id, await remoteId(userId, id));
+  for (const id of ids) if (!map.has(id)) map.set(id, await remoteId(userId, id, globalThis.crypto.subtle, isOwn));
   return (id) => {
     const mapped = map.get(id);
     if (mapped === undefined) throw new Error('remote id was not prepared');
