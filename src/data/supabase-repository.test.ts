@@ -1,0 +1,229 @@
+// @vitest-environment node
+// The Supabase repository against the real @supabase/postgrest-js client and a small in-memory stand-in
+// for PostgREST (fake fetch): request shape (schema headers, filters, on_conflict, paging), round trips
+// and the write-before-delete order of replaceAll. No network; all values are fake.
+import { PostgrestClient } from '@supabase/postgrest-js';
+import { describe, expect, it } from 'vitest';
+import { makeSampleData, type FinanceData } from '../domain';
+import { createFinanceDb } from '../account/remote';
+import { emptyFinanceData } from './mutations';
+import { remoteId } from './supabase-rows';
+import { PAGE_SIZE, createSupabaseRepository, type FinanceDb } from './supabase-repository';
+
+const USER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const BASE = 'https://fake-project.example.test/rest/v1';
+
+interface Call {
+  method: string;
+  table: string;
+  params: URLSearchParams;
+  headers: Headers;
+  body: unknown;
+}
+
+type Row = Record<string, unknown>;
+
+/** Enough of PostgREST for this adapter: eq/in filters, order is ignored (insertion order), offset/limit, upsert. */
+function fakePostgrest(options: { failOn?: (call: Call) => boolean } = {}) {
+  const tables = new Map<string, Row[]>();
+  const calls: Call[] = [];
+  const rowsOf = (table: string): Row[] => {
+    if (!tables.has(table)) tables.set(table, []);
+    return tables.get(table) as Row[];
+  };
+  const matches = (row: Row, params: URLSearchParams): boolean => {
+    for (const [key, value] of params) {
+      if (['select', 'order', 'offset', 'limit', 'on_conflict'].includes(key)) continue;
+      if (value.startsWith('eq.') && String(row[key]) !== value.slice(3)) return false;
+      if (value.startsWith('in.')) {
+        const list = value.slice(4, -1).split(',').map((v) => v.replace(/^"|"$/g, ''));
+        if (!list.includes(String(row[key]))) return false;
+      }
+    }
+    return true;
+  };
+  const fetchImpl: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    const call: Call = {
+      method: init?.method ?? 'GET',
+      table: url.pathname.split('/').pop() ?? '',
+      params: url.searchParams,
+      headers: new Headers(init?.headers),
+      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+    };
+    calls.push(call);
+    if (options.failOn?.(call)) return new Response(JSON.stringify({ message: 'fake failure' }), { status: 500 });
+    const rows = rowsOf(call.table);
+    if (call.method === 'GET') {
+      const found = rows.filter((row) => matches(row, call.params));
+      const offset = Number(call.params.get('offset') ?? 0);
+      const limit = Number(call.params.get('limit') ?? found.length);
+      return new Response(JSON.stringify(found.slice(offset, offset + limit)), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (call.method === 'POST') {
+      const keys = (call.params.get('on_conflict') ?? 'id').split(',');
+      for (const incoming of (Array.isArray(call.body) ? call.body : [call.body]) as Row[]) {
+        const at = rows.findIndex((row) => keys.every((key) => row[key] === incoming[key]));
+        if (at >= 0) rows[at] = { ...rows[at], ...incoming };
+        else rows.push({ id: incoming.id ?? globalThis.crypto.randomUUID(), ...incoming });
+      }
+      return new Response(null, { status: 201 });
+    }
+    if (call.method === 'DELETE') {
+      tables.set(call.table, rows.filter((row) => !matches(row, call.params)));
+      return new Response(null, { status: 204 });
+    }
+    return new Response(null, { status: 405 });
+  };
+  const db: FinanceDb = new PostgrestClient(BASE, { schema: 'finance', fetch: fetchImpl });
+  return { db, calls, tables, fetchImpl };
+}
+
+const sample = (): FinanceData => {
+  const data = makeSampleData('2027-01-18', 'busy');
+  return { ...data, setAsides: data.setAsides.filter((s) => s.toAccountId) };
+};
+
+const counts = (data: FinanceData) => ({
+  accounts: data.accounts.length,
+  paychecks: data.paychecks.length,
+  bills: data.bills.length,
+  setAsides: data.setAsides.length,
+  records: data.records.length,
+  spendLog: data.spendLog.length,
+});
+
+describe('createSupabaseRepository', () => {
+  it('sends schema finance and a user_id filter on every request', async () => {
+    const server = fakePostgrest();
+    const repo = createSupabaseRepository({ db: server.db, userId: USER });
+    await repo.replaceAll(sample());
+    await repo.load();
+    expect(server.calls.length).toBeGreaterThan(0);
+    for (const call of server.calls) {
+      const profile = call.method === 'GET' ? call.headers.get('Accept-Profile') : call.headers.get('Content-Profile');
+      expect(profile).toBe('finance');
+      if (call.method === 'GET' || call.method === 'DELETE') expect(call.params.get('user_id')).toBe(`eq.${USER}`);
+      if (call.method === 'POST') for (const row of call.body as Row[]) expect(row.user_id).toBe(USER);
+    }
+  });
+
+  it('round-trips a data set: what replaceAll stored, load returns', async () => {
+    const server = fakePostgrest();
+    const repo = createSupabaseRepository({ db: server.db, userId: USER });
+    const data = sample();
+    await repo.replaceAll(data);
+    const back = await repo.load();
+    expect(counts(back)).toEqual(counts(data));
+    expect(back.settings).toEqual(data.settings);
+    expect(back.accounts.map((a) => a.nickname)).toEqual(data.accounts.map((a) => a.nickname));
+    // A second replaceAll of the loaded data changes nothing (ids are already row ids).
+    await repo.replaceAll(back);
+    expect(await repo.load()).toEqual(back);
+  });
+
+  it('upserts records by their identity and settings by user_id', async () => {
+    const server = fakePostgrest();
+    const repo = createSupabaseRepository({ db: server.db, userId: USER });
+    const data = sample();
+    await repo.replaceAll(data);
+    const posts = server.calls.filter((c) => c.method === 'POST');
+    expect(posts.find((c) => c.table === 'occurrence_records')?.params.get('on_conflict')).toBe('user_id,kind,template_id,scheduled_date');
+    expect(posts.find((c) => c.table === 'settings')?.params.get('on_conflict')).toBe('user_id');
+    expect(posts.find((c) => c.table === 'bills')?.params.get('on_conflict')).toBe('id');
+    expect(posts.find((c) => c.table === 'bills')?.headers.get('Prefer')).toMatch(/resolution=merge-duplicates/);
+  });
+
+  it('removes one item by its row id and a record by its identity', async () => {
+    const server = fakePostgrest();
+    const repo = createSupabaseRepository({ db: server.db, userId: USER });
+    const data = sample();
+    await repo.replaceAll(data);
+    const bill = data.bills[0]!;
+    await repo.remove('bills', bill.id);
+    const del = server.calls.filter((c) => c.method === 'DELETE').pop()!;
+    expect(del.table).toBe('bills');
+    expect(del.params.get('id')).toBe(`eq.${await remoteId(USER, bill.id)}`);
+    const record = (await repo.load()).records[0]!;
+    await repo.remove('records', record.id);
+    const recordDel = server.calls.filter((c) => c.method === 'DELETE').pop()!;
+    expect(recordDel.params.get('kind')).toBe(`eq.${record.kind}`);
+    expect(recordDel.params.get('template_id')).toBe(`eq.${record.templateId}`);
+    expect(recordDel.params.get('scheduled_date')).toBe(`eq.${record.scheduledDate}`);
+    expect((await repo.load()).records.length).toBe(data.records.length - 1);
+    await expect(repo.remove('records', 'not-an-occurrence')).rejects.toThrow(/occurrence/);
+  });
+
+  it('pages reads past the row cap', async () => {
+    const server = fakePostgrest();
+    const repo = createSupabaseRepository({ db: server.db, userId: USER });
+    const many = Array.from({ length: PAGE_SIZE + 5 }, (_, i) => ({ id: `spend-${i}`, date: '2027-01-16', amountCents: i }));
+    await repo.replaceAll({ ...emptyFinanceData(), spendLog: many });
+    const back = await repo.load();
+    expect(back.spendLog.length).toBe(PAGE_SIZE + 5);
+    const reads = server.calls.filter((c) => c.method === 'GET' && c.table === 'spend_logs');
+    expect(reads.map((c) => c.params.get('offset'))).toEqual(['0', String(PAGE_SIZE)]);
+  });
+
+  it('writes everything before it deletes, and deletes children before parents', async () => {
+    const server = fakePostgrest();
+    const repo = createSupabaseRepository({ db: server.db, userId: USER });
+    await repo.replaceAll(sample());
+    const start = server.calls.length;
+    await repo.replaceAll(emptyFinanceData());
+    const after = server.calls.slice(start).filter((c) => c.method !== 'GET');
+    const firstDelete = after.findIndex((c) => c.method === 'DELETE');
+    expect(after.slice(firstDelete).every((c) => c.method === 'DELETE')).toBe(true);
+    const order = after.filter((c) => c.method === 'DELETE').map((c) => c.table);
+    expect(order.indexOf('occurrence_records')).toBeLessThan(order.indexOf('bills'));
+    expect(order.indexOf('bills')).toBeLessThan(order.indexOf('accounts'));
+    expect(counts(await repo.load())).toEqual(counts(emptyFinanceData()));
+  });
+
+  it('keeps every old row when a write fails part way', async () => {
+    const server = fakePostgrest();
+    const repo = createSupabaseRepository({ db: server.db, userId: USER });
+    const data = sample();
+    await repo.replaceAll(data);
+    const failing = fakePostgrest({ failOn: (call) => call.method === 'POST' && call.table === 'bills' });
+    failing.tables.clear();
+    for (const [table, rows] of server.tables) failing.tables.set(table, [...rows]);
+    const repo2 = createSupabaseRepository({ db: failing.db, userId: USER });
+    await expect(repo2.replaceAll(emptyFinanceData())).rejects.toThrow(/write bills: fake failure/);
+    expect(failing.calls.some((c) => c.method === 'DELETE')).toBe(false);
+    expect(counts(await createSupabaseRepository({ db: failing.db, userId: USER }).load())).toEqual(counts(data));
+  });
+
+  it('imports without deleting, skips a set-aside it cannot hold, and reports whether settings exist', async () => {
+    const server = fakePostgrest();
+    const repo = createSupabaseRepository({ db: server.db, userId: USER });
+    expect(await repo.hasSettings()).toBe(false);
+    const data = sample();
+    const loose = { id: 'sa-loose', name: 'Loose', amountCents: 1, enabled: true };
+    const result = await repo.importData({ ...data, setAsides: [...data.setAsides, loose] }, { settings: false });
+    expect(result.skipped).toBe(1);
+    expect(await repo.hasSettings()).toBe(false);
+    expect(server.calls.some((c) => c.method === 'DELETE')).toBe(false);
+    const again = await repo.importData(data, { settings: true });
+    expect(again.skipped).toBe(0);
+    expect(await repo.hasSettings()).toBe(true);
+    expect(counts(await repo.load())).toEqual(counts(data));
+  });
+});
+
+describe('createFinanceDb', () => {
+  it('sends the public key as apikey and the signed-in token as Bearer, and stops when signed out', async () => {
+    const server = fakePostgrest();
+    let token: string | null = 'fake-access-token';
+    const db = createFinanceDb({ supabaseUrl: 'https://fake-project.example.test', anonKey: 'fake-anon-key' }, async () => token, server.fetchImpl);
+    const repo = createSupabaseRepository({ db, userId: USER });
+    await repo.hasSettings();
+    const call = server.calls[0]!;
+    expect(call.headers.get('apikey')).toBe('fake-anon-key');
+    expect(call.headers.get('Authorization')).toBe('Bearer fake-access-token');
+    expect(call.headers.get('Accept-Profile')).toBe('finance');
+    token = null;
+    await expect(repo.hasSettings()).rejects.toThrow();
+    expect(server.calls.length).toBe(1);
+  });
+});
