@@ -1,5 +1,7 @@
 /// <reference lib="webworker" />
-import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { APP_SHELL_URL, NAVIGATION_DENYLIST } from './sw-navigation';
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<string | { url: string; revision: string | null }>;
@@ -13,6 +15,10 @@ interface PushPayload {
 
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
+
+// Every app route is the same page: answer any page navigation that is not a real file with the precached shell,
+// so a hard navigation to /bills works offline, not only "/". The denylist keeps files and the version probe on the network.
+registerRoute(new NavigationRoute(createHandlerBoundToURL(APP_SHELL_URL), { denylist: [...NAVIGATION_DENYLIST] }));
 
 self.addEventListener('push', (event) => {
   let payload: PushPayload = {};
