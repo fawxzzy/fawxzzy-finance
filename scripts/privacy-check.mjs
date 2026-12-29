@@ -24,9 +24,29 @@ export function checkFileName(name) {
   return /FINDINGS/i.test(name) ? ['file name matches FINDINGS'] : [];
 }
 
+const HEX = /[0-9a-f]/i;
+
+/**
+ * True when the digit run is part of one unbroken hex word of 40+ characters with at least one letter
+ * (a sha1/sha256 digest, as in the migration hashes in docs/DATABASE.md). Such a run is not a card
+ * number; a run with spaces or dashes, or in a shorter word, is still checked.
+ */
+export function insideHexDigest(text, start, end) {
+  if (/[ -]/.test(text.slice(start, end))) return false;
+  let left = start;
+  let right = end;
+  while (left > 0 && HEX.test(text[left - 1])) left -= 1;
+  while (right < text.length && HEX.test(text[right])) right += 1;
+  if (left > 0 && /\w/.test(text[left - 1])) return false;
+  if (right < text.length && /\w/.test(text[right])) return false;
+  const word = text.slice(left, right);
+  return word.length >= 40 && /[a-f]/i.test(word);
+}
+
 export function checkContent(text) {
   const problems = [];
   for (const m of text.matchAll(/(?<![\d])\d(?:[ -]?\d){12,18}(?![\d])/g)) {
+    if (insideHexDigest(text, m.index, m.index + m[0].length)) continue;
     const digits = m[0].replace(/[ -]/g, '');
     if (digits.length >= 13 && digits.length <= 19 && luhnValid(digits)) {
       problems.push('Luhn-valid card number');

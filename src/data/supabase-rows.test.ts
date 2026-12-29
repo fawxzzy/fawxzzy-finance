@@ -89,7 +89,7 @@ const fullPaycheck: Paycheck = {
   amountCents: 150000,
   schedule: { repeats: 'contract', anchor: '2027-01-08', end: '2027-06-30' },
   holidayRule: 'after',
-  contractInterval: { every: 2, unit: 'weeks' } as Paycheck['contractInterval'],
+  contractInterval: 'biweekly',
   depositAccountId: 'acct-test-checking',
   isPrimary: true,
   coverBills: true,

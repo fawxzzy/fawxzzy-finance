@@ -5,7 +5,7 @@
 import { PostgrestClient } from '@supabase/postgrest-js';
 import { describe, expect, it } from 'vitest';
 import { makeSampleData, type FinanceData } from '../domain';
-import { createFinanceDb } from '../account/remote';
+import { SIGNED_OUT_MESSAGE, createFinanceDb } from '../account/remote';
 import { emptyFinanceData } from './mutations';
 import { remoteId } from './supabase-rows';
 import { PAGE_SIZE, createSupabaseRepository, type FinanceDb } from './supabase-repository';
@@ -104,7 +104,11 @@ describe('createSupabaseRepository', () => {
       const profile = call.method === 'GET' ? call.headers.get('Accept-Profile') : call.headers.get('Content-Profile');
       expect(profile).toBe('finance');
       if (call.method === 'GET' || call.method === 'DELETE') expect(call.params.get('user_id')).toBe(`eq.${USER}`);
-      if (call.method === 'POST') for (const row of call.body as Row[]) expect(row.user_id).toBe(USER);
+      if (call.method === 'POST') {
+        // A bulk upsert sends an array; the settings upsert sends one object.
+        const rows = (Array.isArray(call.body) ? call.body : [call.body]) as Row[];
+        for (const row of rows) expect(row.user_id).toBe(USER);
+      }
     }
   });
 
@@ -154,14 +158,16 @@ describe('createSupabaseRepository', () => {
     await expect(repo.remove('records', 'not-an-occurrence')).rejects.toThrow(/occurrence/);
   });
 
-  it('pages reads past the row cap', async () => {
+  // About 0.3 s alone, but it hashes 1,000+ ids and the full suite runs files in parallel: 5 s was too tight.
+  it('pages reads past the row cap', { timeout: 30_000 }, async () => {
     const server = fakePostgrest();
     const repo = createSupabaseRepository({ db: server.db, userId: USER });
     const many = Array.from({ length: PAGE_SIZE + 5 }, (_, i) => ({ id: `spend-${i}`, date: '2027-01-16', amountCents: i }));
     await repo.replaceAll({ ...emptyFinanceData(), spendLog: many });
+    const start = server.calls.length; // replaceAll reads what is there first; count only load's reads
     const back = await repo.load();
     expect(back.spendLog.length).toBe(PAGE_SIZE + 5);
-    const reads = server.calls.filter((c) => c.method === 'GET' && c.table === 'spend_logs');
+    const reads = server.calls.slice(start).filter((c) => c.method === 'GET' && c.table === 'spend_logs');
     expect(reads.map((c) => c.params.get('offset'))).toEqual(['0', String(PAGE_SIZE)]);
   });
 
@@ -189,7 +195,11 @@ describe('createSupabaseRepository', () => {
     failing.tables.clear();
     for (const [table, rows] of server.tables) failing.tables.set(table, [...rows]);
     const repo2 = createSupabaseRepository({ db: failing.db, userId: USER });
-    await expect(repo2.replaceAll(emptyFinanceData())).rejects.toThrow(/write bills: fake failure/);
+    // The new data still has bills (so the bills write runs and fails) and drops every record and
+    // spend entry (so deletes are due once the writes finish): none of them may run.
+    const next = { ...data, records: [], spendLog: [] };
+    await expect(repo2.replaceAll(next)).rejects.toThrow(/write bills: fake failure/);
+    expect(failing.calls.some((c) => c.method === 'POST' && c.table === 'bills')).toBe(true); // the failing write really ran
     expect(failing.calls.some((c) => c.method === 'DELETE')).toBe(false);
     expect(counts(await createSupabaseRepository({ db: failing.db, userId: USER }).load())).toEqual(counts(data));
   });
@@ -223,7 +233,11 @@ describe('createFinanceDb', () => {
     expect(call.headers.get('Authorization')).toBe('Bearer fake-access-token');
     expect(call.headers.get('Accept-Profile')).toBe('finance');
     token = null;
-    await expect(repo.hasSettings()).rejects.toThrow();
+    // Signed out answers at once (no retry with backoff) and nothing reaches the network.
+    const started = Date.now();
+    await expect(repo.hasSettings()).rejects.toThrow(new RegExp(SIGNED_OUT_MESSAGE));
+    await expect(repo.replaceAll(emptyFinanceData())).rejects.toThrow(new RegExp(SIGNED_OUT_MESSAGE));
+    expect(Date.now() - started).toBeLessThan(1000);
     expect(server.calls.length).toBe(1);
   });
 });
