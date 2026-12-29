@@ -189,3 +189,19 @@ describe('reaching the screen', () => {
     expect(screen.getByRole('link', { name: /Settings/ }).getAttribute('aria-current')).toBe('page');
   });
 });
+
+describe('Accounts: icon and color in the paycheck split', () => {
+  it('draws a badge beside a styled paycheck and a styled set-aside part, and none beside plain ones', async () => {
+    const store = await open();
+    const section = () => screen.getByRole('heading', { name: 'Paycheck split' }).closest('section') as HTMLElement;
+    expect(section().querySelectorAll('.bill-badge')).toHaveLength(0);
+    const data = store.getState().data;
+    await act(async () => {
+      await store.upsert('paychecks', { ...(data.paychecks[0] as NonNullable<(typeof data.paychecks)[0]>), icon: 'bolt' });
+      await store.upsert('setAsides', { ...(data.setAsides[0] as NonNullable<(typeof data.setAsides)[0]>), icon: 'cart', color: 'teal' });
+    });
+    expect(section().querySelectorAll('.bill-badge svg')).toHaveLength(2);
+    const remainder = within(section()).getByText('What is left to Sample Checking');
+    expect(remainder.querySelector('.bill-badge')).toBeNull();
+  });
+});

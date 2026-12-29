@@ -76,13 +76,13 @@ describe('planSave', () => {
 });
 
 describe('icon, colour and notes', () => {
-  it('a bill has a look step before category and a notes step after options; a paycheck has neither', () => {
+  it('a bill has a look step before category and a notes step after options; a paycheck has a look step but no notes', () => {
     const steps = stepsFor(bill(), true);
     expect(steps.indexOf('look')).toBeGreaterThan(steps.indexOf('account'));
     expect(steps.indexOf('look')).toBeLessThan(steps.indexOf('category'));
     expect(steps.indexOf('notes')).toBeGreaterThan(steps.indexOf('options'));
     const paycheckSteps = stepsFor(blankDraft('paycheck', TODAY, data()), true);
-    expect(paycheckSteps).not.toContain('look');
+    expect(paycheckSteps.indexOf('look')).toBeGreaterThan(paycheckSteps.indexOf('account'));
     expect(paycheckSteps).not.toContain('notes');
   });
   it('is optional: blank is fine; a value outside the set or too much text is a plain sentence', () => {
@@ -123,5 +123,31 @@ describe('icon, colour and notes', () => {
     expect(cleared).not.toHaveProperty('icon');
     expect(cleared).not.toHaveProperty('color');
     expect(cleared).not.toHaveProperty('notes');
+  });
+});
+
+describe('paycheck icon and colour', () => {
+  const paycheckDraft = (changes: Partial<Draft> = {}): Draft => ({ ...blankDraft('paycheck', TODAY, data()), name: 'Sample Pay', amount: '1000', ...changes });
+  it('saves a valid icon and colour, leaves empty ones off, and checks the look step like a bill', () => {
+    const saved = planSave(paycheckDraft({ icon: 'home', color: 'green' }), data(), newId).paycheck;
+    expect(saved).toMatchObject({ icon: 'home', color: 'green' });
+    const plain = planSave(paycheckDraft(), data(), newId).paycheck;
+    expect(plain).not.toHaveProperty('icon');
+    expect(plain).not.toHaveProperty('color');
+    expect(stepProblems(paycheckDraft({ icon: 'rocket' }), 'look')).toHaveLength(1);
+    expect(stepProblems(paycheckDraft({ color: 'mauve' }), 'look')).toHaveLength(1);
+  });
+  it('an older paycheck with neither loads blank; editing loads them back and clearing removes them', () => {
+    const d = data();
+    const [first] = d.paychecks;
+    if (!first) throw new Error('sample has paychecks');
+    expect(first).not.toHaveProperty('icon');
+    expect(draftFromPaycheck(first, d, TODAY)).toMatchObject({ icon: '', color: '' });
+    d.paychecks[0] = { ...first, icon: 'bolt', color: 'amber' };
+    const draft = draftFromPaycheck(d.paychecks[0] as typeof first, d, TODAY);
+    expect(draft).toMatchObject({ icon: 'bolt', color: 'amber' });
+    const cleared = planSave({ ...draft, icon: '', color: '' }, d, newId).paycheck;
+    expect(cleared).not.toHaveProperty('icon');
+    expect(cleared).not.toHaveProperty('color');
   });
 });

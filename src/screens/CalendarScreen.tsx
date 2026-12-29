@@ -6,6 +6,7 @@ import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { ChevronLeftIcon, ChevronRightIcon } from '../ui/icons';
 import { Notice } from '../ui/Notice';
 import { LineRow } from './cycle/LineRow';
+import { lineLook } from './cycle/lineLook';
 import { useMarkFlow } from './cycle/useMarkFlow';
 import { buildMonthGrid, dayDetail, GRID_HEADERS, lineColor, longDate, monthTitle, shiftMonth, type DayCell } from './calendar/month';
 import './calendar/calendar.css';
@@ -159,7 +160,7 @@ export function CalendarScreen() {
                     onOpen={mark.onOpen}
                     onSwipe={mark.onSwipe}
                     accent={lineColor(data, line)}
-                    look={data.bills.find((bill) => bill.id === line.templateId)}
+                    look={lineLook(data, line)}
                   />
                 ))}
               </ul>

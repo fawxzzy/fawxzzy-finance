@@ -12,9 +12,9 @@ Every owner row has `user_id uuid not null default auth.uid()` referencing `auth
 | Table | Purpose | Notes |
 | --- | --- | --- |
 | `accounts` | Nickname, type, optional last digits, balance snapshot | `type` in checking, savings, credit_card, loan, cash. `last4` must match `^[0-9]{1,4}$` (never a full number). Parent: unique `(id, user_id)`. |
-| `paychecks` | Pay templates | `schedule` jsonb object, `holiday_rule` before/after (default before), optional `split` jsonb. Parent: unique `(id, user_id)`. |
+| `paychecks` | Pay templates | `schedule` jsonb object, `holiday_rule` before/after (default before), optional `split` jsonb. Parent: unique `(id, user_id)`. App fields `icon` and `color` map to the columns of the same name (a palette id and a palette name or `#hex`; the app writes only values from its sets, the columns allow 64 and 32 characters). |
 | `bills` | Bill templates | `bill_type` in fixed, fixed_term, variable, payoff, one_time. `schedule` jsonb object. `apr_bps` is APR in basis points. App fields `icon`, `color`, `notes` map to the columns of the same name (a palette id, a palette name or `#hex`, and free text; the app keeps notes to 500 characters, the column allows 2000). |
-| `set_asides` | Fixed transfers from a paycheck into an account | `to_account_id` required; `from_paycheck_id` optional (primary paycheck when null). |
+| `set_asides` | Fixed transfers from a paycheck into an account | `to_account_id` required; `from_paycheck_id` optional (primary paycheck when null). App fields `icon` and `color` map to the columns of the same name, as on `paychecks` (64 and 32 characters). |
 | `occurrence_records` | Stored overrides of generated occurrences | `kind` in bill, paycheck, setaside; `status` in paid, skipped, received or null. Identity unique `(user_id, kind, template_id, scheduled_date)`. `template_id` has no foreign key (it points at a different table per kind). |
 | `spend_logs` | Quick-log everyday spending | `logged_on` date. App `SpendLog.date` maps to `logged_on`, `amountCents` to `amount_cents`, `category` to `category`, `note` to `note`. |
 | `settings` | One jsonb settings object per user | Primary key `user_id`. |

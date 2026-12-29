@@ -7,6 +7,9 @@ import {
   billIconLabel,
   billIconOf,
   cleanNotes,
+  hasLook,
+  lookOf,
+  ownColorOf,
   isBillColor,
   isBillIcon,
   MAX_NOTES_LENGTH,
@@ -66,5 +69,22 @@ describe('cleanNotes', () => {
   });
   it('cuts to the maximum length', () => {
     expect(cleanNotes('x'.repeat(MAX_NOTES_LENGTH + 40))?.length).toBe(MAX_NOTES_LENGTH);
+  });
+});
+
+describe('shared look helpers (paychecks and set-asides)', () => {
+  it('ownColorOf gives a palette var or a stored hex, and null for none or junk', () => {
+    expect(ownColorOf({ color: 'teal' })).toBe('var(--cal-teal)');
+    expect(ownColorOf({ color: '#abc' })).toBe('#abc');
+    expect(ownColorOf({})).toBeNull();
+    expect(ownColorOf({ color: 'url(javascript:1)' })).toBeNull();
+  });
+  it('hasLook is true for a valid icon or colour only; lookOf leaves absent fields off', () => {
+    expect(hasLook({})).toBe(false);
+    expect(hasLook({ icon: 'rocket', color: 'mauve' })).toBe(false);
+    expect(hasLook({ icon: 'home' })).toBe(true);
+    expect(hasLook({ color: '#1a73e8' })).toBe(true);
+    expect(lookOf({ id: 'a' })).toEqual({ id: 'a' });
+    expect(lookOf({ id: 'a', icon: 'home' }, 'red')).toEqual({ id: 'a', icon: 'home', fallback: 'red' });
   });
 });
