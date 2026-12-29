@@ -8,6 +8,7 @@
 - `src/testmode/`: test mode (jump to a date, sample data, step cycles, `window.__finance.playthrough`). Gate: `?test=1` AND (Vite dev server or `VITE_TEST_MODE=1`); loaded by dynamic import so production bundles exclude it (`scripts/test-mode-bundle.test.ts`).
 - `src/sw.ts`: service worker (vite-plugin-pwa `injectManifest`): precache, `push`, `notificationclick`.
 - `dist/app-version.json`: static `{ buildId, builtAt }` written by `scripts/build-id.ts` during the Vite build (served no-cache); `buildId` is also the client constant `__BUILD_ID__` (from `VERCEL_GIT_COMMIT_SHA` or `GITHUB_SHA`, else `dev`).
+- `supabase/`: migration and rollback for the Supabase schema `finance` (owner-only RLS, explicit grants). Contract: `docs/DATABASE.md`; proven in pglite by `tests/db/`.
 - `public/`: manifest, icon SVG source, rendered PNGs (`npm run icons`).
 - Git-triggered Vercel deploys are off (`vercel.json`); deploys are explicit.
 - Gates: typecheck, vitest, build, `privacy:check`, and Playbook verify (`npm run verify`). Notes for Playbook-governed changes go in `docs/playbook-notes/`.
