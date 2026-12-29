@@ -4,6 +4,7 @@ import { applyTheme, getStoredTheme, type ThemeMode } from '@fawxzzy/app-kit/the
 import { formatCents, monthlyBlock, type Account } from '../domain';
 import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { centsToInput, parseMoneyInput } from '../shell/money-input';
+import { Link } from '../shell/router';
 import { InlineNotice, Notice } from '../ui/Notice';
 import { AccountSheet } from './settings/AccountSheet';
 import { accountTypeLabel } from './settings/accounts';
@@ -102,6 +103,30 @@ export function SettingsScreen() {
   return (
     <div className="settings-screen">
       {notice ? <Notice notice={notice} onDismiss={store.dismissNotice} /> : null}
+
+      <section className="group" aria-labelledby="set-plan-title">
+        <h2 id="set-plan-title" className="group-title">
+          Money plan
+        </h2>
+        <ul className="rows">
+          <li className="row-item">
+            <Link to="/accounts" className="row set-link">
+              <span className="row-main">
+                <span className="row-name">Accounts and balances</span>
+                <span className="row-sub">Balances, paycheck split, payoff dates</span>
+              </span>
+            </Link>
+          </li>
+          <li className="row-item">
+            <Link to="/setasides" className="row set-link">
+              <span className="row-main">
+                <span className="row-name">Set-asides</span>
+                <span className="row-sub">Fixed amounts moved out of each paycheck</span>
+              </span>
+            </Link>
+          </li>
+        </ul>
+      </section>
 
       <section className="group" aria-labelledby="set-accounts-title">
         <h2 id="set-accounts-title" className="group-title">
