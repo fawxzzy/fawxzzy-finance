@@ -1,0 +1,86 @@
+/* Accounts screen. Only this screen uses these classes. */
+.acc-add {
+  margin-top: var(--fx-space-2);
+}
+.acc-through {
+  margin-top: var(--fx-space-1);
+  color: rgb(var(--fx-muted));
+  font-size: var(--fx-text-sm);
+}
+.acc-row {
+  align-items: flex-start;
+}
+.acc-figures {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.acc-figure-label {
+  color: rgb(var(--fx-muted));
+  font-size: var(--fx-text-xs);
+}
+.acc-parts {
+  list-style: none;
+  margin: var(--fx-space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--fx-space-1);
+}
+.acc-part {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--fx-space-3);
+  font-size: var(--fx-text-sm);
+}
+.acc-part-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.acc-part-amount {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.acc-card {
+  display: grid;
+  gap: var(--fx-space-1);
+  padding: var(--fx-space-3);
+  border: var(--fx-stroke-hairline) solid rgb(var(--fx-stroke) / 0.6);
+  border-radius: var(--fx-radius-panel);
+  background: rgb(var(--fin-row-bg));
+}
+.acc-card + .acc-card {
+  margin-top: var(--fx-space-2);
+}
+.acc-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fx-space-2);
+  margin-top: var(--fx-space-2);
+}
+.acc-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--fx-space-3);
+  align-items: start;
+  margin-bottom: var(--fx-space-3);
+  min-height: var(--fx-touch-target-preferred);
+}
+.acc-check input {
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  accent-color: rgb(var(--fx-accent));
+}
+
+.acc-textlink {
+  color: rgb(var(--fx-accent));
+  text-decoration: underline;
+}
+
+/* A quiet link that starts a row lines up with the text above it. */
+.acc-card-actions .btn-quiet:first-child {
+  margin-inline-start: calc(-1 * var(--fx-space-4));
+}
