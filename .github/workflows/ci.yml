@@ -29,6 +29,9 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Domain coverage (95% lines)
+        run: npm run test:coverage
+
       - name: Build
         run: npm run build
 
