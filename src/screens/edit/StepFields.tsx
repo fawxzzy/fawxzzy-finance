@@ -411,7 +411,7 @@ export function StepFields({ step, draft, data, change, pickKind }: StepProps) {
           ) : null}
           <Text label="Balance left, in dollars" inputMode="decimal" value={draft.balance} onChange={(balance) => set({ balance })} hint="Goes down as you mark payments paid." />
           <DateField label="Balance as of" value={draft.balanceAsOf} onChange={(balanceAsOf) => set({ balanceAsOf })} hint="The date that balance was true, so an old number is labeled old." />
-          <Text label="Interest rate, percent a year (optional)" inputMode="decimal" value={draft.apr} onChange={(apr) => set({ apr })} hint="Used for the estimated payoff date. For example: 6.5." />
+          <Text label="Interest rate, percent a year (optional)" inputMode="decimal" value={draft.apr} onChange={(apr) => set({ apr })} hint="Used for the estimated payoff date. Up to 2 decimals, for example: 6.5." />
         </>
       );
     }

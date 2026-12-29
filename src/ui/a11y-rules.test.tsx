@@ -26,7 +26,6 @@ function sourceFiles(dir: string): string[] {
 }
 const files = sourceFiles(SRC).map((path) => ({ path: path.slice(SRC.length + 1).replace(/\\/g, '/'), text: readFileSync(path, 'utf8') }));
 
-
 describe('no .field-hint inside a <label>', () => {
   const offenders = (text: string): number => {
     let count = 0;

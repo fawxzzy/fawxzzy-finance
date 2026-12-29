@@ -55,12 +55,43 @@ The migration changes nothing outside the schema; a test compares a catalog fing
 ## Indexes
 Every foreign key is indexed by its leading columns (the test checks this), plus `(user_id, scheduled_date)` on occurrence_records, `(user_id, logged_on)` on spend_logs and `(user_id, sort_order)` on accounts.
 
-## Applying (home session only)
-Workers never connect to the live database. The home session applies this after review:
-1. Approve the exact migration file by sha256 and take a read-only preimage (`finance` must not exist). Preflight: `select current_setting('server_version_num')::int >= 150000` must return true (`on delete set null (column)` needs Postgres 15 or later).
-2. Apply the file as written, with the Supabase SQL editor, psql, or the Management API query endpoint. Do NOT use `supabase db push` or MCP `apply_migration`: Mazer and Fitness share this Supabase project and their migration folders do not contain this version, so a push would see a history mismatch. These paths write no `supabase_migrations.schema_migrations` row; that is deliberate, and the file's sha256 plus the read-back below are the record. The file contains its own `begin; ... commit;`; if a runner wraps each file in a transaction, use a path that does not, so the explicit block is the only one. It sets `lock_timeout = '3s'` (transaction-local): the foreign keys to `auth.users` take SHARE ROW EXCLUSIVE, and it fails fast instead of blocking sign-ins for the other apps. If it fails on the lock, retry later.
-3. Add `finance` to the Data API exposed schemas (project API settings). That is a project setting, not part of the migration. Until then PostgREST cannot see the schema.
-4. Read back: the server version preflight above, the privilege matrix and policy counts above (the queries in `tests/db/finance-schema.test.ts` work as-is).
+## Live state (base schema: done)
+The base migration `supabase/migrations/*_finance_schema.sql` (sha256 `fd2ff7edc05a3f8c46ee1c6819b1e81ed0787d80be6ed9c4bedde7788ff23269`) was applied live on 2026-12-29, and `finance` is already in the Data API exposed schemas; the home session verified both (applied file hash equals the merged file). It is NOT a pending step: never replay it (it refuses anyway when `finance` exists). Before the next apply the home session re-checks this with a read-only preflight: the 10 tables exist, RLS is on for each, and the privilege matrix and policy counts above hold (the queries in `tests/db/finance-schema.test.ts` work as-is).
+
+How a file is applied (rule for every finance migration): with the Supabase SQL editor, psql, or the Management API query endpoint. Do NOT use `supabase db push` or MCP `apply_migration`: Mazer and Fitness share this Supabase project and their migration folders do not contain these versions, so a push would see a history mismatch. These paths write no `supabase_migrations.schema_migrations` row; that is deliberate, and the file's sha256 plus the read-back are the record. Each file contains its own `begin; ... commit;`; if a runner wraps each file in a transaction, use a path that does not. Each sets a transaction-local `lock_timeout = '3s'` and fails fast instead of queueing; if it fails on the lock, retry later.
+
+## Pending apply: `set_asides.from_account_id` (the ONE new step)
+`supabase/migrations/*_finance_set_aside_from_account.sql`, sha256 `a2f03ded8b091b276ac271f31bfef70e5414071a9c3814ace061685933025508`. Additive, inside `finance` only: one nullable column `finance.set_asides.from_account_id uuid` (the app's `SetAside.fromAccountId`), the same-user foreign key `(from_account_id, user_id) -> finance.accounts (id, user_id) on delete set null (from_account_id)`, and index `set_asides_from_account_idx`. Existing rows keep null. Table grants and RLS policies of `set_asides` already cover the column; nothing outside `finance` changes and no existing column, constraint, policy or grant changes. It refuses (changes nothing) when `finance` or its tables are missing (`FINANCE_SCHEMA_MISSING`, `FINANCE_TABLES_MISSING`) or when the column already exists (`FINANCE_FROM_ACCOUNT_EXISTS`), so it can never run twice.
+
+Home session, in order:
+1. Approve the file by the sha256 above; read-only preflight: `finance.set_asides` exists and has no `from_account_id` column (`select count(*) from information_schema.columns where table_schema = 'finance' and table_name = 'set_asides' and column_name = 'from_account_id'` returns 0).
+2. Apply it as written (rule above). It locks only `finance.set_asides` and `finance.accounts`.
+3. Read back: the column query above returns 1; `select conname from pg_constraint where conname = 'set_asides_from_account_fkey'` returns one row; `select indexname from pg_indexes where schemaname = 'finance' and indexname = 'set_asides_from_account_idx'` returns one row. PostgREST picks up the column through Supabase's schema-change reload; if a read still says the column is unknown, run `notify pgrst, 'reload schema';`.
+
+Rollback: `supabase/rollback/*_finance_set_aside_from_account.rollback.sql`, sha256 `d6926cb338ca875cd4501ff4b581cf1eb18eda1232f942c4c0e0949081c84030`. Drops the index, the foreign key and the column, keeps every row (only the "move from" choice is lost), and refuses when the column is missing or anything depends on it (for example a view). Apply it the same way. Proof for both files: `tests/db/finance-account.test.ts` (pglite).
+
+## App fields to columns (`src/data/supabase-rows.ts`)
+Every row carries `user_id` (the signed-in account); RLS limits every read and write to `auth.uid()`. Row ids are per-account uuids: `remoteId(userId, appId)` = SHA-256 of `finance:<userId>:<appId>` shaped as a uuid, so the same device id in two accounts never collides and a reload keeps the same id. A uuid already in the data stays only when it is one of the account's own row ids (what its load returned); a uuid that is not (another account's row id carried on the same device) is hashed per account too, so importing one device's data into two accounts in turn never reuses a primary key. References (`accountId`, `toAccountId`, ...) map through the same function.
+
+| App field | Column |
+|---|---|
+| any `*Cents` (for example `amountCents`, `balanceCents`, `actualAmountCents`, `overrideAmountCents`) | `*_cents` (`amount_cents`, `balance_cents`, ...) |
+| `SpendLog.date` | `spend_logs.logged_on` |
+| `Bill.billType` | `bills.bill_type` |
+| `Bill.apr` (percent, at most 2 decimals) | `bills.apr_bps` (basis points, `round(apr * 100)`; the form refuses a 3rd decimal so the value reads back as typed) |
+| `Bill.apr` (percent) | `bills.apr_bps` (basis points, `round(apr * 100)`) |
+| `Bill.paused` (yes/no) | `bills.paused_at` (timestamp when paused, else null) |
+| `Bill.accountId` | `bills.paid_from_account_id` |
+| `Bill.icon`, `Bill.color`, `Paycheck.icon`, `Paycheck.color`, `SetAside.icon`, `SetAside.color` | `icon`, `color` on `bills`, `paychecks`, `set_asides` (null when not set; no migration, the columns are in the base schema) |
+| `Paycheck.contractInterval` | inside `paychecks.schedule` (jsonb; no column) |
+| `Paycheck.coverBills`, `Paycheck.remainderAccountId` | inside `paychecks.split` (jsonb; null when neither is set) |
+| `SetAside.fromAccountId` | `set_asides.from_account_id` (needs the pending migration above) |
+| `OccurrenceRecord.scheduledDate` | `occurrence_records.scheduled_date`; records are keyed by `(user_id, kind, template_id, scheduled_date)` |
+
+A set-aside with no account to move money into cannot be stored (`to_account_id` is required); an import counts it as skipped instead of failing.
+
+## Testers (`finance.testers`)
+A row in `finance.testers` has no production effect: test mode is excluded from production bundles (`scripts/test-mode-bundle.test.ts`) and the app does not read the table (the `testerOk` input of `src/testmode/gate.ts` is deliberately not wired). A tester uses a build with `VITE_TEST_MODE=1` or the dev server with `?test=1`.
 
 ## Rollback
 `supabase/rollback/*_finance_schema.rollback.sql` drops schema `finance` with everything in it. It destroys all finance data: export first. It refuses and changes nothing when `finance` does not exist (`FINANCE_SCHEMA_MISSING`) or when any object outside `finance` (view, foreign key, trigger, policy, column default) depends on something inside it (`FINANCE_ROLLBACK_OUTSIDE_DEPENDENTS`, with the list), so `drop ... cascade` can never reach outside the schema. It also sets a transaction-local `lock_timeout = '3s'`.

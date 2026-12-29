@@ -1,5 +1,5 @@
-// The ONE door to stored data. Screens and the store only talk to this interface. Today there is an
-// in-memory and an IndexedDB implementation; a Supabase adapter arrives in a later lane behind the same shape.
+// The ONE door to stored data. Screens and the store only talk to this interface. Implementations:
+// in-memory, IndexedDB, and Supabase schema `finance` per signed-in account (supabase-repository.ts).
 import type { FinanceData, Settings } from '../domain';
 import type { CollectionItem, CollectionName } from './mutations';
 
