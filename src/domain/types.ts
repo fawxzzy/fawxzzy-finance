@@ -24,6 +24,9 @@ export type PaycheckRepeats =
   | 'contract'
   | 'one_time';
 
+/** The five kinds of bill the form offers (database column `bill_type`). */
+export type BillType = 'fixed' | 'fixed_term' | 'variable' | 'payoff' | 'one_time';
+
 export type ContractInterval = 'weekly' | 'biweekly' | 'monthly';
 export type HolidayRule = 'before' | 'after';
 export type AccountType = 'checking' | 'savings' | 'credit_card' | 'loan' | 'cash';
@@ -67,6 +70,8 @@ export interface Bill {
   apr?: number;
   paused?: boolean;
   pausedReason?: string;
+  /** What kind of bill this is. Absent on older records; the Bills screen then works it out from the other fields. */
+  billType?: BillType;
 }
 
 export interface Paycheck {
