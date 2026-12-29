@@ -1,4 +1,5 @@
 export * from './accounts';
+export * from './billStyle';
 export * from './cycles';
 export * from './dates';
 export * from './holidays';
@@ -9,5 +10,6 @@ export * from './payoff';
 export * from './reminders';
 export * from './sample';
 export * from './schedule';
+export * from './spending';
 export * from './summary';
 export type * from './types';

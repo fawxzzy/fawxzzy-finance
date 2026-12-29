@@ -132,3 +132,19 @@ describe('data export', () => {
     }
   });
 });
+
+describe('export carries the bill look and notes, and the spend category', () => {
+  it('round-trips icon, color and notes on a bill and category on a spend entry', () => {
+    const data = sample();
+    const [first] = data.bills;
+    if (!first) throw new Error('sample has bills');
+    const withExtras: FinanceData = {
+      ...data,
+      bills: [{ ...first, icon: 'phone', color: 'teal', notes: 'Sample note' }],
+      spendLog: [{ id: 's1', date: TODAY, amountCents: 1250, category: 'Groceries' }],
+    };
+    const parsed = JSON.parse(exportText(withExtras, TODAY)) as { data: FinanceData };
+    expect(parsed.data.bills[0]).toMatchObject({ icon: 'phone', color: 'teal', notes: 'Sample note' });
+    expect(parsed.data.spendLog[0]).toMatchObject({ category: 'Groceries', amountCents: 1250 });
+  });
+});
