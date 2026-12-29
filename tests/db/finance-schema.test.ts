@@ -296,6 +296,27 @@ async function seedUser(db: PGlite, userId: string): Promise<Refs> {
   return refs;
 }
 
+function statements(sql: string): string[] {
+  return sql
+    .split(/\r?\n/)
+    .filter((line) => !line.trimStart().startsWith('--'))
+    .join(' ')
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+describe('finance lock timeout', () => {
+  it.each([
+    ['migration', MIGRATION],
+    ['rollback', ROLLBACK],
+  ])('%s sets a transaction-local lock_timeout as its first statement after begin', (_name, sql) => {
+    const [first, second] = statements(sql);
+    expect(first).toBe('begin');
+    expect(second).toBe("set local lock_timeout = '3s'");
+  });
+});
+
 describe('finance migration apply', () => {
   let db: PGlite;
 
