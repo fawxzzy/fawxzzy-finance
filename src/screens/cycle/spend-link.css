@@ -1,0 +1,4 @@
+/* The link from the Cycle's Everyday spending group to the spending screen. */
+.cycle-spend-link {
+  margin-top: var(--fx-space-2);
+}

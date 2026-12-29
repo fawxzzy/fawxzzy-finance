@@ -8,8 +8,9 @@ import { CycleNav } from './cycle/CycleNav';
 import { LineRow } from './cycle/LineRow';
 import { useMarkFlow } from './cycle/useMarkFlow';
 import { Notice } from '../ui/Notice';
+import './cycle/spend-link.css';
 
-function Group({ title, note, lines, empty, children }: { title: string; note?: string; lines: CycleLine[]; empty?: string; children: (line: CycleLine) => ReactNode }) {
+function Group({ title, note, lines, empty, action, children }: { title: string; note?: string; lines: CycleLine[]; empty?: string; action?: ReactNode; children: (line: CycleLine) => ReactNode }) {
   const id = useId();
   if (lines.length === 0 && !empty) return null;
   return (
@@ -23,6 +24,7 @@ function Group({ title, note, lines, empty, children }: { title: string; note?: 
       ) : (
         <ul className="rows">{lines.map((line) => children(line))}</ul>
       )}
+      {action}
     </section>
   );
 }
@@ -113,7 +115,16 @@ export function CycleScreen() {
         <Group title="Set aside" lines={[...result.setAsides, ...result.reserves]}>
           {renderRow}
         </Group>
-        <Group title="Everyday spending" lines={result.spending}>
+        <Group
+          title="Everyday spending"
+          lines={result.spending}
+          empty="Nothing logged this cycle."
+          action={
+            <Link to="/spending" className="btn cycle-spend-link">
+              Log spending or set an allowance
+            </Link>
+          }
+        >
           {renderRow}
         </Group>
         <Group title="Cleared" note="Paid bills, with the amount actually paid." lines={result.cleared}>
