@@ -71,13 +71,14 @@ Home session, in order:
 Rollback: `supabase/rollback/*_finance_set_aside_from_account.rollback.sql`, sha256 `d6926cb338ca875cd4501ff4b581cf1eb18eda1232f942c4c0e0949081c84030`. Drops the index, the foreign key and the column, keeps every row (only the "move from" choice is lost), and refuses when the column is missing or anything depends on it (for example a view). Apply it the same way. Proof for both files: `tests/db/finance-account.test.ts` (pglite).
 
 ## App fields to columns (`src/data/supabase-rows.ts`)
-Every row carries `user_id` (the signed-in account); RLS limits every read and write to `auth.uid()`. Row ids are per-account uuids: `remoteId(userId, appId)` = SHA-256 of `finance:<userId>:<appId>` shaped as a uuid, so the same device id in two accounts never collides and a reload keeps the same id. References (`accountId`, `toAccountId`, ...) map through the same function.
+Every row carries `user_id` (the signed-in account); RLS limits every read and write to `auth.uid()`. Row ids are per-account uuids: `remoteId(userId, appId)` = SHA-256 of `finance:<userId>:<appId>` shaped as a uuid, so the same device id in two accounts never collides and a reload keeps the same id. A uuid already in the data stays only when it is one of the account's own row ids (what its load returned); a uuid that is not (another account's row id carried on the same device) is hashed per account too, so importing one device's data into two accounts in turn never reuses a primary key. References (`accountId`, `toAccountId`, ...) map through the same function.
 
 | App field | Column |
 |---|---|
 | any `*Cents` (for example `amountCents`, `balanceCents`, `actualAmountCents`, `overrideAmountCents`) | `*_cents` (`amount_cents`, `balance_cents`, ...) |
 | `SpendLog.date` | `spend_logs.logged_on` |
 | `Bill.billType` | `bills.bill_type` |
+| `Bill.apr` (percent, at most 2 decimals) | `bills.apr_bps` (basis points, `round(apr * 100)`; the form refuses a 3rd decimal so the value reads back as typed) |
 | `Bill.apr` (percent) | `bills.apr_bps` (basis points, `round(apr * 100)`) |
 | `Bill.paused` (yes/no) | `bills.paused_at` (timestamp when paused, else null) |
 | `Bill.accountId` | `bills.paid_from_account_id` |

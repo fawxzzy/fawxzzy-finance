@@ -5,3 +5,21 @@
 - Rule: every persisted app field has a row-type field, a `toRow`, a `fromRow` and a place in the full sample; a new column or field changes the sample and the schema list in the same commit. No migration (the columns are in the base schema), no new table or policy, no per-account scoping change (`user_id` is still set on every row and RLS is untouched).
 - Sweep result: see the PR body table; no app field was found without a column. Nothing was applied to any database.
 - Status: source and tests only; no database, no deploy. Not checked on a real phone.
+
+## Review-fix round (follow-up commit 2)
+- WHAT: (1) APR is one grammar, 0 to 100 with at most 2 decimals, shared by `parseApr` (form) and `apr_bps` (row); a 3rd decimal gets the in-flow sentence "...at most 2 decimals, like 6.5." (no red inline text). A test GENERATES every n in 0..10000 (plain, trimmed, with and without "%") and round-trips each through `billToRow` and `billFromRow`; every 3-decimal value is refused. (2) `replaceAll` computes the rows first and throws a typed `UnstorableDataError` (counts per collection) BEFORE any read-for-delete, write or delete when something cannot be stored (a set-aside with no account to move into); the table snapshot is unchanged. (3) `readAll` pages until an empty page, advancing by the rows actually returned, so a server cap below the page size loses nothing. (4) `remoteId`/`idMapFor` take an `isOwn` test; the repository keeps the account's own row ids (from every load and write) and hashes any other uuid per account, so one device's data imported into two accounts in turn never reuses a primary key, references stay consistent and a re-import is idempotent (two-user test on the fake PostgREST, whose upsert now refuses another account's row like RLS). (5) `scripts/privacy-check.mjs` also checks 13..19 digit windows inside a 20+ digit run (a card glued to a longer run); a run of one repeated digit and a hex word of exactly 40, 64 or 128 characters stay exempt. (6) Small test: every `BILL_ICONS` id <= 64 and every colour name and hex shape <= 32 characters.
+- WHY: independent review of PR 14 (spec: "New data section in the shared database, private per account"; "set-aside icon and color"; "no real personal data in the repo").
+- Rule: a value the form accepts must be storable and read back unchanged (derive the test values from the form grammar); a bulk replace refuses before it changes anything; a row id is reused only when the account owns it.
+- Sweep (spot | file | same bug? | action):
+  - APR 3 decimals vs `apr_bps` | draft.ts parseApr | yes | fixed
+  - money amounts and balances (9 dollar digits, 2 decimals) vs cap 1e11 cents | shell/money-input.ts | no | none
+  - set-aside amount cap 99,999,999 | setasides/model.ts | no | none
+  - names (bill/paycheck 80, set-aside 40, account 40, category 30, spend 40, notes 80/500, paused reason 80) vs column limits | draft.ts and models | no | none
+  - last4 vs `^[0-9]{1,4}$`; empty text omitted, so no empty-string check | accounts.ts, draft.ts | no | none
+  - day of month, every N months | schedule jsonb, no column | no | none
+  - icon (64) / colour (32) | billStyle.ts | picker sets fit; a stored #hex padded with spaces would not (isStoredBillColor trims, the column does not) | test added for the sets; padded hex listed below
+  - other `readAll`-style reads stopping at a short page | supabase-repository.ts | only readAll | fixed
+  - other writers that skip an item silently | supabase-repository.ts importData | reports `skipped` to the caller (device keeps it) | none
+  - other uuid-keeping paths (upsert, remove, rowsFor) | supabase-repository.ts | yes | all go through `idMap`
+- Follow-ups (not fixed here): offline reads retry 3 times (about 7 s) before `load()` rejects, so PR B must fail fast and show a visible state when `navigator.onLine` is false; `settings.categories` count is unbounded against the 16000-byte `settings.data` check (a loud DB error, not silent); a hand-edited colour of #hex padded with spaces passes `isStoredBillColor` but would exceed the 32-character column (a loud DB error; trim on save in PR B); `importData` skips an unstorable set-aside by design and reports the count, PR B must show it.
+- Status: source and tests only; no database, no deploy, nothing applied. Not checked on a real phone.
