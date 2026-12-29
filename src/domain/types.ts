@@ -149,6 +149,8 @@ export interface Settings {
   reminderDaysBefore: number;
   remindersEnabled: boolean;
   savingsTargetCents?: Cents;
+  /** The category names offered on bills; absent means the built-in list. */
+  categories?: string[];
 }
 
 export interface SpendLog {
