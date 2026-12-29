@@ -1,0 +1,83 @@
+// The review screen: every answer in one list, each with a Change button, before anything is saved.
+import { formatCents, formatShort, formatWithWeekday, isValidIsoDate, parseIso, type FinanceData } from '../../domain';
+import { parseMoneyInput } from '../../shell/money-input';
+import { BILL_TYPE_LABEL, describeSchedule } from '../bills/model';
+import { NEW_ACCOUNT, buildSchedule, canSaveForIt, parseApr, usesEndDate, type Draft, type StepId } from './draft';
+
+export interface ReviewRow {
+  label: string;
+  value: string;
+  step: StepId;
+}
+
+const yes = (flag: boolean): string => (flag ? 'On' : 'Off');
+
+function plainDate(date: string): string {
+  if (!isValidIsoDate(date)) return 'Not set';
+  return `${formatWithWeekday(date)}, ${parseIso(date).year}`;
+}
+
+export function reviewRows(draft: Draft, data: FinanceData): ReviewRow[] {
+  const isBill = draft.kind === 'bill';
+  const cents = parseMoneyInput(draft.amount);
+  const schedule = buildSchedule(draft);
+  const accountName = (id: string): string => {
+    const account = data.accounts.find((candidate) => candidate.id === id);
+    return account ? (account.last4 ? `${account.nickname} (ends in ${account.last4})` : account.nickname) : 'None';
+  };
+  const rows: ReviewRow[] = [{ label: 'Name', value: draft.name.trim() || 'Not set', step: 'name' }];
+  if (isBill) rows.push({ label: 'Bill type', value: BILL_TYPE_LABEL[draft.billType], step: 'type' });
+  rows.push({ label: 'Amount', value: cents === null ? 'Not set' : formatCents(cents), step: 'amount' });
+  rows.push({
+    label: 'Repeats',
+    value: describeSchedule(schedule, draft.repeats === 'contract' && draft.contractInterval !== '' ? draft.contractInterval : undefined),
+    step: isBill && draft.billType === 'one_time' ? 'due' : 'repeats',
+  });
+  if (draft.repeats !== 'irregular') {
+    rows.push({ label: draft.repeats === 'one_time' ? 'Date' : 'Next date', value: plainDate(draft.anchor), step: 'due' });
+    if (draft.repeats !== 'one_time') {
+      rows.push({ label: 'Starts', value: draft.start === '' ? 'No start date' : plainDate(draft.start), step: 'dates' });
+      if (usesEndDate(draft)) rows.push({ label: 'Ends', value: draft.end === '' ? 'Never' : plainDate(draft.end), step: 'dates' });
+    }
+  }
+  rows.push({ label: isBill ? 'Paid from' : 'Deposits to', value: accountName(draft.accountId), step: 'account' });
+  if (isBill) {
+    rows.push({ label: 'Category', value: draft.category.trim() || 'None', step: 'category' });
+    rows.push({ label: 'Date is a guess', value: yes(draft.dateIsEstimate), step: 'options' });
+    rows.push({ label: 'Auto mark paid', value: yes(draft.autoMarkPaid), step: 'options' });
+    if (canSaveForIt(draft)) rows.push({ label: 'Save for it', value: yes(draft.saveForIt), step: 'options' });
+    if (draft.billType === 'payoff') {
+      const balance = parseMoneyInput(draft.balance);
+      rows.push({
+        label: 'Pays down',
+        value: draft.payAccountId === NEW_ACCOUNT ? `${draft.newAccountName.trim() || 'New loan'}${draft.newAccountLast4 ? ` (ends in ${draft.newAccountLast4})` : ''}` : accountName(draft.payAccountId),
+        step: 'payoff',
+      });
+      rows.push({ label: 'Balance left', value: balance === null ? 'Not set' : formatCents(balance), step: 'payoff' });
+      rows.push({ label: 'Balance as of', value: isValidIsoDate(draft.balanceAsOf) ? `${formatShort(draft.balanceAsOf)}, ${parseIso(draft.balanceAsOf).year}` : 'Not set', step: 'payoff' });
+      const apr = parseApr(draft.apr);
+      rows.push({ label: 'Interest rate', value: apr === null ? 'Not set' : `${apr}% a year`, step: 'payoff' });
+    }
+  } else {
+    rows.push({ label: 'Holiday rule', value: draft.holidayRule === 'before' ? 'Business day before' : 'Business day after', step: 'paycheck' });
+    rows.push({ label: 'Sets my pay cycles', value: yes(draft.isPrimary), step: 'paycheck' });
+  }
+  return rows;
+}
+
+export function Review({ draft, data, onChange }: { draft: Draft; data: FinanceData; onChange: (step: StepId) => void }) {
+  const rows = reviewRows(draft, data);
+  return (
+    <dl className="ed-review">
+      {rows.map((row) => (
+        <div key={`${row.step}:${row.label}`} className="ed-review-row">
+          <dt>{row.label}</dt>
+          <dd>{row.value}</dd>
+          <button type="button" className="btn btn-quiet" onClick={() => onChange(row.step)} aria-label={`Change ${row.label.toLowerCase()}`}>
+            Change
+          </button>
+        </div>
+      ))}
+    </dl>
+  );
+}

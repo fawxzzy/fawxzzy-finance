@@ -1,0 +1,101 @@
+/* Bills list. Own file so it never collides with other screens' styles. */
+
+.bl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fx-space-3);
+}
+.bl-title {
+  margin: 0;
+}
+.bl-tools {
+  display: grid;
+  gap: var(--fx-space-2);
+  margin-top: var(--fx-space-3);
+}
+.bl-controls {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--fx-space-2);
+}
+.bl-sort,
+.bl-search {
+  display: block;
+  min-width: 0;
+}
+.bl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.bl-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fx-space-1) var(--fx-space-2);
+  margin: var(--fx-space-3) 0 var(--fx-space-2);
+  color: rgb(var(--fx-muted));
+  font-size: var(--fx-text-sm);
+}
+.bl-clear {
+  padding: 0 var(--fx-space-2);
+}
+.bl-list {
+  display: grid;
+  gap: var(--fx-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bl-item {
+  display: flex;
+  align-items: stretch;
+  border: var(--fx-stroke-hairline) solid rgb(var(--fx-stroke) / 0.6);
+  border-radius: var(--fx-radius-panel);
+  background: rgb(var(--fin-row-bg));
+}
+.bl-item.is-muted .row-name,
+.bl-item.is-muted .amount {
+  color: rgb(var(--fx-muted));
+}
+.bl-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fx-space-3);
+  min-width: 0;
+  min-height: var(--fx-touch-target-preferred);
+  padding: var(--fx-space-2) var(--fx-space-3);
+  color: rgb(var(--fx-text));
+  text-decoration: none;
+}
+.bl-amount.is-income .amount {
+  color: rgb(var(--fin-confirmed));
+}
+.bl-more {
+  flex: none;
+  align-self: center;
+  min-height: var(--fx-touch-target-preferred);
+  min-width: var(--fx-touch-target-preferred);
+  border-color: transparent;
+  background: transparent;
+}
+.bl-menu .btn {
+  width: 100%;
+}
+.bl-reasons {
+  margin-bottom: var(--fx-space-3);
+}
+
+/* Very narrow phones: the sort box gets its own line so its label is not cut off. */
+@media (max-width: 359px) {
+  .bl-controls {
+    grid-template-columns: 1fr;
+  }
+}

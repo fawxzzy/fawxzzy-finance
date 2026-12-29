@@ -1,0 +1,152 @@
+/* Add / edit form. Own file so it never collides with other screens' styles. Colours and sizes are app-kit tokens. */
+
+.ed {
+  display: block;
+}
+.ed-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--fx-space-3);
+  color: rgb(var(--fx-muted));
+  font-size: var(--fx-text-sm);
+}
+.ed-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--fx-radius-round);
+  background: rgb(var(--fx-panel-strong));
+  overflow: hidden;
+}
+.ed-bar-fill {
+  display: block;
+  height: 100%;
+  background: rgb(var(--fx-accent));
+}
+.ed-title {
+  margin-top: var(--fx-space-3);
+  font-size: var(--fx-text-xl);
+  line-height: var(--fx-leading-tight);
+}
+.ed-title:focus {
+  outline: none;
+}
+.ed-kind,
+.ed-sub {
+  margin-top: var(--fx-space-1);
+  color: rgb(var(--fx-muted));
+  font-size: var(--fx-text-sm);
+}
+.ed > .field,
+.ed > .ed-choices,
+.ed > .ed-toggles,
+.ed > .ed-chips,
+.ed > .ed-review {
+  margin-top: var(--fx-space-4);
+}
+.ed select.input {
+  appearance: auto;
+}
+.ed-clear {
+  margin-top: var(--fx-space-1);
+}
+
+/* Radio and checkbox cards */
+.ed-choices {
+  display: grid;
+  gap: var(--fx-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.ed-choices legend {
+  padding: 0;
+}
+.ed-toggles {
+  display: grid;
+  gap: var(--fx-space-2);
+}
+.ed-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fx-space-3);
+  min-height: var(--fx-touch-target-preferred);
+  padding: var(--fx-space-3);
+  border: var(--fx-stroke-normal) solid rgb(var(--fx-stroke));
+  border-radius: var(--fx-radius-panel);
+  background: rgb(var(--fx-panel));
+  cursor: pointer;
+}
+.ed-choice.is-picked {
+  border-color: rgb(var(--fx-accent));
+  background: rgb(var(--fx-panel-strong));
+}
+.ed-choice input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: rgb(var(--fx-accent));
+}
+.ed-choice-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ed-choice-label {
+  font-weight: var(--fx-weight-medium);
+}
+.ed-choice:focus-within {
+  outline: var(--fx-stroke-focus) solid rgb(var(--fx-accent));
+  outline-offset: 2px;
+}
+
+/* Category chips */
+.ed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fx-space-2);
+}
+.ed-chip[aria-pressed='true'] {
+  background: rgb(var(--fx-accent));
+  border-color: rgb(var(--fx-accent));
+  color: rgb(var(--fx-on-accent));
+}
+
+/* Review */
+.ed-review {
+  display: grid;
+  margin: 0;
+  gap: var(--fx-space-1);
+}
+.ed-review-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--fx-space-2);
+  padding: var(--fx-space-1) 0 var(--fx-space-1) var(--fx-space-3);
+  border: var(--fx-stroke-hairline) solid rgb(var(--fx-stroke) / 0.6);
+  border-radius: var(--fx-radius-panel);
+  background: rgb(var(--fx-panel));
+}
+.ed-review-row dt {
+  grid-column: 1;
+  color: rgb(var(--fx-muted));
+  font-size: var(--fx-text-sm);
+}
+.ed-review-row dd {
+  grid-column: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ed-review-row .btn {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* Buttons */
+.ed-buttons {
+  display: grid;
+  gap: var(--fx-space-2);
+  margin-top: var(--fx-space-5);
+}

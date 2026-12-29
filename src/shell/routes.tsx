@@ -37,7 +37,7 @@ export const ROUTES: readonly AppRoute[] = [
   { path: '/calendar', title: 'Calendar', Screen: CalendarScreen, tab: '/calendar' },
   { path: '/summary', title: 'Summary', Screen: SummaryScreen, tab: '/summary' },
   { path: '/bills', title: 'Bills', Screen: BillsScreen, tab: '/bills' },
-  { path: '/bills/new', title: 'Add a bill', Screen: EditScreen, tab: '/bills' },
+  { path: '/bills/new', title: 'Add new', Screen: EditScreen, tab: '/bills' },
   { path: '/bills/:id', title: 'Edit', Screen: EditScreen, tab: '/bills' },
   { path: '/settings', title: 'Settings', Screen: SettingsScreen, tab: '/settings' },
 ];
