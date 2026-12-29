@@ -6,6 +6,7 @@ import {
   computeCycle,
   cycleContaining,
   dayAllowance,
+  formatShort,
   isValidIsoDate,
   compare,
   newestFirst,
@@ -37,14 +38,21 @@ export function blankSpendForm(today: IsoDate): SpendForm {
 
 export type SpendCheck = { ok: true; entry: Omit<SpendLog, 'id'> } | { ok: false; problems: string[] };
 
-/** Checks the quick-log form. The date can be today or earlier: you log what you already spent. */
-export function checkSpendForm(form: SpendForm, today: IsoDate): SpendCheck {
+/**
+ * Checks the quick-log form. The date can be today or earlier: you log what you already spent. When the cycle's
+ * first day is given, an earlier day is refused: the list below the form only shows this cycle, so an entry
+ * from before it could never be seen or deleted.
+ */
+export function checkSpendForm(form: SpendForm, today: IsoDate, cycleStart?: IsoDate): SpendCheck {
   const problems: string[] = [];
   const cents = parseMoneyInput(form.amount);
   if (cents === null) problems.push('Enter the amount like 12.50.');
   else if (cents <= 0) problems.push('The amount has to be more than $0.00.');
   if (!isValidIsoDate(form.date)) problems.push('Pick the day you spent it.');
   else if (compare(form.date, today) > 0) problems.push('Pick today or an earlier day. Log it after you spend it.');
+  else if (cycleStart !== undefined && compare(form.date, cycleStart) < 0) {
+    problems.push(`Pick a day in this cycle, ${formatShort(cycleStart)} or later. Earlier days are not shown here.`);
+  }
   if (form.note.trim().length > MAX_SPEND_NOTE) problems.push(`Keep the note under ${MAX_SPEND_NOTE + 1} characters.`);
   if (form.category.trim().length > MAX_SPEND_CATEGORY) problems.push(`Keep the category under ${MAX_SPEND_CATEGORY + 1} characters.`);
   if (problems.length > 0 || cents === null) return { ok: false, problems };

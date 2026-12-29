@@ -101,6 +101,17 @@ describe('icon, colour and notes', () => {
     expect(plain).not.toHaveProperty('color');
     expect(plain).not.toHaveProperty('notes');
   });
+  it('keeps a stored #hex colour unchanged on save and does not block the look step', () => {
+    const d = data();
+    const [first] = d.bills;
+    if (!first) throw new Error('sample has bills');
+    d.bills[0] = { ...first, color: '#1a73e8' };
+    const draft = draftFromBill(d.bills[0] as typeof first, d, TODAY);
+    expect(draft.color).toBe('#1a73e8');
+    expect(stepProblems(draft, 'look')).toEqual([]);
+    expect(planSave(draft, d, newId).bill).toMatchObject({ color: '#1a73e8' });
+    expect(planSave({ ...draft, color: 'javascript:1' }, d, newId).bill).not.toHaveProperty('color');
+  });
   it('editing loads them back and clearing removes them', () => {
     const d = data();
     const [first] = d.bills;

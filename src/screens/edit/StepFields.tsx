@@ -365,7 +365,7 @@ export function StepFields({ step, draft, data, change, pickKind }: StepProps) {
                 </button>
               ))}
             </div>
-            <span className="field-hint">Optional. The color is the bill's dot on the Calendar; the icon shows beside it in lists.</span>
+            <span className="field-hint">Optional. The color is the bill's dot on the Calendar; the icon shows beside the bill's name on the Bills list and the Calendar day list.</span>
           </div>
         </>
       );

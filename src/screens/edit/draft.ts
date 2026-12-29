@@ -4,7 +4,7 @@
 import {
   compare,
   isValidIsoDate,
-  isBillColor,
+  isStoredBillColor,
   isBillIcon,
   isValidLast4,
   parseIso,
@@ -366,7 +366,7 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
       break;
     case 'look':
       if (draft.icon !== '' && !isBillIcon(draft.icon)) problems.push('Pick an icon from the list, or choose none.');
-      if (draft.color !== '' && !isBillColor(draft.color)) problems.push('Pick a color from the list, or choose none.');
+      if (draft.color !== '' && !isStoredBillColor(draft.color)) problems.push('Pick a color from the list, or choose none.');
       break;
     case 'notes':
       if (draft.notes.length > MAX_NOTES_LENGTH) problems.push(`Keep the notes under ${MAX_NOTES_LENGTH + 1} characters.`);
@@ -479,7 +479,7 @@ export function planSave(draft: Draft, data: FinanceData, newId: (prefix: string
     billType: draft.billType,
     ...(draft.category.trim() !== '' ? { category: draft.category.trim() } : {}),
     ...(isBillIcon(draft.icon) ? { icon: draft.icon } : {}),
-    ...(isBillColor(draft.color) ? { color: draft.color } : {}),
+    ...(isStoredBillColor(draft.color) ? { color: draft.color.trim() } : {}),
     ...(cleanNotes(draft.notes) !== undefined ? { notes: cleanNotes(draft.notes) } : {}),
     ...(draft.accountId !== '' ? { accountId: draft.accountId } : {}),
     ...(paysAccountId ? { paysAccountId } : {}),

@@ -87,6 +87,19 @@ describe('Everyday spending screen', () => {
     expect(store.getState().data.spendLog).toHaveLength(0);
   });
 
+  it('refuses a day before this cycle (the list only shows this cycle) and logs nothing', async () => {
+    const store = await open();
+    const day = screen.getByLabelText('Day') as HTMLInputElement;
+    expect(day.min).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    type('Amount', '8');
+    type('Day', '2026-12-01');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Log spending' }));
+    });
+    expect(screen.getByText(/Pick a day in this cycle/)).toBeTruthy();
+    expect(store.getState().data.spendLog).toHaveLength(0);
+  });
+
   it('deletes an entry and Undo puts it back', async () => {
     const store = await open();
     type('Amount', '8');

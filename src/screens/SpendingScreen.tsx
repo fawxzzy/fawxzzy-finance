@@ -2,7 +2,7 @@
 // eating out). Every sum comes from the domain (`spendingView`); logged spending is never counted as a bill.
 // Reached from the Everyday spending group on the Cycle screen (path /spending, under the Cycle tab).
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { formatCents, formatShort, type SpendLog } from '../domain';
+import { formatCents, formatShort, type IsoDate, type SpendLog } from '../domain';
 import { Link } from '../shell/router';
 import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { centsToInput } from '../shell/money-input';
@@ -83,7 +83,7 @@ function Summary({ view }: { view: ReturnType<typeof spendingView> }) {
   );
 }
 
-function QuickLog({ today, categories, onLog }: { today: string; categories: string[]; onLog: (entry: Omit<SpendLog, 'id'>) => Promise<boolean> }) {
+function QuickLog({ today, cycleStart, categories, onLog }: { today: string; cycleStart: IsoDate; categories: string[]; onLog: (entry: Omit<SpendLog, 'id'>) => Promise<boolean> }) {
   const [form, setForm] = useState<SpendForm>(() => blankSpendForm(today));
   const [problems, setProblems] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -92,7 +92,7 @@ function QuickLog({ today, categories, onLog }: { today: string; categories: str
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const checked = checkSpendForm(form, today);
+    const checked = checkSpendForm(form, today, cycleStart);
     if (!checked.ok) {
       setProblems(checked.problems);
       return;
@@ -137,6 +137,7 @@ function QuickLog({ today, categories, onLog }: { today: string; categories: str
             id={`${id}-date`}
             className="input"
             type="date"
+            min={cycleStart}
             max={today}
             value={form.date}
             onChange={(event) => set({ date: event.target.value })}
@@ -343,7 +344,7 @@ export function SpendingScreen() {
       </p>
       {notice ? <Notice notice={notice} onDismiss={store.dismissNotice} /> : null}
       <Summary view={view} />
-      <QuickLog today={today} categories={categoryList(data)} onLog={log} />
+      <QuickLog today={today} cycleStart={view.cycle.start} categories={categoryList(data)} onLog={log} />
       <Entries entries={view.entries} onDelete={(entry) => void remove(entry)} />
       <AllowanceSettings key={`${data.settings.allowanceEnabled}-${data.settings.allowanceCents}`} />
     </div>

@@ -1,5 +1,5 @@
 // The review screen: every answer in one list, each with a Change button, before anything is saved.
-import { BILL_COLOR_LABEL, billIconLabel, isBillColor, isBillIcon, formatCents, formatShort, formatWithWeekday, isValidIsoDate, parseIso, type FinanceData } from '../../domain';
+import { BILL_COLOR_LABEL, billIconLabel, isBillColor, isBillIcon, isStoredBillColor, formatCents, formatShort, formatWithWeekday, isValidIsoDate, parseIso, type FinanceData } from '../../domain';
 import { parseMoneyInput } from '../../shell/money-input';
 import { BILL_TYPE_LABEL, describeSchedule } from '../bills/model';
 import { NEW_ACCOUNT, buildSchedule, canSaveForIt, parseApr, usesEndDate, type Draft, type StepId } from './draft';
@@ -47,7 +47,7 @@ export function reviewRows(draft: Draft, data: FinanceData): ReviewRow[] {
       value: isBillIcon(draft.icon) ? billIconLabel(draft.icon) : 'None',
       step: 'look',
     });
-    rows.push({ label: 'Color', value: isBillColor(draft.color) ? BILL_COLOR_LABEL[draft.color] : 'Automatic', step: 'look' });
+    rows.push({ label: 'Color', value: isBillColor(draft.color) ? BILL_COLOR_LABEL[draft.color] : isStoredBillColor(draft.color) ? 'Custom' : 'Automatic', step: 'look' });
     rows.push({ label: 'Category', value: draft.category.trim() || 'None', step: 'category' });
     rows.push({ label: 'Date is a guess', value: yes(draft.dateIsEstimate), step: 'options' });
     rows.push({ label: 'Auto mark paid', value: yes(draft.autoMarkPaid), step: 'options' });

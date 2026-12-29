@@ -64,6 +64,11 @@ export function isBillColor(value: unknown): value is BillColorName {
   return typeof value === 'string' && (BILL_COLOR_NAMES as readonly string[]).includes(value);
 }
 
+/** A colour a bill record may carry: a named one, or a stored #hex (older or imported data). Kept as is on save. */
+export function isStoredBillColor(value: unknown): value is string {
+  return isBillColor(value) || (typeof value === 'string' && HEX_COLOR.test(value.trim()));
+}
+
 export function isBillIcon(value: unknown): value is BillIconId {
   return typeof value === 'string' && BILL_ICONS.some((icon) => icon.id === value);
 }

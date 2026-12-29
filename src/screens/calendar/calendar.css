@@ -178,3 +178,8 @@
     border-spacing: 0;
   }
 }
+
+.row-name .bill-badge {
+  width: 24px;
+  height: 24px;
+}

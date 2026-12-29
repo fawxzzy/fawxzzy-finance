@@ -23,6 +23,14 @@ describe('checkSpendForm', () => {
   it('allows an earlier day, for logging a week at once', () => {
     expect(checkSpendForm(form({ date: '2027-01-12' }), TODAY).ok).toBe(true);
   });
+  it('refuses a day before the cycle start (the list only shows this cycle) with a plain sentence', () => {
+    const cycleStart = '2027-01-10';
+    expect(checkSpendForm(form({ date: '2027-01-09' }), TODAY, cycleStart)).toEqual({
+      ok: false,
+      problems: ['Pick a day in this cycle, Jan 10 or later. Earlier days are not shown here.'],
+    });
+    expect(checkSpendForm(form({ date: '2027-01-10' }), TODAY, cycleStart).ok).toBe(true);
+  });
   it('reports several problems at once', () => {
     const result = checkSpendForm(form({ amount: 'abc', date: 'nope' }), TODAY);
     expect(result.ok).toBe(false);
