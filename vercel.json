@@ -4,8 +4,12 @@
   "outputDirectory": "dist",
   "installCommand": "npm ci --no-audit --no-fund",
   "git": { "deploymentEnabled": false },
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!app-version[.]json$).*)", "destination": "/index.html" }],
   "headers": [
+    {
+      "source": "/app-version.json",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+    },
     {
       "source": "/sw.js",
       "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]

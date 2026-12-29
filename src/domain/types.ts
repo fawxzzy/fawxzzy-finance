@@ -81,6 +81,8 @@ export interface Paycheck {
   isPrimary?: boolean;
   /** Optional part of the paycheck that covers this cycle's bills from the deposit account. */
   coverBills?: boolean;
+  /** Account that receives "whatever is left" of a split paycheck; defaults to the deposit account. */
+  remainderAccountId?: string;
 }
 
 export interface SetAside {
@@ -158,4 +160,15 @@ export interface Cycle {
   label: string;
   /** True when no primary paycheck exists and the cycle is a calendar month. */
   isMonthFallback: boolean;
+}
+
+/** Everything the domain needs to answer questions about one person's bills. */
+export interface FinanceData {
+  accounts: Account[];
+  bills: Bill[];
+  paychecks: Paycheck[];
+  setAsides: SetAside[];
+  records: OccurrenceRecord[];
+  settings: Settings;
+  spendLog: SpendLog[];
 }
