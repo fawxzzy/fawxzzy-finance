@@ -18,11 +18,14 @@ import {
   settingsToRow,
   tableOf,
   type LoadedRows,
+  unstorableCountsOf,
 } from './supabase-rows';
 import { COLLECTION_NAMES, type CollectionItem, type CollectionName } from './mutations';
 
-/** Supabase caps a response at 1000 rows by default, so reads ask for pages of this size and go on until a page comes back empty. */
+/** Supabase caps a response at 1000 rows by default, so reads ask for pages of this size and go on until a page adds no new row. */
 export const PAGE_SIZE = 1000;
+/** A read gives up after this many pages (1,000 rows each by default), so a misbehaving server cannot loop it forever. */
+export const MAX_PAGES = 1000;
 /** Bulk writes go in chunks so one request stays small. */
 export const WRITE_CHUNK = 200;
 
@@ -52,7 +55,8 @@ const COLLECTION_LABEL: Record<CollectionName, string> = {
 
 /**
  * A replace was refused because part of the data cannot be stored (a set-aside with no account to move
- * money into). Thrown BEFORE anything is read for delete, written or deleted, so the stored data is unchanged.
+ * money into). Thrown BEFORE any request is made (no read of the account's rows, no write, no delete), so
+ * the stored data is unchanged.
  */
 export class UnstorableDataError extends Error {
   readonly counts: UnstorableCounts;
@@ -91,6 +95,14 @@ function chunks<T>(list: readonly T[], size: number): T[][] {
   return out;
 }
 
+/** Identity of a row for paging: its id, else its user_id (settings), else its whole content. */
+function rowKey(row: unknown): string {
+  const record = (row ?? {}) as { id?: unknown; user_id?: unknown };
+  if (typeof record.id === 'string') return `id:${record.id}`;
+  if (typeof record.user_id === 'string') return `user:${record.user_id}`;
+  return `json:${JSON.stringify(row)}`;
+}
+
 interface PreparedRows {
   byTable: Map<string, object[]>;
   skipped: UnstorableCounts;
@@ -103,16 +115,27 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
 
   async function readAll<T>(table: string, order: string[]): Promise<T[]> {
     const rows: T[] = [];
-    // Page until an empty page, advancing by the rows actually returned: a server that caps a response
-    // below PAGE_SIZE (a lower max-rows setting) would otherwise end the read early and lose rows.
-    for (let from = 0; ; ) {
+    const seen = new Set<string>();
+    // Page until a page adds nothing new, advancing by the rows actually returned: a server that caps a
+    // response below PAGE_SIZE (a lower max-rows setting) would otherwise end the read early and lose rows.
+    // A page with no new row id also ends the read (a server that ignores Range repeats its first page
+    // forever), and MAX_PAGES bounds a server that keeps inventing rows.
+    for (let from = 0, pages = 0; ; pages += 1) {
+      if (pages >= MAX_PAGES) throw new Error(`read ${table}: more than ${MAX_PAGES} pages; stopped (the server may be ignoring the row range)`);
       let query = db.from(table).select('*').eq('user_id', userId);
       for (const column of order) query = query.order(column, { ascending: true });
       const result = await query.range(from, from + PAGE_SIZE - 1);
       check(result, `read ${table}`);
       const page = (result.data ?? []) as T[];
-      if (page.length === 0) return rows;
-      rows.push(...page);
+      let added = 0;
+      for (const row of page) {
+        const key = rowKey(row);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        rows.push(row);
+        added += 1;
+      }
+      if (added === 0) return rows;
       from += page.length;
     }
   }
@@ -232,7 +255,10 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Su
     // Writes the new data first and only then deletes what is no longer in it (children before parents),
     // so a failure part way leaves every row that should survive in place.
     async replaceAll(data: FinanceData) {
-      // Refuse first: nothing is read for delete, written or deleted when part of the data cannot be stored.
+      // Refuse first, before any request at all (no read of the account's own rows, no write, no delete):
+      // the storability check needs no ids, so it runs ahead of idMap/loadRows.
+      const unstorable = unstorableCountsOf(data);
+      if (skippedTotal(unstorable) > 0) throw new UnstorableDataError(unstorable);
       const prepared = await rowsFor(data);
       if (skippedTotal(prepared.skipped) > 0) throw new UnstorableDataError(prepared.skipped);
       const before = await loadRows();

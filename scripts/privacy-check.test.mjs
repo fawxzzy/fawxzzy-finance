@@ -26,8 +26,11 @@ describe('checkContent', () => {
     expect(checkContent('id 4111111111111112')).toEqual([]);
   });
   it('ignores a Luhn-valid run inside a sha256 digest, but not in a short or non-hex word', () => {
-    const digest = `a2f03ded8b091b276ac271f31bfef70e5414071a9c3814ace0${VISA_TEST}`; // 66 hex chars
+    const digest = `a2f03ded8b091b276ac271f31bfef70e5414071a9c3814ac${VISA_TEST}`; // 64 hex chars
+    expect(digest.length).toBe(64);
     expect(checkContent(`sha256 ${digest}`)).toEqual([]);
+    // A long hex-looking word that is not a digest size (here 66) is no longer exempt.
+    expect(checkContent(`sha256 ${digest}00`)).toContain('Luhn-valid card number');
     expect(checkContent(`id abc${VISA_TEST}`)).toContain('Luhn-valid card number');
     expect(checkContent(`x zz${'a'.repeat(40)}${VISA_TEST}`)).toContain('Luhn-valid card number');
     expect(checkContent(`sha256 ${'a'.repeat(40)} ${VISA_TEST}`)).toContain('Luhn-valid card number');

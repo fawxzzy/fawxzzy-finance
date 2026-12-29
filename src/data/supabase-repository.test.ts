@@ -8,7 +8,7 @@ import { makeSampleData, type FinanceData } from '../domain';
 import { SIGNED_OUT_MESSAGE, createFinanceDb } from '../account/remote';
 import { emptyFinanceData } from './mutations';
 import { remoteId } from './supabase-rows';
-import { PAGE_SIZE, UnstorableDataError, createSupabaseRepository, type FinanceDb } from './supabase-repository';
+import { MAX_PAGES, PAGE_SIZE, UnstorableDataError, createSupabaseRepository, type FinanceDb } from './supabase-repository';
 
 const USER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const USER_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -238,6 +238,50 @@ describe('createSupabaseRepository', () => {
     expect(server.calls.length).toBe(start); // no read-for-delete, write or delete
     expect(JSON.stringify([...server.tables].sort(([a], [b]) => a.localeCompare(b)))).toBe(snapshot);
     expect(counts(await repo.load())).toEqual(counts(data));
+  });
+
+  it('refuses before any request even when ids are uuids this repository has not loaded as its own', async () => {
+    // uuid ids make idMap read the account's own rows first; the refusal must come before that read.
+    const server = fakePostgrest();
+    const repo = createSupabaseRepository({ db: server.db, userId: USER }); // fresh: own ids not loaded
+    const loose = { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', name: 'Loose', amountCents: 1, enabled: true, fromAccountId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' };
+    const error = await repo.replaceAll({ ...emptyFinanceData(), setAsides: [loose] }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnstorableDataError);
+    expect(server.calls).toEqual([]); // no GET, POST or DELETE of any kind
+  });
+
+  it('stops reading when the server ignores the row range, with no duplicate rows', async () => {
+    // Every spend_logs page is the same two rows whatever offset is asked for; the old loop never ended.
+    const same = ['aaaaaaaa-1111-4111-8111-bbbbbbbbbbbb', 'aaaaaaaa-2222-4222-8222-bbbbbbbbbbbb'].map((id, i) => ({
+      id,
+      user_id: USER,
+      logged_on: '2027-01-16',
+      amount_cents: i + 1,
+      category: null,
+      note: null,
+    }));
+    let spendRequests = 0;
+    const ignoring: typeof fetch = async (input) => {
+      const table = new URL(String(input)).pathname.split('/').pop();
+      if (table === 'spend_logs') spendRequests += 1;
+      return new Response(JSON.stringify(table === 'spend_logs' ? same : []), { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+    const db: FinanceDb = new PostgrestClient(BASE, { schema: 'finance', fetch: ignoring });
+    const back = await createSupabaseRepository({ db, userId: USER }).load();
+    expect(back.spendLog.map((s) => s.amountCents)).toEqual([1, 2]);
+    expect(spendRequests).toBe(2); // the first page, then one page that adds nothing
+  });
+
+  it('throws a clear error instead of paging forever when a server keeps returning new rows', { timeout: 30_000 }, async () => {
+    let page = 0;
+    const endless: typeof fetch = async (input) => {
+      const table = new URL(String(input)).pathname.split('/').pop();
+      const rows = table === 'spend_logs' ? [{ id: `spend-${page++}`, user_id: USER, logged_on: '2027-01-16', amount_cents: 1, category: null, note: null }] : [];
+      return new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+    const db: FinanceDb = new PostgrestClient(BASE, { schema: 'finance', fetch: endless });
+    await expect(createSupabaseRepository({ db, userId: USER }).load()).rejects.toThrow(new RegExp(`read spend_logs: more than ${MAX_PAGES} pages`));
+    expect(page).toBe(MAX_PAGES);
   });
 
   it('importing one device data into two accounts in turn never reuses the other account ids', async () => {

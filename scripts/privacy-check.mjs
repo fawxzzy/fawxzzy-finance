@@ -60,7 +60,7 @@ function hasLuhnWindow(run) {
 export function checkContent(text) {
   const problems = [];
   for (const m of text.matchAll(/(?<![\d])\d(?:[ -]?\d){12,18}(?![\d])/g)) {
-    if (insideHexDigest(text, m.index, m.index + m[0].length)) continue;
+    if (insideHexDigest(text, m.index, m.index + m[0].length, DIGEST_LENGTHS)) continue;
     const digits = m[0].replace(/[ -]/g, '');
     if (digits.length >= 13 && digits.length <= 19 && luhnValid(digits)) {
       problems.push('Luhn-valid card number');

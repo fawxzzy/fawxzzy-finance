@@ -254,8 +254,24 @@ export function paycheckToRow(paycheck: Paycheck, userId: string, idOf: IdOf): P
   };
 }
 
+/** True when the database can hold this set-aside (`to_account_id` is required there). The one rule `setAsideToRow` enforces. */
+export function isStorableSetAside(setAside: SetAside): setAside is SetAside & { toAccountId: string } {
+  return Boolean(setAside.toAccountId);
+}
+
+/**
+ * Per collection, how many items the database cannot hold. Needs no ids, no network and no reads, so a
+ * caller can refuse before touching anything. Keep it in step with every `UnstorableItemError` thrown below.
+ */
+export function unstorableCountsOf(data: { setAsides: readonly SetAside[] }): Partial<Record<CollectionName, number>> {
+  const counts: Partial<Record<CollectionName, number>> = {};
+  const loose = data.setAsides.filter((setAside) => !isStorableSetAside(setAside)).length;
+  if (loose > 0) counts.setAsides = loose;
+  return counts;
+}
+
 export function setAsideToRow(setAside: SetAside, userId: string, idOf: IdOf): SetAsideRow {
-  if (!setAside.toAccountId) {
+  if (!isStorableSetAside(setAside)) {
     throw new UnstorableItemError(`Set-aside "${setAside.name}" needs an account to move the money into.`);
   }
   return {
