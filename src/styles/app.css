@@ -96,6 +96,14 @@ select:focus-visible {
 .btn-icon {
   padding: 0;
 }
+/* An inline text link inside a sentence. The tap target is still 44px tall; the sentence keeps its look. */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--fx-touch-target-min);
+  color: rgb(var(--fx-accent));
+  text-decoration: underline;
+}
 .input {
   width: 100%;
   min-height: var(--fx-touch-target-min);

@@ -84,13 +84,13 @@ export function BillsScreen() {
                 value={query.search}
                 autoComplete="off"
                 enterKeyHint="search"
-                onChange={(event) => setQuery({ ...query, search: event.target.value })}
+                onChange={(event) => setQuery((current) => ({ ...current, search: event.target.value }))}
               />
             </label>
             <div className="bl-controls">
               <label className="bl-sort">
                 <span className="bl-sr">Sort by</span>
-                <select className="input" value={query.sort} onChange={(event) => setQuery({ ...query, sort: event.target.value as SortKey })}>
+                <select className="input" value={query.sort} onChange={(event) => setQuery((current) => ({ ...current, sort: event.target.value as SortKey }))}>
                   {(Object.keys(SORT_LABEL) as SortKey[]).map((key) => (
                     <option key={key} value={key}>
                       Sort: {SORT_LABEL[key]}
@@ -106,7 +106,7 @@ export function BillsScreen() {
           <p className="bl-count" role="status" aria-live="polite">
             {shown.length === items.length ? `${items.length} in all` : `Showing ${shown.length} of ${items.length}`}
             {filters > 0 || query.search.trim() !== '' ? (
-              <button type="button" className="btn btn-quiet bl-clear" onClick={() => setQuery({ ...DEFAULT_QUERY, sort: query.sort })}>
+              <button type="button" className="btn btn-quiet bl-clear" onClick={() => setQuery((current) => ({ ...DEFAULT_QUERY, sort: current.sort }))}>
                 Clear search and filters
               </button>
             ) : null}
@@ -127,8 +127,8 @@ export function BillsScreen() {
           query={query}
           categories={usedCategories(items)}
           accounts={data.accounts}
-          onChange={setQuery}
-          onClear={() => setQuery({ ...DEFAULT_QUERY, search: query.search, sort: query.sort })}
+          onChange={(patch) => setQuery((current) => ({ ...current, ...patch }))}
+          onClear={() => setQuery((current) => ({ ...DEFAULT_QUERY, search: current.search, sort: current.sort }))}
           onClose={() => setFiltering(false)}
         />
       ) : null}

@@ -223,11 +223,23 @@ export function SettingsScreen() {
         </h2>
         <div className="set-theme" role="radiogroup" aria-labelledby="set-theme-title">
           {THEMES.map((entry) => (
-            <label key={entry.id} className={`set-theme-option${entry.id === theme ? ' is-on' : ''}`}>
-              <input type="radio" name="theme" value={entry.id} checked={entry.id === theme} onChange={() => pickTheme(entry.id)} />
-              <span className="set-theme-label">{entry.label}</span>
-              <span className="set-theme-hint">{entry.hint}</span>
-            </label>
+            <div key={entry.id} className={`set-theme-option${entry.id === theme ? ' is-on' : ''}`}>
+              <input
+                id={`set-theme-${entry.id}`}
+                type="radio"
+                name="theme"
+                value={entry.id}
+                checked={entry.id === theme}
+                aria-describedby={`set-theme-${entry.id}-hint`}
+                onChange={() => pickTheme(entry.id)}
+              />
+              <label htmlFor={`set-theme-${entry.id}`} className="set-theme-label">
+                {entry.label}
+              </label>
+              <span id={`set-theme-${entry.id}-hint`} className="field-hint set-theme-hint">
+                {entry.hint}
+              </span>
+            </div>
           ))}
         </div>
         <p className="group-note">Saved on this device.</p>
