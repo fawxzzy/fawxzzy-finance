@@ -1,15 +1,13 @@
 // Cycle (home): the current pay cycle, read top to bottom. Paycheck at the top, then each bill due in
 // the cycle in date order, then what is left at the bottom. All numbers come from the domain.
-import { useId, useState, type ReactNode } from 'react';
-import { formatCents, formatShort, type CycleLine } from '../domain';
+import { useId, type ReactNode } from 'react';
+import { formatCents, type CycleLine } from '../domain';
 import { Link } from '../shell/router';
 import { useCycleView, useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { CycleNav } from './cycle/CycleNav';
 import { LineRow } from './cycle/LineRow';
-import { MarkSheet } from './cycle/MarkSheet';
-import { describeLine } from './cycle/describe';
+import { useMarkFlow } from './cycle/useMarkFlow';
 import { Notice } from '../ui/Notice';
-import type { DoneInput } from '../shell/store';
 
 function Group({ title, note, lines, empty, children }: { title: string; note?: string; lines: CycleLine[]; empty?: string; children: (line: CycleLine) => ReactNode }) {
   const id = useId();
@@ -78,31 +76,12 @@ export function CycleScreen() {
   const store = useFinanceStore();
   const { data, today, status, notice } = useFinanceState();
   const { cycle, result, billsDue } = useCycleView();
-  const [open, setOpen] = useState<CycleLine | null>(null);
-  const recordOf = (line: CycleLine) => data.records.find((record) => record.id === line.key);
+  const mark = useMarkFlow();
 
   const isEmpty = data.bills.length === 0 && data.paychecks.length === 0;
 
-  /** Saves the mark, then says what happened in the in-flow notice, with Undo. */
-  async function markAndAnnounce(line: CycleLine, input: DoneInput): Promise<boolean> {
-    const verb = describeLine(line).kind === 'paycheck' ? 'received' : 'paid';
-    const ok = await store.markDone(line.key, input);
-    if (ok) {
-      store.showNotice('info', `${line.name} marked ${verb}: ${formatCents(input.amountCents)} on ${formatShort(input.date)}.`, {
-        label: 'Undo',
-        run: () => {
-          void store.unmark(line.key).then(() => store.dismissNotice());
-        },
-      });
-    }
-    return ok;
-  }
-
-  // Swiping fills in the template amount and date; tapping the row lets the person change them first.
-  const swipe = (line: CycleLine) => markAndAnnounce(line, { amountCents: line.amountCents, date: line.date ?? today });
-
   const renderRow = (line: CycleLine) => (
-    <LineRow key={line.key} line={line} record={recordOf(line)} onOpen={setOpen} onSwipe={(l) => void swipe(l)} />
+    <LineRow key={line.key} line={line} record={mark.recordOf(line)} onOpen={mark.onOpen} onSwipe={mark.onSwipe} />
   );
 
   if (status === 'loading') return <p className="group-empty">Opening your bills…</p>;
@@ -143,15 +122,7 @@ export function CycleScreen() {
         <Totals />
         </>
       )}
-      {open ? (
-        <MarkSheet
-          key={open.key}
-          line={open}
-          record={recordOf(open)}
-          actions={{ done: (_key, input) => markAndAnnounce(open, input), skip: store.skip, unmark: store.unmark }}
-          onClose={() => setOpen(null)}
-        />
-      ) : null}
+      {mark.sheet}
     </div>
   );
 }

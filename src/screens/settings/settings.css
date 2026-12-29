@@ -1,0 +1,42 @@
+/* Settings screen. Only this screen uses these classes. */
+.set-add {
+  margin-top: var(--fx-space-2);
+}
+.set-confirm {
+  margin-bottom: var(--fx-space-2);
+}
+.set-theme {
+  display: grid;
+  gap: var(--fx-space-2);
+  margin-top: var(--fx-space-2);
+}
+.set-theme-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'radio label' 'radio hint';
+  column-gap: var(--fx-space-3);
+  align-items: center;
+  min-height: var(--fx-touch-target-preferred);
+  padding: var(--fx-space-2) var(--fx-space-3);
+  border: var(--fx-stroke-normal) solid rgb(var(--fx-stroke));
+  border-radius: var(--fx-radius-panel);
+  background: rgb(var(--fin-row-bg));
+}
+.set-theme-option.is-on {
+  border-color: rgb(var(--fx-accent));
+}
+.set-theme-option input {
+  grid-area: radio;
+  width: 22px;
+  height: 22px;
+  accent-color: rgb(var(--fx-accent));
+}
+.set-theme-label {
+  grid-area: label;
+  font-weight: var(--fx-weight-medium);
+}
+.set-theme-hint {
+  grid-area: hint;
+  color: rgb(var(--fx-muted));
+  font-size: var(--fx-text-sm);
+}
