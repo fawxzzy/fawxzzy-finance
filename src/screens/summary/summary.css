@@ -1,0 +1,133 @@
+/* Summary screen. Only this screen uses these classes. */
+.sum-periods,
+.sum-split-toggle {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--fx-space-1);
+}
+.sum-split-toggle {
+  margin-top: var(--fx-space-2);
+}
+.sum-period {
+  padding: 0 var(--fx-space-1);
+  font-size: var(--fx-text-sm);
+}
+.sum-period.is-on {
+  background: rgb(var(--fx-accent));
+  border-color: rgb(var(--fx-accent));
+  color: rgb(var(--fx-on-accent));
+  font-weight: var(--fx-weight-bold);
+}
+
+.sum-nav {
+  display: grid;
+  grid-template-columns: var(--fx-touch-target-min) 1fr var(--fx-touch-target-min);
+  align-items: center;
+  gap: var(--fx-space-2);
+  margin-top: var(--fx-space-3);
+}
+.sum-nav-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.sum-range {
+  font-size: var(--fx-text-lg);
+  font-weight: var(--fx-weight-bold);
+}
+.sum-timing {
+  color: rgb(var(--fx-muted));
+  font-size: var(--fx-text-sm);
+}
+.sum-today {
+  display: flex;
+  margin: var(--fx-space-1) auto 0;
+}
+.sum-empty {
+  margin-top: var(--fx-space-3);
+}
+
+.sum-list {
+  margin: var(--fx-space-2) 0 0;
+  display: grid;
+  gap: var(--fx-space-2);
+}
+.sum-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--fx-space-3);
+}
+.sum-row dt {
+  display: flex;
+  flex-direction: column;
+}
+.sum-caption {
+  color: rgb(var(--fx-subtle));
+  font-size: var(--fx-text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sum-row dd {
+  margin: 0;
+  font-size: var(--fx-text-lg);
+  font-variant-numeric: tabular-nums;
+}
+.sum-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--fx-space-2);
+  margin-top: var(--fx-space-3);
+  padding: var(--fx-space-3);
+  border: var(--fx-stroke-normal) solid rgb(var(--fx-stroke));
+  border-radius: var(--fx-radius-panel);
+  background: rgb(var(--fx-panel));
+}
+.sum-left.is-short {
+  border-color: rgb(var(--fin-amber));
+}
+.sum-left-label {
+  font-weight: var(--fx-weight-medium);
+}
+.sum-left-value {
+  margin-left: auto;
+  font-size: var(--fx-text-3xl);
+  font-weight: var(--fx-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.sum-splits {
+  list-style: none;
+  margin: var(--fx-space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--fx-space-3);
+}
+.sum-split {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--fx-space-1) var(--fx-space-3);
+}
+.sum-split-name {
+  overflow-wrap: anywhere;
+}
+.sum-split-amount {
+  font-variant-numeric: tabular-nums;
+}
+.sum-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: var(--fx-radius-round);
+  background: rgb(var(--fx-stroke) / 0.5);
+  overflow: hidden;
+}
+.sum-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--fx-radius-round);
+  background: rgb(var(--fx-accent));
+}
