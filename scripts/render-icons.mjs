@@ -1,13 +1,22 @@
 #!/usr/bin/env node
-// The one deterministic icon generator. Every raster the app ships is rendered from the owner's logo
-// (brand/source/fawxzzy-finance-logo-1254.png): manifest icons, maskable, apple-touch, favicons, the og image,
-// the iOS launch images and the inline pre-JS splash logo.
+// The one deterministic icon generator. Every raster the app ships is rendered from the owner's icon v2
+// (brand/source/fawxzzy-finance-icon-v2.png): manifest icons ("any" and maskable), apple-touch, favicons, the og
+// image, the iOS launch images, the in-app 3x logo (icon-288) and the inline pre-JS splash logo. It also writes brand/icon-surfaces.json, the
+// list of every generated file with its size, sha256 and how it was derived.
 //
-//   npm run icons             write public/** and refresh the marked blocks of index.html
+//   npm run icons             write public/**, brand/icon-surfaces.json and refresh the marked blocks of index.html
 //   npm run icons -- --check  render in memory and fail if a file on disk differs (same machine only)
 //
-// Rules: opaque output only (iOS fills transparency with black), the same input always gives the same bytes,
-// no dependency beyond sharp, and the source hash must match scripts/brand.mjs.
+// The source is a 627 px rounded tile drawn on opaque black (docs/BRAND.md). The pipeline measures the tile and
+// rebuilds it (scripts/icon-canvas.mjs) instead of cropping it, because each output needs what the file lacks:
+//   - "any" icons: RGBA, the tile with TRANSPARENT rounded corners and no black fringe (the source has no alpha);
+//   - apple-touch and maskable: OPAQUE full-bleed squares of the tile's own fill (iOS paints transparency black and
+//     masks the corners itself; Android crops maskables to any shape inside the 0.4 circle);
+//   - favicons (the whole tile: decided over a tighter crop, which would cut the ring or the coin), og image,
+//     launch images, inline splash: made from the "any" master.
+// Rules: the source hash and shape must match scripts/brand.mjs (refuse otherwise); masters are 1:1 with source
+// pixels and every output is a lanczos3 SHRINK of a master (never enlarged: derivation.scale <= 1 for every file);
+// the same input gives the same bytes; no dependency beyond sharp.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -15,22 +24,30 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import {
   ANY_SIZES,
+  ANY_TILE,
+  APP_LOGO_SIZE,
   APPLE_TOUCH_SIZES,
+  ART_THRESHOLD,
   BOOT_LOGO,
   BRAND,
-  CONTENT_THRESHOLD,
-  FAVICON_CROP,
   FAVICON_SIZES,
+  MASKABLE_ART_RADIUS,
   MASKABLE_SIZES,
+  MASTER_CROP,
+  OG_ICON,
   OG_SIZE,
-  SAFE_RADIUS,
+  RIM_DEPTH,
   SOURCE_PATH,
   SOURCE_SHA256,
+  SOURCE_SHAPE,
   SOURCE_SIZE,
+  SPLASH_CSS,
   STARTUP_DEVICES,
+  appleTouchFile,
   startupFileName,
   startupMedia,
 } from './brand.mjs';
+import { artHull, enclosingCircle, fitFill, fullBleedSquare, measureRim, tileDistance, tiledRgba } from './icon-canvas.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const BG = { r: BRAND.bgRgb[0], g: BRAND.bgRgb[1], b: BRAND.bgRgb[2] };
@@ -40,62 +57,67 @@ export const BOOT_LOGO_START = '<!-- boot-logo:start (written by npm run icons) 
 export const BOOT_LOGO_END = '<!-- boot-logo:end -->';
 export const STARTUP_START = '<!-- startup-images:start (written by npm run icons) -->';
 export const STARTUP_END = '<!-- startup-images:end -->';
+export const SURFACES_PATH = 'brand/icon-surfaces.json';
 
 export function sha256(buffer) {
   return createHash('sha256').update(buffer).digest('hex');
 }
 
-/** Distance of the farthest picture pixel from the centre, in px (picture = differs from the background). */
-export function maxContentRadius(raw, width, channels = 3, threshold = CONTENT_THRESHOLD, bg = BRAND.bgRgb) {
-  const height = raw.length / (width * channels);
-  const cx = (width - 1) / 2;
-  const cy = (height - 1) / 2;
-  let max = 0;
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const i = (y * width + x) * channels;
-      const diff = Math.max(Math.abs(raw[i] - bg[0]), Math.abs(raw[i + 1] - bg[1]), Math.abs(raw[i + 2] - bg[2]));
-      if (diff > threshold) max = Math.max(max, Math.hypot(x - cx, y - cy));
+/**
+ * Checks that the source is what the pipeline was built for and returns its RGB pixels. Refuses on any mismatch:
+ * a different file, a different size, a transparent pixel, or a non-black outside means the measurements no longer
+ * hold and the constants in scripts/brand.mjs must be measured again.
+ */
+export async function readSource() {
+  const buffer = await readFile(new URL(`../${SOURCE_PATH}`, import.meta.url));
+  if (sha256(buffer) !== SOURCE_SHA256) throw new Error(`${SOURCE_PATH} does not match the pinned sha256 in scripts/brand.mjs`);
+  const { data: rgba, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  if (info.width !== SOURCE_SIZE || info.height !== SOURCE_SIZE) throw new Error(`the icon source must be ${SOURCE_SIZE}x${SOURCE_SIZE}`);
+  const raw = Buffer.alloc(SOURCE_SIZE * SOURCE_SIZE * 3);
+  const { tile } = SOURCE_SHAPE;
+  for (let p = 0, y = 0; y < SOURCE_SIZE; y += 1) {
+    for (let x = 0; x < SOURCE_SIZE; x += 1, p += 1) {
+      const i = p * 4;
+      if (rgba[i + 3] !== 255) throw new Error(`the icon source has a transparent pixel at ${x},${y}: re-measure (docs/BRAND.md)`);
+      if (tileDistance(x, y, tile) < -2.5 && Math.max(rgba[i], rgba[i + 1], rgba[i + 2]) > SOURCE_SHAPE.outsideMaxLevel) {
+        throw new Error(`the icon source is not black outside its tile at ${x},${y}: re-measure (docs/BRAND.md)`);
+      }
+      raw[p * 3] = rgba[i];
+      raw[p * 3 + 1] = rgba[i + 1];
+      raw[p * 3 + 2] = rgba[i + 2];
     }
   }
-  return max;
+  return { buffer, raw };
 }
 
-async function readSource() {
-  const buffer = await readFile(new URL(`../${SOURCE_PATH}`, import.meta.url));
-  if (sha256(buffer) !== SOURCE_SHA256) {
-    throw new Error(`${SOURCE_PATH} does not match the pinned sha256 in scripts/brand.mjs`);
-  }
-  const { data, info } = await sharp(buffer).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  if (info.width !== SOURCE_SIZE || info.height !== SOURCE_SIZE || info.channels !== 3) {
-    throw new Error('the logo source must be 1254x1254 RGB');
-  }
-  return { buffer, raw: data };
+/** The measured models and the 1:1 masters every output is shrunk from. */
+export async function buildMasters(source) {
+  const { raw } = source;
+  const W = SOURCE_SIZE;
+  const { tile } = SOURCE_SHAPE;
+  const fill = fitFill(raw, W, tile, { rimDepth: RIM_DEPTH });
+  const rim = measureRim(raw, W, tile, fill, RIM_DEPTH);
+  const circle = enclosingCircle(artHull(raw, W, tile, fill, rim, ART_THRESHOLD));
+  const { left, top, size } = MASTER_CROP;
+  const any = { data: tiledRgba(raw, W, tile, fill, rim, left, top, size, ANY_TILE), size, channels: 4 };
+  const apple = { data: fullBleedSquare(raw, W, tile, fill, rim, left, top, size), size, channels: 3 };
+  // maskable: the art's enclosing circle, centred, at MASKABLE_ART_RADIUS of the width; the square reaches past the
+  // source on every side, where the canvas is the fill model (no source pixel is enlarged, the square is shrunk).
+  let mSize = Math.ceil(circle.r / MASKABLE_ART_RADIUS);
+  if (mSize % 2) mSize += 1;
+  const mx = Math.round(circle.cx - (mSize - 1) / 2);
+  const my = Math.round(circle.cy - (mSize - 1) / 2);
+  const maskable = { data: fullBleedSquare(raw, W, tile, fill, rim, mx, my, mSize), size: mSize, channels: 3, origin: [mx, my] };
+  return { fill, rim, circle, any, apple, maskable };
 }
 
-const png = (pipeline) => pipeline.flatten({ background: BG }).removeAlpha().png(PNG_OPTIONS).toBuffer();
-const fromSource = (source, size, crop) => {
-  let image = sharp(source.buffer);
-  if (crop) image = image.extract({ left: crop.left, top: crop.top, width: crop.size, height: crop.size });
-  return png(image.resize(size, size, { kernel: 'lanczos3' }));
-};
+const masterImage = (m) => sharp(m.data, { raw: { width: m.size, height: m.size, channels: m.channels } });
 
-/** The whole logo scaled so every picture pixel sits inside the central circle of radius SAFE_RADIUS * size. */
-async function renderMaskable(source, size) {
-  const fraction = maxContentRadius(source.raw, SOURCE_SIZE) / SOURCE_SIZE;
-  let inner = Math.floor((SAFE_RADIUS * size - 1.5) / fraction);
-  if (inner % 2 !== size % 2) inner -= 1; // centred on a pixel boundary: no half-pixel drift
-  const scaled = await sharp(source.buffer).resize(inner, inner, { kernel: 'lanczos3' }).removeAlpha().raw().toBuffer();
-  const pad = (size - inner) / 2;
-  return png(
-    sharp(scaled, { raw: { width: inner, height: inner, channels: 3 } }).extend({
-      top: pad,
-      bottom: pad,
-      left: pad,
-      right: pad,
-      background: BG,
-    }),
-  );
+/** A master shrunk to `size` (refuses to enlarge). RGBA stays RGBA; RGB stays opaque. */
+async function shrink(master, size) {
+  if (size > master.size) throw new Error(`refusing to enlarge a ${master.size} px master to ${size} px`);
+  const image = masterImage(master).resize(size, size, { kernel: 'lanczos3' });
+  return (master.channels === 3 ? image.removeAlpha() : image.ensureAlpha()).png(PNG_OPTIONS).toBuffer();
 }
 
 /** ICO with PNG-compressed entries, written by hand so there is no dependency. */
@@ -120,69 +142,40 @@ export function buildIco(entries) {
   return Buffer.concat([header, ...entries.map((entry) => entry.data)]);
 }
 
-/** 1200x630 share image: a wide soft mint glow on the background (blended with "screen"), the round-feathered logo centred on top. */
-async function renderOg(source) {
-  const { width, height } = OG_SIZE;
-  const { rgba } = await featheredLogo(source, height);
-  const glow = Buffer.alloc(width * height * 3);
-  const cx = (width - 1) / 2;
-  const cy = (height - 1) / 2;
-  const reach = 460;
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const t = Math.min(1, Math.hypot(x - cx, y - cy) / reach);
-      const fall = (1 - t * t * (3 - 2 * t)) ** 2; // smoothstep falloff, no transcendental maths
-      const i = (y * width + x) * 3;
-      for (let c = 0; c < 3; c += 1) glow[i + c] = Math.round(BRAND.mintRgb[c] * 0.3 * fall);
+/** A flat background with the "any" icon composited in the middle. */
+async function onBackground(masters, width, height, iconSize, { glow = false } = {}) {
+  const icon = await shrink(masters.any, iconSize);
+  const layers = [];
+  if (glow) {
+    // a wide soft lime glow (smoothstep falloff, no transcendental maths), blended with "screen"
+    const g = Buffer.alloc(width * height * 3);
+    const cx = (width - 1) / 2;
+    const cy = (height - 1) / 2;
+    const reach = iconSize * 0.9;
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const t = Math.min(1, Math.hypot(x - cx, y - cy) / reach);
+        const fall = (1 - t * t * (3 - 2 * t)) ** 2;
+        const i = (y * width + x) * 3;
+        for (let c = 0; c < 3; c += 1) g[i + c] = Math.round(BRAND.limeBrightRgb[c] * 0.22 * fall);
+      }
     }
+    layers.push({ input: g, raw: { width, height, channels: 3 }, blend: 'screen' });
   }
-  const base = await sharp({ create: { width, height, channels: 3, background: BG } })
-    .composite([{ input: glow, raw: { width, height, channels: 3 }, blend: 'screen' }])
-    .png(PNG_OPTIONS)
-    .toBuffer();
-  return sharp(base)
-    .composite([{ input: rgba, raw: { width: height, height, channels: 4 }, left: Math.round((width - height) / 2), top: 0 }])
-    .removeAlpha()
-    .png(PNG_OPTIONS)
-    .toBuffer();
+  const base = await sharp({ create: { width, height, channels: 3, background: BG } }).composite(layers).png(PNG_OPTIONS).toBuffer();
+  const out = sharp(base)
+    .composite([{ input: icon, left: Math.round((width - iconSize) / 2), top: Math.round((height - iconSize) / 2) }])
+    .removeAlpha();
+  // Lossless only (failure 17): sharp's palette quantizer (libimagequant) gave different bytes on CI Linux than on
+  // Windows, so a quantized launch image could never match the committed file on both.
+  return out.png(PNG_OPTIONS).toBuffer();
 }
 
-/** The logo scaled to size px with a round feathered edge (alpha), so it blends into a flat background without a visible box. */
-async function featheredLogo(source, size) {
-  const rgb = await sharp(source.buffer).resize(size, size, { kernel: 'lanczos3' }).removeAlpha().raw().toBuffer();
-  const rgba = Buffer.alloc(size * size * 4);
-  const c = (size - 1) / 2;
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const t = Math.min(1, Math.max(0, (Math.hypot(x - c, y - c) / (size / 2) - 0.9) / 0.1)); // opaque to 90 percent of the radius, clear at 100
-      const o = (y * size + x) * 4;
-      const i = (y * size + x) * 3;
-      rgba[o] = rgb[i];
-      rgba[o + 1] = rgb[i + 1];
-      rgba[o + 2] = rgb[i + 2];
-      rgba[o + 3] = Math.round(255 * (1 - t * t * (3 - 2 * t)));
-    }
-  }
-  return { rgba, size };
-}
-
-/** iOS launch image: background, logo centred at 40 percent of the short side, palette PNG to keep it small. */
-async function renderStartup(source, { w, h, dpr }) {
-  const width = w * dpr;
-  const height = h * dpr;
-  const size = Math.round(Math.min(width, height) * 0.4);
-  const { rgba } = await featheredLogo(source, size);
-  return sharp({ create: { width, height, channels: 3, background: BG } })
-    .composite([{ input: rgba, raw: { width: size, height: size, channels: 4 }, left: Math.round((width - size) / 2), top: Math.round((height - size) / 2) }])
-    .removeAlpha()
-    .png({ compressionLevel: 9, adaptiveFiltering: false, palette: true, colours: 128, dither: 1, effort: 10 })
-    .toBuffer();
-}
-
-async function renderBootLogo(source) {
-  const { rgba, size } = await featheredLogo(source, BOOT_LOGO.size);
-  return sharp(rgba, { raw: { width: size, height: size, channels: 4 } })
-    .webp({ quality: BOOT_LOGO.quality, effort: 6, smartSubsample: true })
+async function renderBootLogo(masters) {
+  if (BOOT_LOGO.size > masters.any.size) throw new Error('boot logo larger than its master');
+  return masterImage(masters.any)
+    .resize(BOOT_LOGO.size, BOOT_LOGO.size, { kernel: 'lanczos3' })
+    .webp({ quality: BOOT_LOGO.quality, alphaQuality: 100, effort: 6, smartSubsample: true })
     .toBuffer();
 }
 
@@ -201,29 +194,57 @@ function replaceBlock(html, start, end, body) {
 
 /** index.html with both generated blocks refreshed. */
 export function applyIndexBlocks(html, bootLogo) {
-  const img = `    <img id="boot-splash-logo" src="data:image/webp;base64,${bootLogo.toString('base64')}" width="112" height="112" alt="" decoding="sync" />`;
+  const img = `    <img id="boot-splash-logo" src="data:image/webp;base64,${bootLogo.toString('base64')}" width="${SPLASH_CSS}" height="${SPLASH_CSS}" alt="" decoding="sync" />`;
   return replaceBlock(replaceBlock(html, BOOT_LOGO_START, BOOT_LOGO_END, img), STARTUP_START, STARTUP_END, startupLinks());
 }
 
 /** Every generated file as a Map of path (relative to the repo root) to bytes. Pure: nothing is written. */
 export async function renderAll() {
   const source = await readSource();
+  const masters = await buildMasters(source);
   const files = new Map();
-  for (const size of ANY_SIZES) files.set(`public/icon-${size}.png`, await fromSource(source, size));
-  for (const size of MASKABLE_SIZES) files.set(`public/icon-maskable-${size}.png`, await renderMaskable(source, size));
-  files.set('public/apple-touch-icon.png', await fromSource(source, 180));
-  files.set('public/apple-touch-icon-167.png', await fromSource(source, 167));
+  const surfaces = [];
+  const add = (surface, path, data, width, height, master, iconPx = width) => {
+    files.set(path, data);
+    surfaces.push({ surface, path, width, height, sha256: sha256(data), derivation: { master, scale: Number((iconPx / masters[master].size).toFixed(4)) } });
+  };
+  for (const size of ANY_SIZES) add('manifest any', `public/icon-${size}.png`, await shrink(masters.any, size), size, size, 'any');
+  add('in-app logo (3x, precached)', `public/icon-${APP_LOGO_SIZE}.png`, await shrink(masters.any, APP_LOGO_SIZE), APP_LOGO_SIZE, APP_LOGO_SIZE, 'any');
+  for (const size of MASKABLE_SIZES) add('manifest maskable', `public/icon-maskable-${size}.png`, await shrink(masters.maskable, size), size, size, 'maskable');
+  for (const size of APPLE_TOUCH_SIZES) add('apple-touch-icon', `public/${appleTouchFile(size)}`, await shrink(masters.apple, size), size, size, 'apple');
   const faviconPngs = [];
-  for (const size of FAVICON_SIZES) faviconPngs.push({ size, data: await fromSource(source, size, FAVICON_CROP) });
-  files.set('public/favicon-16.png', faviconPngs[0].data);
-  files.set('public/favicon-32.png', faviconPngs[1].data);
-  files.set('public/favicon.ico', buildIco(faviconPngs));
-  files.set('public/og-image.png', await renderOg(source));
-  for (const device of STARTUP_DEVICES) files.set(`public/${startupFileName(device)}`, await renderStartup(source, device));
-  const bootLogo = await renderBootLogo(source);
+  for (const size of FAVICON_SIZES) faviconPngs.push({ size, data: await shrink(masters.any, size) });
+  add('favicon', 'public/favicon-16.png', faviconPngs[0].data, 16, 16, 'any');
+  add('favicon', 'public/favicon-32.png', faviconPngs[1].data, 32, 32, 'any');
+  add('favicon', 'public/favicon.ico', buildIco(faviconPngs), 48, 48, 'any');
+  add('og image', 'public/og-image.png', await onBackground(masters, OG_SIZE.width, OG_SIZE.height, OG_ICON, { glow: true }), OG_SIZE.width, OG_SIZE.height, 'any', OG_ICON);
+  for (const d of STARTUP_DEVICES) {
+    const w = d.w * d.dpr;
+    const h = d.h * d.dpr;
+    const icon = SPLASH_CSS * d.dpr;
+    add('ios startup image', `public/${startupFileName(d)}`, await onBackground(masters, w, h, icon), w, h, 'any', icon);
+  }
+  const bootLogo = await renderBootLogo(masters);
+  surfaces.push({
+    surface: 'inline boot splash (index.html data uri)',
+    path: 'index.html#boot-splash-logo',
+    width: BOOT_LOGO.size,
+    height: BOOT_LOGO.size,
+    sha256: sha256(bootLogo),
+    derivation: { master: 'any', scale: Number((BOOT_LOGO.size / masters.any.size).toFixed(4)) },
+  });
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   files.set('index.html', Buffer.from(applyIndexBlocks(html, bootLogo), 'utf8'));
-  return { files, bootLogo, source };
+  const manifest = {
+    source: { path: SOURCE_PATH, sha256: SOURCE_SHA256, size: SOURCE_SIZE },
+    masters: Object.fromEntries(
+      ['any', 'apple', 'maskable'].map((k) => [k, { size: masters[k].size, channels: masters[k].channels, sourcePxPerMasterPx: 1 }]),
+    ),
+    maskableArtCircle: { cx: masters.circle.cx, cy: masters.circle.cy, r: Number(masters.circle.r.toFixed(2)), origin: masters.maskable.origin },
+    surfaces,
+  };
+  files.set(SURFACES_PATH, Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, 'utf8'));
+  return { files, bootLogo, source, masters, surfaces };
 }
 
 async function main() {
@@ -242,7 +263,7 @@ async function main() {
     } else {
       await mkdir(dirname(fileURLToPath(url)), { recursive: true });
       await writeFile(url, data);
-      if (path !== 'index.html') total += data.length;
+      if (path.endsWith('.png') || path.endsWith('.ico')) total += data.length;
     }
   }
   if (check) {

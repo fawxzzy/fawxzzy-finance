@@ -1,0 +1,30 @@
+/* Finance brand over the app-kit theme: icon v2's lime replaces the kit's sage accent. Values only, same selectors as
+   @fawxzzy/app-kit/theme/tokens.css (imported right after it in src/main.tsx, so these win at equal specificity).
+   Every existing `rgb(var(--fx-accent))` fill, ring and link then follows the brand in both themes.
+   Colours are measured from the pinned icon (scripts/brand.mjs BRAND, docs/BRAND.md has the contrast table):
+   - dark: lime #b3ed37 is 14.2:1 on the canvas; near-black text on a lime fill is 14.2:1.
+   - light: lime on the light canvas is 1.29:1 (unreadable), so the accent is the darker lime ink #58741b
+     (4.94:1 on the canvas, white on it 5.34:1). */
+:root,
+:root[data-theme="dark"] {
+  --fx-accent: 179 237 55;
+  --fx-accent-strong: 126 167 39;
+  --fx-on-accent: 10 10 12;
+  --fx-glow: 189 248 60;
+}
+
+:root[data-theme="light"] {
+  --fx-accent: 88 116 27;
+  --fx-accent-strong: 69 91 21;
+  --fx-on-accent: 255 255 255;
+  --fx-glow: 179 237 55;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --fx-accent: 88 116 27;
+    --fx-accent-strong: 69 91 21;
+    --fx-on-accent: 255 255 255;
+    --fx-glow: 179 237 55;
+  }
+}

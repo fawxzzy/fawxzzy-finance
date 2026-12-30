@@ -130,11 +130,11 @@ describe('InstallScreen: shared anatomy and config', () => {
     expect(screen.getByTestId('auth-app-icon').getAttribute('src')).toBe('/other.png');
   });
 
-  it('Finance tokens: base, mint and text from the config', () => {
+  it('Finance tokens: base, lime and text from the config (icon v2 palette)', () => {
     render(<InstallScreen kind="manual" />);
     const shell = screen.getByTestId('install-shell');
-    expect(shell.style.getPropertyValue('--fx-base')).toBe('#060809');
-    expect(shell.style.getPropertyValue('--fx-ac')).toBe('128 248 200');
+    expect(shell.style.getPropertyValue('--fx-base')).toBe('#101010');
+    expect(shell.style.getPropertyValue('--fx-ac')).toBe('179 237 55');
     expect(shell.getAttribute('data-auth-product')).toBe('finance');
   });
 });

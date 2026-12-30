@@ -2,15 +2,16 @@
 // screen Finance (and not Fitness or Mazer) is a value in FINANCE_INSTALL_CONFIG: name, origin, logo, theme, legal
 // links. The resolver, the copy and the step lists are the shared Fitness ones (see resolveScreenKind.ts, copy.ts)
 // and carry no Finance wording of their own beyond `appName`.
+import { APP_LOGO_SRC, APP_LOGO_SRCSET } from '../ui/appLogo';
 
 export interface InstallTheme {
-  /** Page background behind the glow. Matches the logo's own background (docs/BRAND.md). */
+  /** Page background behind the glow. Matches the icon tile's own fill (docs/BRAND.md). */
   base: string;
-  /** Mint: the ring colour, step numbers, glow and the dock button. RGB triplet. */
+  /** Lime (from icon v2's ring): the ring colour, step numbers, glow and the dock button. RGB triplet. */
   accent: string;
   /** Body text. RGB triplet. */
   text: string;
-  /** Text on the mint dock button. */
+  /** Text on the lime dock button (near-black: 14.2:1 on lime). */
   onAccent: string;
   /** Gold coin. Defined with the rest of the brand but unused here: gold is reserved for headline money figures. */
   gold: string;
@@ -25,6 +26,9 @@ export interface InstallConfig {
   origin: string;
   /** The app icon, from the branding files in public/ (precached, so it also shows offline). */
   logoPath: string;
+  /** Larger renditions of the same icon for dense screens, so a 76-96 css px icon is never upscaled at dpr 3. Every
+   *  URL in it must be precached, or the logo goes blank offline on that dpr (failure 18). */
+  logoSrcSet?: string;
   legalLinks: { privacy: string; terms: string };
   theme: InstallTheme;
 }
@@ -33,15 +37,16 @@ export const FINANCE_INSTALL_CONFIG: InstallConfig = {
   appName: 'Finance',
   kicker: 'Fawxzzy Finance',
   origin: 'https://finance.fawxzzy.com',
-  logoPath: '/icon-192.png',
+  logoPath: APP_LOGO_SRC,
+  logoSrcSet: APP_LOGO_SRCSET,
   // Finance has no legal pages of its own; the account host serves the platform documents.
   legalLinks: { privacy: 'https://account.fawxzzy.com/privacy', terms: 'https://account.fawxzzy.com/terms' },
   theme: {
-    base: '#060809',
-    accent: '128 248 200',
+    base: '#101010',
+    accent: '179 237 55',
     text: '241 245 242',
-    onAccent: '#04100a',
-    gold: '#ba8f3e',
+    onAccent: '#0a0a0c',
+    gold: '#c9900c',
   },
 };
 

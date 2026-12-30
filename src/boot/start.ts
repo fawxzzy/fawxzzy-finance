@@ -16,8 +16,10 @@ export const BOOT_TIMEOUT_MS = 10_000;
  * the network code exchange, which the account kit bounds by itself (TOKEN_TIMEOUT_MS, 10 s, then an exchange_failed
  * notice with Sign in). With the plain 10 s limit a slow but valid exchange could lose the race to the watchdog and
  * show the "slow" recovery screen over a sign-in that was about to finish; this limit is the kit's bound plus the
- * plain boot limit, so the kit's own outcome (signed in, or its notice) always arrives first. Pinned against the kit's
- * constant in start.test.ts (not imported here: that would pull the auth client into the main chunk).
+ * plain boot limit, so the kit's own outcome (signed in, or its notice) normally arrives first. Not always: the kit's
+ * timeout covers only the token response headers, and the body read after them is unbounded, so a stalled body can
+ * still outlast this limit; then this watchdog shows the recovery screen (the page is never left empty). Pinned
+ * against the kit's constant in start.test.ts (not imported here: that would pull the auth client into the main chunk).
  */
 export const BOOT_TIMEOUT_SIGN_IN_RETURN_MS = 20_000;
 

@@ -16,17 +16,22 @@ const brand = (key: string): string => new RegExp(`${key}: (?:'([^']+)'|\\[([^\\
 const rgb = (triplet: string) => triplet.split(' ').map(Number);
 
 describe('FINANCE_INSTALL_CONFIG', () => {
-  it('is the Finance brand: black base, mint accent, gold coin (the values the icon generator pins)', () => {
+  it('is the Finance brand: black base, lime accent, gold coin (the values the icon generator pins from icon v2)', () => {
     const { theme } = FINANCE_INSTALL_CONFIG;
     expect(theme.base).toBe(brand('bg'));
-    expect(rgb(theme.accent)).toEqual(brand('mintRgb').split(',').map(Number));
+    expect(rgb(theme.accent)).toEqual(brand('limeRgb').split(',').map(Number));
     expect(theme.gold).toBe(brand('gold'));
-    expect(brand('mintRgb')).not.toBe('');
+    expect(brand('limeRgb')).not.toBe('');
+    expect(brand('bg')).toBe('#101010');
   });
 
   it('points at a real, committed app icon and the canonical origin', () => {
     expect(FINANCE_INSTALL_CONFIG.logoPath).toBe('/icon-192.png');
     expect(() => readFileSync(`public${FINANCE_INSTALL_CONFIG.logoPath}`)).not.toThrow();
+    // dpr 3 at the 96 css px mark needs 288 px: the srcSet offers the precached 288 rendition so nothing is upscaled
+    // and the logo still shows offline (failure 18).
+    expect(FINANCE_INSTALL_CONFIG.logoSrcSet).toBe('/icon-192.png 2x, /icon-288.png 3x');
+    expect(() => readFileSync('public/icon-288.png')).not.toThrow();
     expect(FINANCE_INSTALL_CONFIG.origin).toBe('https://finance.fawxzzy.com');
     expect(FINANCE_INSTALL_CONFIG.appName).toBe('Finance');
   });
