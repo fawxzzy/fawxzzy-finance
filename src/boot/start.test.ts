@@ -8,6 +8,8 @@ import { createFinanceStore } from '../shell/store';
 import type { Boot } from '../shell/bootstrap';
 import { BOOT_RECOVERY_COPY } from './BootRecovery';
 import { startApp, type StartDeps } from './start';
+// Static import: the mount module pulls in the whole App; loading it inside the first test cost ~4-5 s under suite load.
+import { mountFinance } from './mount';
 
 const fakeTimers = () => {
   const queue: { run: () => void; ms: number; id: number }[] = [];
@@ -116,7 +118,6 @@ describe('mountFinance', () => {
   };
 
   async function mount(boot: () => Promise<Boot>, overrides: { bootTimeoutMs?: number } = {}): Promise<{ element: HTMLElement; reload: ReturnType<typeof vi.fn>; report: ReturnType<typeof vi.fn> }> {
-    const { mountFinance } = await import('./mount');
     document.body.innerHTML = '<div id="root"></div>';
     const element = document.getElementById('root')!;
     const reload = vi.fn();
@@ -170,7 +171,6 @@ describe('mountFinance', () => {
     const before = actEnv.IS_REACT_ACT_ENVIRONMENT;
     actEnv.IS_REACT_ACT_ENVIRONMENT = false;
     try {
-      const { mountFinance } = await import('./mount');
       document.body.innerHTML = '<div id="root"></div>';
       const element = document.getElementById('root')!;
       const report = vi.fn();
