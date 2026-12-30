@@ -22,6 +22,10 @@ const ENGINE = opt('engine', 'chromium');
 const DIST = resolve(opt('dist', 'dist'));
 const BASE = `http://127.0.0.1:${PORT}`;
 
+// The install gate sends every non-installed tab to /install, so the app routes are opened the way the installed app
+// opens them: navigator.standalone is true (the kit's install controller reads it). /install is opened as a plain tab.
+const STANDALONE = () => Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
+
 // Routes come from the real router table (src/shell/routes.tsx); :id routes are exercised with a made-up id.
 const ROUTES = [
   ['/', 'Cycle'],
@@ -95,6 +99,7 @@ try {
 
   for (const [path, heading] of ROUTES) {
     const tab = await context.newPage();
+    await tab.addInitScript(STANDALONE);
     let verdict = 'OK';
     let status = '-';
     try {
@@ -107,6 +112,29 @@ try {
     }
     if (verdict !== 'OK') failed = true;
     rows.push(`| hard-navigate ${path} | expect screen "${heading}" | ${verdict} (http ${status}) |`);
+    await tab.close();
+  }
+
+  // The install screen itself, offline, as a plain browser tab; and the gate: an app path in a plain tab ends on /install.
+  for (const [path, landsOn, why] of [
+    ['/install', '/install', 'install screen renders offline'],
+    ['/install?returnTo=%2Fbills', '/install', 'install screen with returnTo renders offline'],
+    ['/bills', '/install', 'gate: a non-installed tab on an app path lands on /install'],
+  ]) {
+    const tab = await context.newPage();
+    let verdict = 'OK';
+    try {
+      await tab.goto(`${BASE}${path}`, { waitUntil: 'load', timeout: 8000 });
+      await tab.locator('h1', { hasText: 'Install Finance' }).first().waitFor({ timeout: 5000 });
+      const url = new URL(tab.url());
+      if (url.pathname !== landsOn) verdict = `FAIL (landed on ${url.pathname})`;
+      else if (path.startsWith('/bills') && url.searchParams.get('returnTo') !== '/bills') verdict = `FAIL (returnTo=${url.searchParams.get('returnTo')})`;
+      else if ((await tab.locator('[data-testid="auth-app-icon"]').evaluate((img) => img.complete && img.naturalWidth > 0)) !== true) verdict = 'FAIL (logo did not load offline)';
+    } catch (error) {
+      verdict = `FAIL (${String(error.message).split(String.fromCharCode(10))[0].slice(0, 110)})`;
+    }
+    if (verdict !== 'OK') failed = true;
+    rows.push(`| hard-navigate ${path} | ${why} | ${verdict} |`);
     await tab.close();
   }
 
