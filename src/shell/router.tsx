@@ -44,6 +44,12 @@ export function navigate(to: string): void {
   window.dispatchEvent(new Event(LOCATION_EVENT));
 }
 
+/** Like navigate, but swaps the current history entry (the install gate uses it so Back never returns to a gated page). */
+export function replace(to: string): void {
+  window.history.replaceState(null, '', to);
+  window.dispatchEvent(new Event(LOCATION_EVENT));
+}
+
 /** Carries `?test=1` (and its other test params) along when the app moves between screens. */
 export function keepSearch(to: string, search: string = window.location.search): string {
   return to.includes('?') ? to : `${to}${search}`;

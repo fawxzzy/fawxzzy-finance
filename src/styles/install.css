@@ -1,0 +1,387 @@
+/* Install screen (Auth Surface family, the install subset). Same anatomy and measurements as Fitness's `.fx-auth`
+   family in src/app/globals.css; every colour is a token the Finance install config injects on the root element
+   (--fx-base, --fx-ac, --fx-primary, --fx-text, --fx-on-primary), so nothing here names a brand. Everything is scoped
+   under `.fx-auth`, and the button is `.fx-auth-dock` because the app-kit layout already owns `.fx-dock` (the tab bar). */
+
+.fx-auth {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background: var(--fx-base);
+  color: rgb(var(--fx-text));
+  font-family: "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.fx-auth::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 380px;
+  background: radial-gradient(70% 70% at 50% 0%, rgb(var(--fx-ac) / 0.16), transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.fx-auth__frame {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  max-width: 390px;
+  margin: 0 auto;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 44px)
+    calc(env(safe-area-inset-right, 0px) + 24px)
+    calc(env(safe-area-inset-bottom, 0px) + 26px)
+    calc(env(safe-area-inset-left, 0px) + 24px);
+}
+
+.fx-auth .fx-head {
+  flex: none;
+  text-align: center;
+}
+
+.fx-auth .fx-appicon {
+  display: block;
+  width: 76px;
+  height: 76px;
+  border-radius: 22.4%;
+  object-fit: cover;
+  background: #000;
+  box-shadow: 0 0 34px rgb(var(--fx-ac) / 0.24);
+  flex: none;
+}
+
+.fx-auth .fx-appicon--top {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 14px;
+  box-shadow: 0 0 24px rgb(var(--fx-ac) / 0.2);
+}
+
+.fx-auth .fx-kick {
+  flex: none;
+  margin: 0;
+  padding-left: 0.34em;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgb(var(--fx-ac));
+}
+
+.fx-auth .fx-ttl {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 44px;
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  color: rgb(var(--fx-text));
+  text-wrap: balance;
+}
+
+.fx-auth .fx-lead {
+  max-width: 310px;
+  margin: 12px auto 0;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.45;
+  color: rgb(var(--fx-text) / 0.68);
+  text-wrap: balance;
+}
+
+.fx-auth .fx-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 0 4px;
+  scrollbar-width: none;
+}
+
+/* Centre with auto margins, not justify-content: when the body overflows (landscape phones) the margins collapse
+   to 0 and the first step stays reachable. */
+.fx-auth .fx-body::before,
+.fx-auth .fx-body::after {
+  content: "";
+  flex: none;
+}
+
+.fx-auth .fx-body::before {
+  margin-top: auto;
+}
+
+.fx-auth .fx-body::after {
+  margin-bottom: auto;
+}
+
+.fx-auth .fx-body::-webkit-scrollbar {
+  display: none;
+}
+
+.fx-auth .fx-body--top {
+  padding-top: 26px;
+}
+
+.fx-auth .fx-body--top::before {
+  margin-top: 0;
+}
+
+/* Legal row: two links, each a real 44px box, the divider drawn in the margin the second link reserves. */
+.fx-auth .fx-legal {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 0;
+  font-size: 13.5px;
+  color: rgb(var(--fx-text) / 0.6);
+}
+
+.fx-auth .fx-legal > * + * {
+  margin-left: 30px;
+}
+
+.fx-auth .fx-legal > * + *::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -16px;
+  width: 2px;
+  height: 13px;
+  border-radius: 2px;
+  transform: translateY(-50%);
+  background: rgb(var(--fx-ac) / 0.5);
+}
+
+.fx-auth .fx-legal a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: rgb(var(--fx-text) / 0.6);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fx-auth .fx-legal a:hover,
+.fx-auth .fx-legal a:focus-visible {
+  color: rgb(var(--fx-text) / 0.9);
+}
+
+.fx-auth .fx-legal a:focus-visible,
+.fx-auth .fx-auth-dock:focus-visible {
+  outline: 2px solid rgb(var(--fx-ac));
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.fx-auth .fx-auth-dock {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 58px;
+  margin-top: 16px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 29px;
+  background: rgb(var(--fx-primary));
+  box-shadow: none;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--fx-on-primary);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fx-auth .fx-auth-dock[data-busy="true"] {
+  cursor: progress;
+}
+
+.fx-auth .fx-auth-dock__sp {
+  width: 18px;
+  height: 18px;
+  animation: fx-auth-rot 0.9s linear infinite;
+}
+
+/* "Installed" status screen: kicker, the icon in its mark, title, line. */
+.fx-auth .fx-stat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding-bottom: 18px;
+  text-align: center;
+}
+
+.fx-auth .fx-stat .fx-ttl {
+  margin-top: 22px;
+  font-size: 34px;
+}
+
+.fx-auth .fx-mark {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+}
+
+@keyframes fx-auth-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fx-auth .fx-steps {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fx-auth .fx-steps li {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 4px;
+  border-bottom: 1px solid rgb(var(--fx-ac) / 0.18);
+  text-align: left;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.fx-auth .fx-steps li:last-child {
+  border-bottom: 0;
+}
+
+.fx-auth .fx-steps__n {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgb(var(--fx-ac) / 0.7);
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(var(--fx-ac));
+}
+
+.fx-auth .fx-steps svg {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  /* No right margin: the icon is often followed by "." or ",". */
+  margin: 0 0 0 3px;
+  vertical-align: -4px;
+  color: rgb(var(--fx-ac));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-auth .fx-auth-dock__sp {
+    animation: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .fx-auth__frame {
+    padding-right: calc(env(safe-area-inset-right, 0px) + 18px);
+    padding-left: calc(env(safe-area-inset-left, 0px) + 18px);
+  }
+}
+
+@media (max-height: 640px) {
+  .fx-auth__frame {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 26px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  }
+
+  .fx-auth .fx-appicon {
+    width: 62px;
+    height: 62px;
+  }
+
+  .fx-auth .fx-appicon--top {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 8px;
+  }
+
+  .fx-auth .fx-ttl {
+    margin-top: 10px;
+    font-size: 34px;
+  }
+
+  .fx-auth .fx-lead {
+    margin-top: 8px;
+    font-size: 14px;
+  }
+
+  .fx-auth .fx-legal {
+    margin-top: 0;
+    font-size: 12.5px;
+  }
+
+  .fx-auth .fx-auth-dock {
+    height: 50px;
+    margin-top: 10px;
+    border-radius: 25px;
+    font-size: 16px;
+  }
+
+  .fx-auth .fx-mark {
+    width: 78px;
+    height: 78px;
+  }
+
+  .fx-auth .fx-stat .fx-ttl {
+    margin-top: 16px;
+    font-size: 28px;
+  }
+
+  .fx-auth .fx-steps li {
+    gap: 12px;
+    padding: 11px 2px;
+    font-size: 15px;
+  }
+
+  .fx-auth .fx-steps__n {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+@media (forced-colors: active) {
+  .fx-auth .fx-auth-dock {
+    border: 2px solid ButtonText;
+  }
+}

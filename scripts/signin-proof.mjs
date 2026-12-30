@@ -122,6 +122,13 @@ async function run(engine, width) {
   };
   const browser = await pw[engine].launch({ headless: true });
   const context = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  // The install gate opens the app only when installed: every load runs as an installed app, EXCEPT the sign-in return
+  // (`/?code&state`), which stays a plain tab on purpose: it must pass the gate (see src/install/bypass.ts).
+  await context.addInitScript(() => {
+    if (!new URLSearchParams(location.search).has('code') && !new URLSearchParams(location.search).has('error')) {
+      Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
+    }
+  });
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
