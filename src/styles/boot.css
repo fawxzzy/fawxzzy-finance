@@ -1,5 +1,5 @@
-/* Branded loading state (BootScreen). Brand colours: docs/BRAND.md. The logo is masked to a soft circle so it
-   blends into any canvas colour without a visible box. */
+/* Branded loading state (BootScreen). Brand colours: docs/BRAND.md. Icon v2 is its own rounded dark tile with
+   transparent corners, so it is shown as-is (no mask) over a soft lime glow. */
 .boot-screen {
   display: flex;
   flex-direction: column;
@@ -30,15 +30,13 @@
   position: absolute;
   inset: -45%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(128, 248, 200, 0.2) 0%, rgba(128, 248, 200, 0.07) 42%, rgba(128, 248, 200, 0) 70%);
+  background: radial-gradient(circle, rgba(189, 248, 60, 0.2) 0%, rgba(189, 248, 60, 0.07) 42%, rgba(189, 248, 60, 0) 70%);
   animation: boot-screen-glow 2.4s ease-in-out infinite alternate;
 }
 .boot-screen-logo {
   position: relative;
   width: 100%;
   height: 100%;
-  -webkit-mask-image: radial-gradient(circle closest-side, #000 90%, transparent 100%);
-  mask-image: radial-gradient(circle closest-side, #000 90%, transparent 100%);
 }
 .boot-screen-text {
   margin: 0;

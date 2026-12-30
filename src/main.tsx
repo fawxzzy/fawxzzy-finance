@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { initTheme } from '@fawxzzy/app-kit/theme';
 import '@fawxzzy/app-kit/theme/tokens.css';
 import '@fawxzzy/app-kit/layout/layout.css';
+import './styles/brand.css';
 import './styles/app.css';
 import './styles/install.css';
 import { App } from './App';

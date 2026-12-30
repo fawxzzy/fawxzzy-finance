@@ -56,9 +56,10 @@
   display: block;
   width: 76px;
   height: 76px;
+  /* The icon brings its own rounded tile and transparent corners (icon v2); no backdrop, so no dark sliver
+     shows between this clip and the tile's superellipse corner. The radius only shapes the glow. */
   border-radius: 22.4%;
   object-fit: cover;
-  background: #000;
   box-shadow: 0 0 34px rgb(var(--fx-ac) / 0.24);
   flex: none;
 }

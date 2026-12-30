@@ -266,7 +266,23 @@ export function measureRim(raw, width, tile, fill, rimDepth, { smooth = 6, artCh
       for (let k = 0; k < rimDepth; k += 1) table[(a * rimDepth + k) * 3 + c] = smoothed[k][a][c] - smoothed[rimDepth][a][c];
     }
   }
-  return { depth: rimDepth, centre, table, base, blockedBins: blocked.reduce((s, v) => s + v, 0) };
+  // The rim as it is DRAWN along a new edge (tiledRgba): the measured rows made non-increasing inward, per channel.
+  // Where the pinned edge sits up to ~0.7 px outside the true edge (the top edge and the top-left corner), depth row 0
+  // averages in the outside black and comes out darker than the fill (luma down to -17); drawing that as-is put a
+  // dark fringe on the "any" icons' top edge (icon-v2 failure 14). Removal (fullBleedAt) keeps the measured table,
+  // because that IS what the source pixels carry.
+  const drawn = new Float32Array(table.length);
+  for (let a = 0; a < ANGLE_BINS; a += 1) {
+    for (let c = 0; c < 3; c += 1) {
+      let inner = 0; // the baseline: the rim fades to it
+      for (let k = rimDepth - 1; k >= 0; k -= 1) {
+        const at = (a * rimDepth + k) * 3 + c;
+        inner = Math.max(table[at], inner);
+        drawn[at] = inner;
+      }
+    }
+  }
+  return { depth: rimDepth, centre, table, drawn, base, blockedBins: blocked.reduce((s, v) => s + v, 0) };
 }
 
 /** The baseline (fill-model bias just inside the rim) at the angle of (x, y) seen from the source tile centre. */
@@ -289,9 +305,11 @@ export function fillAt(fill, rim, x, y) {
 /**
  * The rim colour offset at distance d (px inside the edge) at point (x, y). `centre` is the centre the angle is
  * measured from: the source tile's for the source, the output tile's when the rim is drawn along a new edge.
+ * `drawn` picks the drawn (non-increasing inward) table instead of the measured one.
  */
-export function rimAt(rim, d, x, y, centre = rim.centre) {
-  const { depth, table } = rim;
+export function rimAt(rim, d, x, y, centre = rim.centre, drawn = false) {
+  const { depth } = rim;
+  const table = drawn ? rim.drawn : rim.table;
   if (d >= depth) return [0, 0, 0];
   const t = Math.max(0, d - 0.5); // depth bin k is centred at d = k + 0.5
   const k0 = Math.min(depth - 1, Math.floor(t));
@@ -367,7 +385,7 @@ export function tiledRgba(raw, width, tile, fill, rim, ox, oy, size, outTile) {
       if (a === 0) continue; // fully transparent: colour 0 (premultiplied-safe)
       const base = fullBleedAt(raw, width, tile, fill, rim, ox + x, oy + y);
       const d = Math.max(0.5, tileDistance(x, y, outTile));
-      const r = rimAt(rim, d, x, y, outCentre);
+      const r = rimAt(rim, d, x, y, outCentre, true);
       out[o] = clamp8(base[0] + r[0]);
       out[o + 1] = clamp8(base[1] + r[1]);
       out[o + 2] = clamp8(base[2] + r[2]);

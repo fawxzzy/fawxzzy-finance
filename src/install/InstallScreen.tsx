@@ -77,6 +77,7 @@ function AppIcon({ config, placement }: { config: InstallConfig; placement: 'top
     <img
       className={placement === 'top' ? 'fx-appicon fx-appicon--top' : 'fx-appicon'}
       src={config.logoPath}
+      srcSet={config.logoSrcSet}
       alt=""
       width={placement === 'top' ? 60 : 76}
       height={placement === 'top' ? 60 : 76}

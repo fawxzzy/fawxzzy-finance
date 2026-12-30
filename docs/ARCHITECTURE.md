@@ -9,6 +9,6 @@
 - `src/sw.ts`: service worker (vite-plugin-pwa `injectManifest`): precache, `push`, `notificationclick`.
 - `dist/app-version.json`: static `{ buildId, builtAt }` written by `scripts/build-id.ts` during the Vite build (served no-cache); `buildId` is also the client constant `__BUILD_ID__` (from `VERCEL_GIT_COMMIT_SHA` or `GITHUB_SHA`, else `dev`).
 - `supabase/`: migration and rollback for the Supabase schema `finance` (owner-only RLS, explicit grants). Contract: `docs/DATABASE.md`; proven in pglite by `tests/db/`.
-- `brand/source/`: the pinned logo PNG; `public/`: manifest, generated icons, launch images and og image (`npm run icons`, see docs/BRAND.md).
+- `brand/source/`: the pinned icon v2 PNG; `brand/icon-surfaces.json`: every generated surface with its sha256; `public/`: manifest, generated icons, launch images and og image (`npm run icons`, see docs/BRAND.md). `src/styles/brand.css`: the lime theme over the app-kit tokens.
 - Git-triggered Vercel deploys are off (`vercel.json`); deploys are explicit.
 - Gates: typecheck, vitest, build, `privacy:check`, and Playbook verify (`npm run verify`). Notes for Playbook-governed changes go in `docs/playbook-notes/`.
