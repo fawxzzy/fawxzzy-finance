@@ -1,4 +1,5 @@
 // One test per screen kind, plus the anatomy every kind shares.
+import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FINANCE_INSTALL_CONFIG } from './config';
@@ -135,5 +136,16 @@ describe('InstallScreen: shared anatomy and config', () => {
     expect(shell.style.getPropertyValue('--fx-base')).toBe('#060809');
     expect(shell.style.getPropertyValue('--fx-ac')).toBe('128 248 200');
     expect(shell.getAttribute('data-auth-product')).toBe('finance');
+  });
+});
+
+describe('touch targets (CSS contract; the rendered 44px check is scripts/install-proof.mjs)', () => {
+  const css = readFileSync('src/styles/install.css', 'utf8');
+  const rule = (selector: string): string => css.split('}').find((block) => block.trim().startsWith(selector)) ?? '';
+
+  it('legal links and the dock are at least 44px tall', () => {
+    expect(rule('.fx-auth .fx-legal a')).toMatch(/min-height:\s*44px/);
+    expect(rule('.fx-auth .fx-legal a')).toMatch(/min-width:\s*44px/);
+    expect(Number(/height:\s*(\d+)px/.exec(rule('.fx-auth .fx-auth-dock {'))?.[1])).toBeGreaterThanOrEqual(44);
   });
 });

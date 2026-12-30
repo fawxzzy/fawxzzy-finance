@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BRAND } from '../../scripts/brand.mjs';
 import {
   FINANCE_INSTALL_CONFIG,
   getCanonicalInstallUrl,
@@ -11,14 +10,18 @@ import {
   normalizeLocalPath,
 } from './config';
 
+// scripts/brand.mjs is plain JS with no types; read the pinned values from it as text.
+const brandSource = readFileSync('scripts/brand.mjs', 'utf8');
+const brand = (key: string): string => new RegExp(`${key}: (?:'([^']+)'|\\[([^\\]]+)\\])`).exec(brandSource)?.slice(1).find(Boolean) ?? '';
 const rgb = (triplet: string) => triplet.split(' ').map(Number);
 
 describe('FINANCE_INSTALL_CONFIG', () => {
   it('is the Finance brand: black base, mint accent, gold coin (the values the icon generator pins)', () => {
     const { theme } = FINANCE_INSTALL_CONFIG;
-    expect(theme.base).toBe(BRAND.bg);
-    expect(rgb(theme.accent)).toEqual(BRAND.mintRgb);
-    expect(theme.gold).toBe(BRAND.gold);
+    expect(theme.base).toBe(brand('bg'));
+    expect(rgb(theme.accent)).toEqual(brand('mintRgb').split(',').map(Number));
+    expect(theme.gold).toBe(brand('gold'));
+    expect(brand('mintRgb')).not.toBe('');
   });
 
   it('points at a real, committed app icon and the canonical origin', () => {

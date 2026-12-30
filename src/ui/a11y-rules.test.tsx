@@ -45,11 +45,11 @@ describe('inline links are 44px tap targets', () => {
     expect(rule).toMatch(/min-height:\s*var\(--fx-touch-target-min\)/);
     expect(rule).toMatch(/display:\s*inline-flex/);
   });
-  it('every <Link> is a button, a row, a dock tab, or a .text-link', () => {
+  it('every <Link> is a button, a row, a dock tab, a .text-link, or the install legal link (.fx-link, 44px by install.css, checked in src/install/InstallScreen.test.tsx)', () => {
     const bad: string[] = [];
     for (const file of files) {
       if (file.path === 'shell/router.tsx') continue; // router.tsx defines Link itself
-      for (const tag of file.text.matchAll(/<(?:Link|a)\b[^>]*>/g)) if (!/className="[^"]*\b(btn|text-link|row|bl-link|dock-link)\b/.test(tag[0])) bad.push(`${file.path}: ${tag[0]}`);
+      for (const tag of file.text.matchAll(/<(?:Link|a)\b[^>]*>/g)) if (!/className="[^"]*\b(btn|text-link|row|bl-link|dock-link|fx-link)\b/.test(tag[0])) bad.push(`${file.path}: ${tag[0]}`);
     }
     expect(bad).toEqual([]);
   });
