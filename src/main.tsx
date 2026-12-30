@@ -6,6 +6,7 @@ import './styles/install.css';
 import { createBoot, createLocalBoot } from './shell/bootstrap';
 import { dismissAfterFirstPaint, dismissBootSplash } from './boot/splash';
 import { mountFinance } from './boot/mount';
+import { bootTimeoutFor } from './boot/start';
 import { hasPendingSignIn, installGateExemptAtBoot } from './install/bypass';
 import { getInstallController } from './install/installController';
 
@@ -34,6 +35,9 @@ void mountFinance({
   installExempt,
   afterFirstPaint: () => dismissAfterFirstPaint(),
   dismissSplash: () => dismissBootSplash(),
+  // A sign-in return waits longer for its code exchange (src/boot/start.ts). Try again on the recovery screen reloads
+  // a URL the kit already scrubbed of code/state before its first await, so a used code is never replayed.
+  bootTimeoutMs: bootTimeoutFor(window.location.search),
   reload: () => window.location.reload(),
   report: (error) => console.error('[finance] start-up failed', error),
 });

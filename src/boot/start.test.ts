@@ -7,7 +7,9 @@ import { createMemoryRepository } from '../data/memory-repository';
 import { createFinanceStore } from '../shell/store';
 import type { Boot } from '../shell/bootstrap';
 import { BOOT_RECOVERY_COPY } from './BootRecovery';
-import { startApp, type StartDeps } from './start';
+import { BOOT_TIMEOUT_MS, BOOT_TIMEOUT_SIGN_IN_RETURN_MS, bootTimeoutFor, startApp, type StartDeps } from './start';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 // Static import: the mount module pulls in the whole App; loading it inside the first test cost ~4-5 s under suite load.
 import { mountFinance } from './mount';
 
@@ -194,5 +196,29 @@ describe('mountFinance', () => {
       errors.mockRestore();
       cleanup();
     }
+  });
+});
+
+describe('bootTimeoutFor (a sign-in return waits for its code exchange)', () => {
+  it('a plain launch keeps the 10 s limit; a sign-in return (code or error with state) gets the longer one', () => {
+    expect(bootTimeoutFor('')).toBe(BOOT_TIMEOUT_MS);
+    expect(bootTimeoutFor('?notice=unavailable')).toBe(BOOT_TIMEOUT_MS);
+    expect(bootTimeoutFor('?code=c&state=s')).toBe(BOOT_TIMEOUT_SIGN_IN_RETURN_MS);
+    expect(bootTimeoutFor('?error=access_denied&state=s')).toBe(BOOT_TIMEOUT_SIGN_IN_RETURN_MS);
+  });
+
+  it("outlasts the account kit's own token timeout, so the kit's outcome (signed in or its notice) arrives before recovery", () => {
+    // The kit's package exports only the import condition and does not export the constant itself, so read its source.
+    const source = readFileSync(join(process.cwd(), 'node_modules', '@fawxzzy', 'app-kit', 'dist', 'auth', 'client.js'), 'utf8');
+    const match = /TOKEN_TIMEOUT_MS\s*=\s*([\d_]+)/.exec(source);
+    expect(match).not.toBeNull();
+    const kitTokenTimeout = Number(match?.[1]?.replace(/_/g, ''));
+    expect(BOOT_TIMEOUT_SIGN_IN_RETURN_MS).toBeGreaterThanOrEqual(kitTokenTimeout + BOOT_TIMEOUT_MS);
+  });
+
+  it('the watchdog uses the limit it is given', async () => {
+    const { d, timers } = deps(() => new Promise(() => undefined));
+    void startApp({ ...d, bootTimeoutMs: BOOT_TIMEOUT_SIGN_IN_RETURN_MS });
+    expect(timers.queue.map((item) => item.ms)).toEqual([BOOT_TIMEOUT_SIGN_IN_RETURN_MS]);
   });
 });

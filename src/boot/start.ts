@@ -7,9 +7,24 @@
 //    before (the old .catch only removed the splash, so the page went blank).
 import type { BootRecoveryReason } from './BootRecovery';
 import { AUTO_SIGN_IN_NAVIGATION_TIMEOUT_MS } from '../account/signedOutLaunch';
+import { isAuthCallback } from '../install/gatePolicy';
 
-/** Longest the splash may wait for the boot (IndexedDB open, account chunk, sign-in code exchange) before recovery shows. */
+/** Longest the splash may wait for the boot (IndexedDB open, account chunk) before recovery shows. */
 export const BOOT_TIMEOUT_MS = 10_000;
+/**
+ * The same limit for a launch that carries a sign-in return (`?code&state` / `?error&state`). That boot also waits on
+ * the network code exchange, which the account kit bounds by itself (TOKEN_TIMEOUT_MS, 10 s, then an exchange_failed
+ * notice with Sign in). With the plain 10 s limit a slow but valid exchange could lose the race to the watchdog and
+ * show the "slow" recovery screen over a sign-in that was about to finish; this limit is the kit's bound plus the
+ * plain boot limit, so the kit's own outcome (signed in, or its notice) always arrives first. Pinned against the kit's
+ * constant in start.test.ts (not imported here: that would pull the auth client into the main chunk).
+ */
+export const BOOT_TIMEOUT_SIGN_IN_RETURN_MS = 20_000;
+
+/** The watchdog limit for this launch's first URL. */
+export function bootTimeoutFor(search: string): number {
+  return isAuthCallback(search) ? BOOT_TIMEOUT_SIGN_IN_RETURN_MS : BOOT_TIMEOUT_MS;
+}
 
 export interface StartDeps<B extends { leaving?: boolean }> {
   boot(): Promise<B>;
