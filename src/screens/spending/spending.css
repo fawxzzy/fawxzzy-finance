@@ -1,7 +1,4 @@
 /* Everyday spending screen. Only this screen uses these classes. */
-.sp-back {
-  margin: 0;
-}
 .sp-left {
   display: flex;
   flex-wrap: wrap;

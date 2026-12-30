@@ -28,7 +28,10 @@ describe('Everyday spending screen', () => {
     fireEvent.click(link);
     expect(await screen.findByRole('heading', { name: 'Quick log' })).toBeTruthy();
     expect(window.location.pathname).toBe('/spending');
-    fireEvent.click(screen.getByRole('link', { name: 'Back to the cycle' }));
+    // One back link only: the header one (the old in-page "Back to the cycle" duplicated it).
+    expect(screen.queryByRole('link', { name: /^Back to the cycle$/i })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /^Back to /i })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('link', { name: 'Back to Cycle' }));
     expect(window.location.pathname).toBe('/');
   });
 

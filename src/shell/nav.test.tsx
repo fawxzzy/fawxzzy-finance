@@ -93,4 +93,19 @@ describe('shell (rendered)', () => {
     const back = await screen.findByRole('link', { name: 'Back to Settings' });
     expect(back.getAttribute('href')).toMatch(/^\/settings/);
   });
+  // Same-class guard: a screen must not add its own "Back to <section>" link next to the header one.
+  it.each([
+    ['/spending', 'Cycle', 'Quick log'],
+    ['/accounts', 'Settings', null],
+    ['/setasides', 'Settings', null],
+    ['/bills/new', 'Bills', null],
+    ['/bills/no-such-id', 'Bills', 'Not found'],
+  ])('%s has exactly one back link to %s', async (path, label, heading) => {
+    renderApp(path);
+    await screen.findByRole('link', { name: `Back to ${label}` });
+    if (heading) await screen.findByRole('heading', { name: heading });
+    const backs = screen.getAllByRole('link', { name: new RegExp(`^back to (the )?${label}$`, 'i') });
+    expect(backs).toHaveLength(1);
+    expect(backs[0]?.classList.contains('back-link')).toBe(true);
+  });
 });

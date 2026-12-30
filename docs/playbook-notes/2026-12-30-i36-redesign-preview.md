@@ -14,3 +14,9 @@
 | install font stack | src/styles/install.css | own font list instead of the kit token | `var(--fx-font-sans)` |
 | install colours | src/styles/install.css | no kit fallback | each token falls back to the kit token |
 | menu links vs 44px Link rule | src/ui/a11y-rules.test.tsx | new classes unknown to the rule | `fx-menu-item`, `fx-menu-quick-link` allowed (44px in kit menu.css) |
+| in-page "Back to the cycle" on Spending | src/screens/SpendingScreen.tsx, spending/spending.css | yes (duplicates the header back link) | removed with its `.sp-back` CSS; SpendingScreen.test clicks the header "Back to Cycle" |
+| "Back to Bills" button on the bill-not-found view | src/screens/EditScreen.tsx | yes (same name and target as the header back link) | removed; header back link stays |
+| "Back to the Cycle" on page-not-found | src/screens/PlaceholderScreen.tsx | no (no header back link on an unknown route) | kept |
+| "Back to this month/cycle/{noun}" | CalendarScreen, cycle/CycleNav, SummaryScreen | no (time jumps, not route back) | kept |
+| regression guard | src/shell/nav.test.tsx | - | each child route (spending, accounts, setasides, bills/new, missing bill) has exactly one "Back to <section>" link and it is the header `.back-link` |
+| "Test tools" button in the test banner | src/testmode/TestBanner.tsx | no (`.btn` min-height 44px; only the text is small; test mode only) | kept |
