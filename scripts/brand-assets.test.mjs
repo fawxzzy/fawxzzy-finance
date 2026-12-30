@@ -16,6 +16,7 @@ import {
   MASKABLE_ART_RADIUS,
   MASKABLE_SIZES,
   MASTER_CROP,
+  MAX_DPR,
   RETIRED_COLOURS,
   RIM_DEPTH,
   SAFE_RADIUS,
@@ -23,6 +24,7 @@ import {
   SOURCE_SHA256,
   SOURCE_SHAPE,
   SOURCE_SIZE,
+  SPLASH_CSS,
   STARTUP_DEVICES,
   appleTouchFile,
   startupFileName,
@@ -247,6 +249,14 @@ describe('the generator', () => {
 
   it('keeps the boot logo within its byte budget', () => {
     expect(first.bootLogo.length).toBeLessThanOrEqual(BOOT_LOGO.maxBytes);
+  });
+
+  it('stores the inline boot logo at its display size x the largest dpr, so a dpr 3 phone never upscales it (failure 16)', () => {
+    expect(BOOT_LOGO.size).toBeGreaterThanOrEqual(SPLASH_CSS * MAX_DPR);
+    const tag = /<img id="boot-splash-logo"[^>]* width="(\d+)" height="(\d+)"/.exec(text('index.html'));
+    expect(tag).not.toBeNull();
+    expect(Number(tag[1]) * MAX_DPR).toBeLessThanOrEqual(BOOT_LOGO.size);
+    expect(Number(tag[2]) * MAX_DPR).toBeLessThanOrEqual(BOOT_LOGO.size);
   });
 });
 

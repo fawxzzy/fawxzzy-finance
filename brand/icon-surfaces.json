@@ -474,12 +474,12 @@
     {
       "surface": "inline boot splash (index.html data uri)",
       "path": "index.html#boot-splash-logo",
-      "width": 224,
-      "height": 224,
-      "sha256": "bc09788207454c0b1cfc4eccb22d96a14ca459a7141875fd67beb8753eee0914",
+      "width": 336,
+      "height": 336,
+      "sha256": "d34ebb6eeed890cd749a5f8c5fedac7e9aca7d5209f717eb376bfe442fd4b53b",
       "derivation": {
         "master": "any",
-        "scale": 0.3733
+        "scale": 0.56
       }
     }
   ]

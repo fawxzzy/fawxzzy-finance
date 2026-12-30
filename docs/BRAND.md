@@ -85,7 +85,7 @@ npm run icons -- --check # render in memory and fail if a file on disk differs
 | `public/favicon.ico` (16, 32, 48), `favicon-16.png`, `favicon-32.png` | any | The whole tile (a tighter crop cut the ring or the coin). |
 | `public/og-image.png` | any | 1200 x 630: the fill with a lime glow and the any icon at 512. |
 | `public/splash/ios-<w>x<h>.png` | any | 21 portrait iOS launch images: the fill and the any icon at 112 css px x dpr (at most 336 px, so never enlarged). Not precached. |
-| `index.html` blocks | any | The inline pre-JS splash logo (224 px WebP data URI, at most 15 KB) and the `apple-touch-startup-image` links. |
+| `index.html` blocks | any | The inline pre-JS splash logo (336 px WebP data URI = 112 css px x dpr 3, at most 30 KB) and the `apple-touch-startup-image` links. |
 
 In the app: `src/ui/BootScreen.tsx` (loading, also while the account loads) and the install screen show `/icon-192.png` with a `srcSet` offering `/icon-384.png`, so the 96 css px logo is not enlarged on a dpr 3 phone.
 

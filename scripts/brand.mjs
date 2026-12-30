@@ -75,9 +75,12 @@ export const ART_THRESHOLD = 12;
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_ICON = 512;
-/** The inline pre-JS splash logo and the iOS launch images: displayed at 112 css px (stored at 2x for the inline one). */
+/** The inline pre-JS splash logo and the iOS launch images: displayed at 112 css px. */
 export const SPLASH_CSS = 112;
-export const BOOT_LOGO = { size: 224, quality: 88, maxBytes: 15 * 1024 };
+/** Largest device pixel ratio served (every current iPhone is 3). An inline logo stored below SPLASH_CSS x this is upscaled. */
+export const MAX_DPR = 3;
+/** The inline logo is stored at SPLASH_CSS x MAX_DPR (336 px), so a dpr 3 phone never upscales it (was 224 px = 1.5x upscale). */
+export const BOOT_LOGO = { size: SPLASH_CSS * MAX_DPR, quality: 88, maxBytes: 30 * 1024 };
 
 /**
  * iOS standalone launch images (portrait). CSS pixel size and device pixel ratio; the file is (w*dpr) x (h*dpr).
