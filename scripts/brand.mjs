@@ -1,40 +1,83 @@
 // Brand constants for Fawxzzy Finance. One place: the icon generator, the tests and docs/BRAND.md read these.
-// Values were measured on the source logo (docs/BRAND.md says how); change them only with a new source asset.
+// Every value was measured on the source icon (docs/BRAND.md says how, scripts/brand-assets.test.mjs re-measures
+// them); change them only with a new source asset.
 
-/** The owner-provided logo, committed byte-exact. Its sha256 is pinned here and in docs/BRAND.md. */
-export const SOURCE_PATH = 'brand/source/fawxzzy-finance-logo-1254.png';
-export const SOURCE_SHA256 = 'c9b6d39a0b500f38883a839e40b300056b8be88e3ed209e51f8d7502e1c48219';
-export const SOURCE_SIZE = 1254;
+/** The owner-provided icon v2, committed byte-exact. Its sha256 is pinned here and in docs/BRAND.md. */
+export const SOURCE_PATH = 'brand/source/fawxzzy-finance-icon-v2.png';
+export const SOURCE_SHA256 = 'f8f48ea691e5c62d0da6b1d4e05d1931de6b8421ba7b757fc185330753ec8d92';
+export const SOURCE_SIZE = 627;
+
+/**
+ * What the file really is (measured, not what the delivery note said): a rounded dark tile on OPAQUE pure black.
+ * RGBA, but alpha is 255 on every pixel, so there is no transparent outside to keep. The tile edge (edge coordinates:
+ * pixel centres sit on integers) and its corner shape: a superellipse |u|^n + |v|^n = 1 of extent `radius`, not a
+ * circular arc (a circle fits the corner with a 3-6 px error; this model fits it to 0.55-0.96 px rms).
+ */
+export const SOURCE_SHAPE = {
+  channels: 4,
+  opaque: true,
+  // more than 2.5 px outside the tile every channel is <= 6 (90 percent of those pixels are exactly 0; the rest is
+  // encoder noise and a faint shadow within 7 px of the edge)
+  outsideMaxLevel: 6,
+  tile: { left: 14.5, top: 12.5, right: 611.5, bottom: 612.5, radius: 165, exponent: 2.45 },
+};
+/** The light rim along the tile edge fades into the fill within this many px; measured and re-drawn by the pipeline. */
+export const RIM_DEPTH = 16;
+
+/** Square master crop shared by the "any" and apple-touch icons: 600 source px, starting at (13, 13). */
+export const MASTER_CROP = { left: 13, top: 13, size: 600 };
+/** The "any" icons' own tile inside that crop: the source tile edge moved to the crop edge, same corner shape. */
+export const ANY_TILE = { left: -0.5, top: -0.5, right: 599.5, bottom: 599.5, radius: (165 * 600) / 597, exponent: 2.45 };
 
 export const BRAND = {
-  /** Median of the logo's border pixels (it carries +-2 levels of noise around this). */
-  bg: '#060809',
-  bgRgb: [6, 8, 9],
-  /** Ring, outline and eye core. Interactive and focus colour; the glow is this colour fading out. */
-  mint: '#80f8c8',
-  mintRgb: [128, 248, 200],
-  /** Coin mean. Reserved for headline money figures. */
-  gold: '#ba8f3e',
-  goldRgb: [186, 143, 62],
+  /** The tile's own fill: median of the art-free interior pixels the fill model accepts (it is a soft vertical
+   * gradient, about 22 at the top to 9 at the bottom). theme_color, background_color, splash and share backgrounds. */
+  bg: '#101010',
+  bgRgb: [16, 16, 16],
+  /** Ring, outline and eyes: median of the saturated (s > 0.5, v > 0.5) pixels with hue 70-89 degrees. Accent on dark. */
+  lime: '#b3ed37',
+  limeRgb: [179, 237, 55],
+  /** The same pixels with v > 0.9: the ring's bright core. Used for the glow. */
+  limeBright: '#bdf83c',
+  limeBrightRgb: [189, 248, 60],
+  /** Lime scaled down (same hue and saturation) to the first value with >= 4.8:1 on the light canvas and under white
+   * text: the accent in the light theme, where lime itself is 1.29:1 and unreadable. */
+  limeInk: '#58741b',
+  limeInkRgb: [88, 116, 27],
+  /** Same scale, >= 7:1 on the light canvas: light-theme accent-strong. */
+  limeInkStrong: '#455b15',
+  limeInkStrongRgb: [69, 91, 21],
+  /** Same scale, the last value still >= 7:1 on the dark canvas: dark-theme accent-strong. */
+  limeDeep: '#7ea727',
+  limeDeepRgb: [126, 167, 39],
+  /** Coin: median of the saturated pixels with hue 30-49 degrees. Dark surfaces only (2.59:1 on the light canvas). */
+  gold: '#c9900c',
+  goldRgb: [201, 144, 12],
 };
 
-/** Square sizes listed in the manifest with purpose "any". */
+/** Colours the previous logo used; nothing in src/, public/ or index.html may carry them any more (test). */
+export const RETIRED_COLOURS = ['#80f8c8', '#ba8f3e', '#060809', '128, 248, 200', '128 248 200', '186, 143, 62', '186 143 62'];
+
+/** Square sizes listed in the manifest with purpose "any" (transparent rounded corners). */
 export const ANY_SIZES = [48, 72, 96, 128, 144, 152, 192, 256, 384, 512];
 export const MASKABLE_SIZES = [192, 512];
 export const FAVICON_SIZES = [16, 32, 48];
+/** Opaque full-bleed: iOS rounds the corners itself and paints any transparency black. */
 export const APPLE_TOUCH_SIZES = [152, 167, 180];
+export const appleTouchFile = (size) => (size === 180 ? 'apple-touch-icon.png' : `apple-touch-icon-${size}.png`);
 
 /** Maskable icons keep every visible pixel inside the central circle of this radius (times the width). */
 export const SAFE_RADIUS = 0.4;
-/** A pixel counts as picture (not background) when a channel differs from the background by more than this. */
-export const CONTENT_THRESHOLD = 4;
-
-/** Favicons crop the empty margin so the fox stays readable at 16 px: a centred square of this side, in source px. */
-export const FAVICON_CROP = { left: 147, top: 150, size: 960 };
+/** The generator sizes the maskable canvas so the art's enclosing circle has this radius (times the width). */
+export const MASKABLE_ART_RADIUS = 0.385;
+/** A pixel counts as art when its 5 x 5 mean differs from the fill by more than this (levels, any channel). */
+export const ART_THRESHOLD = 12;
 
 export const OG_SIZE = { width: 1200, height: 630 };
-/** The inline pre-JS splash logo: displayed at 112 css px, stored at 2x. */
-export const BOOT_LOGO = { size: 224, quality: 82, maxBytes: 15 * 1024 };
+export const OG_ICON = 512;
+/** The inline pre-JS splash logo and the iOS launch images: displayed at 112 css px (stored at 2x for the inline one). */
+export const SPLASH_CSS = 112;
+export const BOOT_LOGO = { size: 224, quality: 88, maxBytes: 15 * 1024 };
 
 /**
  * iOS standalone launch images (portrait). CSS pixel size and device pixel ratio; the file is (w*dpr) x (h*dpr).

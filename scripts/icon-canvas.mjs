@@ -7,7 +7,8 @@
 //   - "any" icons need transparent corners, which means an alpha channel the source never had.
 // So the pipeline rebuilds the tile from measurements instead of cropping it:
 //   1. fitFill: a smooth model of the tile's own fill (a cubic in x and y, fitted on art-free interior pixels);
-//   2. measureRim: the thin light rim along the tile edge, per side, as a function of the distance to the edge;
+//   2. measureRim: the thin light rim along the tile edge, per half-degree of angle and px of depth, relative to a
+//      baseline measured just inside it (so removing it leaves no step);
 //   3. fullBleed: source pixels with the rim subtracted inside the tile, the fill model outside it (no black, no rim);
 //   4. tiledRgba: the full-bleed canvas cut to a square tile with the rim added back along the new edge and an alpha
 //      channel from the exact tile coverage (so no black fringe: the edge pixels carry the rim colour, not black).
@@ -38,28 +39,6 @@ export function tileDistance(x, y, tile) {
     return (r * (1 - rho)) / grad;
   }
   return Math.min(ex, ey);
-}
-
-/**
- * Outward edge normal weights at (x, y): `{ side x ('left'|'right'), side y ('top'|'bottom'), wx, wy }` with
- * wx + wy = 1. On a straight edge one weight is 1; around a corner they turn smoothly with the curve.
- */
-export function edgeWeights(x, y, tile) {
-  const { left, top, right, bottom, radius: r, exponent: n } = tile;
-  const sideX = x - left <= right - x ? 'left' : 'right';
-  const sideY = y - top <= bottom - y ? 'top' : 'bottom';
-  const ex = Math.min(x - left, right - x);
-  const ey = Math.min(y - top, bottom - y);
-  const ax = r - ex;
-  const ay = r - ey;
-  if (ax > 0 && ay > 0) {
-    const gx = (ax / r) ** (n - 1);
-    const gy = (ay / r) ** (n - 1);
-    const norm = gx * gx + gy * gy;
-    if (norm === 0) return { sideX, sideY, wx: 0.5, wy: 0.5 };
-    return { sideX, sideY, wx: (gx * gx) / norm, wy: (gy * gy) / norm };
-  }
-  return ex < ey ? { sideX, sideY, wx: 1, wy: 0 } : { sideX, sideY, wx: 0, wy: 1 };
 }
 
 /** Fraction of the pixel at (x, y) covered by the tile: 4 x 4 supersampling near the edge, 0 or 1 elsewhere. */
@@ -206,7 +185,8 @@ const angleOf = (x, y, centre) => {
 export function measureRim(raw, width, tile, fill, rimDepth, { smooth = 6, artChroma = 8, guard = 12, dilate = 6 } = {}) {
   const height = raw.length / (width * 3);
   const centre = { cx: (tile.left + tile.right) / 2, cy: (tile.top + tile.bottom) / 2 };
-  const bins = Array.from({ length: ANGLE_BINS * rimDepth }, () => [[], [], []]);
+  const rows = rimDepth + 1;
+  const bins = Array.from({ length: ANGLE_BINS * rows }, () => [[], [], []]);
   const contaminated = new Uint8Array(ANGLE_BINS);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -216,12 +196,12 @@ export function measureRim(raw, width, tile, fill, rimDepth, { smooth = 6, artCh
       const a = Math.floor(angleOf(x, y, centre)) % ANGLE_BINS;
       const chroma = Math.max(raw[i], raw[i + 1], raw[i + 2]) - Math.min(raw[i], raw[i + 1], raw[i + 2]);
       if (chroma > artChroma && d > 0) contaminated[a] = 1;
-      if (d >= rimDepth) continue;
       const coverage = d >= 1 ? 1 : tileCoverage(x, y, tile);
       if (coverage < 0.25 || chroma > artChroma) continue;
       const m = fill.at(x, y);
-      const k = Math.min(rimDepth - 1, Math.max(0, Math.floor(d)));
-      const bin = bins[a * rimDepth + k];
+      // depth rows 0 .. rimDepth - 1 are the rim; row rimDepth (d in [rimDepth, rimDepth + guard)) is the baseline
+      const k = Math.min(rimDepth, Math.max(0, Math.floor(d)));
+      const bin = bins[a * rows + k];
       for (let c = 0; c < 3; c += 1) bin[c].push(raw[i + c] / coverage - m[c]);
     }
   }
@@ -234,15 +214,18 @@ export function measureRim(raw, width, tile, fill, rimDepth, { smooth = 6, artCh
     const s = [...values].sort((p, q) => p - q);
     return s[s.length >> 1];
   };
-  const table = new Float32Array(ANGLE_BINS * rimDepth * 3);
-  for (let k = 0; k < rimDepth; k += 1) {
+  const smoothed = [];
+  for (let k = 0; k < rows; k += 1) {
     const row = Array.from({ length: ANGLE_BINS }, (_, a) => {
-      const bin = bins[a * rimDepth + k];
+      const bin = bins[a * rows + k];
       return blocked[a] || bin[0].length < 3 ? null : bin.map(median);
     });
     // fill the gaps: circular linear interpolation between the nearest measured bins
     const known = row.map((v, a) => (v ? a : -1)).filter((a) => a >= 0);
-    if (known.length === 0) continue;
+    if (known.length === 0) {
+      smoothed.push(Array.from({ length: ANGLE_BINS }, () => [0, 0, 0]));
+      continue;
+    }
     const filled = row.map((v, a) => {
       if (v) return v;
       let prev = known[known.length - 1] - ANGLE_BINS;
@@ -270,9 +253,37 @@ export function measureRim(raw, width, tile, fill, rimDepth, { smooth = 6, artCh
         return s.map((v) => v / (2 * smooth + 1));
       });
     }
-    for (let a = 0; a < ANGLE_BINS; a += 1) for (let c = 0; c < 3; c += 1) table[(a * rimDepth + k) * 3 + c] = cur[a][c];
+    smoothed.push(cur);
   }
-  return { depth: rimDepth, centre, table, blockedBins: blocked.reduce((s, v) => s + v, 0) };
+  // The rim rows are stored relative to the baseline row, so removing the rim leaves the band at the same level as
+  // the interior just inside it (no step at d = rimDepth: the fill model's own small bias near the edge, ~0.8 of a
+  // level, is carried by the baseline instead of being cut off there; seen as a seam in a 6x amplified view).
+  const table = new Float32Array(ANGLE_BINS * rimDepth * 3);
+  const base = new Float32Array(ANGLE_BINS * 3);
+  for (let a = 0; a < ANGLE_BINS; a += 1) {
+    for (let c = 0; c < 3; c += 1) {
+      base[a * 3 + c] = smoothed[rimDepth][a][c];
+      for (let k = 0; k < rimDepth; k += 1) table[(a * rimDepth + k) * 3 + c] = smoothed[k][a][c] - smoothed[rimDepth][a][c];
+    }
+  }
+  return { depth: rimDepth, centre, table, base, blockedBins: blocked.reduce((s, v) => s + v, 0) };
+}
+
+/** The baseline (fill-model bias just inside the rim) at the angle of (x, y) seen from the source tile centre. */
+export function baseAt(rim, x, y) {
+  const ac = angleOf(x, y, rim.centre) - 0.5;
+  const a0f = Math.floor(ac);
+  const fa = ac - a0f;
+  const a0 = (a0f + ANGLE_BINS) % ANGLE_BINS;
+  const a1 = (a0 + 1) % ANGLE_BINS;
+  return [0, 1, 2].map((c) => rim.base[a0 * 3 + c] + (rim.base[a1 * 3 + c] - rim.base[a0 * 3 + c]) * fa);
+}
+
+/** The fill as the full-bleed canvas uses it: the smooth model plus the measured baseline at that angle. */
+export function fillAt(fill, rim, x, y) {
+  const m = fill.at(x, y);
+  const b = baseAt(rim, x, y);
+  return [m[0] + b[0], m[1] + b[1], m[2] + b[2]];
 }
 
 /**
@@ -305,19 +316,24 @@ const clamp8 = (v) => (v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v));
 
 /**
  * The full-bleed canvas value at integer source coordinates (x, y), which may lie outside the source image: inside
- * the tile the source minus its rim, outside it the fill model, blended over the half-covered edge pixel. No black,
+ * the tile the source minus its rim, outside it the fill model, blended over the outermost EDGE_BLEND px. No black,
  * no rim, no seam (the fill model matches the source fill at the edge within its residual).
+ * Why a 3 px blend and not 1: the rim is steep there (about 24 levels per px) and the fitted corner shape is good to
+ * 0.5 - 1 px rms, so rim removal leaves +-2.5 levels of noise in the first 3 px (measured rms 2.46 at d 0.5..1.5,
+ * 1.90 at 1.5..3, against 0.8 grain inside), which showed as a thin line in an amplified view. Nothing but fill
+ * lives there (the closest art, the coin's drop shadow, ends 5 px inside the edge).
  */
+export const EDGE_BLEND = 3;
 export function fullBleedAt(raw, width, tile, fill, rim, x, y) {
   const height = raw.length / (width * 3);
   const d = tileDistance(x, y, tile);
-  const m = fill.at(x, y);
+  const m = fillAt(fill, rim, x, y);
   if (d <= 0.5 || x < 0 || y < 0 || x >= width || y >= height) return m;
   const i = (y * width + x) * 3;
   const r = rimAt(rim, d, x, y);
   const clean = [raw[i] - r[0], raw[i + 1] - r[1], raw[i + 2] - r[2]];
-  if (d >= 1.5) return clean;
-  const t = d - 0.5;
+  if (d >= 0.5 + EDGE_BLEND) return clean;
+  const t = (d - 0.5) / EDGE_BLEND;
   return [0, 1, 2].map((c) => m[c] + (clean[c] - m[c]) * t);
 }
 
@@ -373,7 +389,7 @@ export function artHull(raw, width, tile, fill, rim, threshold) {
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const v = fullBleedAt(raw, width, tile, fill, rim, x, y);
-      const m = fill.at(x, y);
+      const m = fillAt(fill, rim, x, y);
       const i = (y * width + x) * 3;
       for (let c = 0; c < 3; c += 1) dev[i + c] = v[c] - m[c];
     }

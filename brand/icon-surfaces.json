@@ -1,0 +1,486 @@
+{
+  "source": {
+    "path": "brand/source/fawxzzy-finance-icon-v2.png",
+    "sha256": "f8f48ea691e5c62d0da6b1d4e05d1931de6b8421ba7b757fc185330753ec8d92",
+    "size": 627
+  },
+  "masters": {
+    "any": {
+      "size": 600,
+      "channels": 4,
+      "sourcePxPerMasterPx": 1
+    },
+    "apple": {
+      "size": 600,
+      "channels": 3,
+      "sourcePxPerMasterPx": 1
+    },
+    "maskable": {
+      "size": 744,
+      "channels": 3,
+      "sourcePxPerMasterPx": 1
+    }
+  },
+  "maskableArtCircle": {
+    "cx": 312.5,
+    "cy": 322.5,
+    "r": 286.19,
+    "origin": [
+      -59,
+      -49
+    ]
+  },
+  "surfaces": [
+    {
+      "surface": "manifest any",
+      "path": "public/icon-48.png",
+      "width": 48,
+      "height": 48,
+      "sha256": "05998dd86c1384cb2213548278ac165de25738d71e75de9091e12d2c09960f38",
+      "derivation": {
+        "master": "any",
+        "scale": 0.08
+      }
+    },
+    {
+      "surface": "manifest any",
+      "path": "public/icon-72.png",
+      "width": 72,
+      "height": 72,
+      "sha256": "bfa255950f3a8146cf67c65fbc470f43ba0b691e027a0c42070a4e9765a32661",
+      "derivation": {
+        "master": "any",
+        "scale": 0.12
+      }
+    },
+    {
+      "surface": "manifest any",
+      "path": "public/icon-96.png",
+      "width": 96,
+      "height": 96,
+      "sha256": "70a34e69390b5162d2f86a9a2d61f0f61d6de59ab5ce888fbf33d4d83f5a7fa7",
+      "derivation": {
+        "master": "any",
+        "scale": 0.16
+      }
+    },
+    {
+      "surface": "manifest any",
+      "path": "public/icon-128.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "165cea596408c4b532f5b49c6c0496f54892b6dc07b20ef2248e8915faf18a34",
+      "derivation": {
+        "master": "any",
+        "scale": 0.2133
+      }
+    },
+    {
+      "surface": "manifest any",
+      "path": "public/icon-144.png",
+      "width": 144,
+      "height": 144,
+      "sha256": "a969896a8b53b6b0c6010743d6d90fe00f268439213c88c9d441802a8cae491b",
+      "derivation": {
+        "master": "any",
+        "scale": 0.24
+      }
+    },
+    {
+      "surface": "manifest any",
+      "path": "public/icon-152.png",
+      "width": 152,
+      "height": 152,
+      "sha256": "a1a3b991fb30fc6d1bea4f17d471c01640e08d57e1994dc29e041f637dd2f446",
+      "derivation": {
+        "master": "any",
+        "scale": 0.2533
+      }
+    },
+    {
+      "surface": "manifest any",
+      "path": "public/icon-192.png",
+      "width": 192,
+      "height": 192,
+      "sha256": "038a6a4c813205d921a05d1536c7baa9fef3595c0bda9f6c9f3e732ea34430f9",
+      "derivation": {
+        "master": "any",
+        "scale": 0.32
+      }
+    },
+    {
+      "surface": "manifest any",
+      "path": "public/icon-256.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "5d64160aa05ca9db439430cf2b85c84ce606b38035d2f6b95843c8be06b31df2",
+      "derivation": {
+        "master": "any",
+        "scale": 0.4267
+      }
+    },
+    {
+      "surface": "manifest any",
+      "path": "public/icon-384.png",
+      "width": 384,
+      "height": 384,
+      "sha256": "57a8e66f9c85cabca35ed6af32a21ba9eb5fe99092f33a48ecc697300a462de0",
+      "derivation": {
+        "master": "any",
+        "scale": 0.64
+      }
+    },
+    {
+      "surface": "manifest any",
+      "path": "public/icon-512.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "c1dc21b1dd899b91abfced78dd93de01dfc76ad3402be107fc4213a1bf09f209",
+      "derivation": {
+        "master": "any",
+        "scale": 0.8533
+      }
+    },
+    {
+      "surface": "manifest maskable",
+      "path": "public/icon-maskable-192.png",
+      "width": 192,
+      "height": 192,
+      "sha256": "82d7360c0cc9e4df00bc8eb6a4221bdd02acf6d1a2fe2759ebacc3e5bbbc08e1",
+      "derivation": {
+        "master": "maskable",
+        "scale": 0.2581
+      }
+    },
+    {
+      "surface": "manifest maskable",
+      "path": "public/icon-maskable-512.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "d25125844b98b00b42582cf5ab62732d18b65f51fc30be44545b10112ed65a1e",
+      "derivation": {
+        "master": "maskable",
+        "scale": 0.6882
+      }
+    },
+    {
+      "surface": "apple-touch-icon",
+      "path": "public/apple-touch-icon-152.png",
+      "width": 152,
+      "height": 152,
+      "sha256": "b993840cf78022e2f32823c0e48a08ca9e3c15950bf86e5a3e2481560e59282f",
+      "derivation": {
+        "master": "apple",
+        "scale": 0.2533
+      }
+    },
+    {
+      "surface": "apple-touch-icon",
+      "path": "public/apple-touch-icon-167.png",
+      "width": 167,
+      "height": 167,
+      "sha256": "c7cf6567c883da4dea18f09a69257a930e49952b750d715cba02a28c1e011177",
+      "derivation": {
+        "master": "apple",
+        "scale": 0.2783
+      }
+    },
+    {
+      "surface": "apple-touch-icon",
+      "path": "public/apple-touch-icon.png",
+      "width": 180,
+      "height": 180,
+      "sha256": "7bcb49142727e6fa0007816db1ea0804b657272371625004b41b56bb169e7080",
+      "derivation": {
+        "master": "apple",
+        "scale": 0.3
+      }
+    },
+    {
+      "surface": "favicon",
+      "path": "public/favicon-16.png",
+      "width": 16,
+      "height": 16,
+      "sha256": "f00906e5d484f83f93129727085488ea28463f38310da48469b753b45a43b1d4",
+      "derivation": {
+        "master": "any",
+        "scale": 0.0267
+      }
+    },
+    {
+      "surface": "favicon",
+      "path": "public/favicon-32.png",
+      "width": 32,
+      "height": 32,
+      "sha256": "1873cbaf200e79885376529f14652bdeed9189cb47a04c40015ec40257f9add8",
+      "derivation": {
+        "master": "any",
+        "scale": 0.0533
+      }
+    },
+    {
+      "surface": "favicon",
+      "path": "public/favicon.ico",
+      "width": 48,
+      "height": 48,
+      "sha256": "655bd3c83c136b70e48d6accf38e4b3667a61b7cd6c79f9aca2e2fbd9d25c169",
+      "derivation": {
+        "master": "any",
+        "scale": 0.08
+      }
+    },
+    {
+      "surface": "og image",
+      "path": "public/og-image.png",
+      "width": 1200,
+      "height": 630,
+      "sha256": "227505068527435f05ec22be4bc6b2d6fdfb7527d6eaebaf60cfc8c9b71ef837",
+      "derivation": {
+        "master": "any",
+        "scale": 0.8533
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1320x2868.png",
+      "width": 1320,
+      "height": 2868,
+      "sha256": "d501b522aed15d67ce9d0b47b021adf9789f480b862a9b8b2d00932cb8024fc9",
+      "derivation": {
+        "master": "any",
+        "scale": 0.56
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1260x2736.png",
+      "width": 1260,
+      "height": 2736,
+      "sha256": "e19e662ecec7638753ae5963ee8391cd86da3712cb5a8753d301f52211ab23a8",
+      "derivation": {
+        "master": "any",
+        "scale": 0.56
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1206x2622.png",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "fdf863da4ef45322b09e9d3af5c1698ca5c656d64ba25befcc2bc06b0e3edf77",
+      "derivation": {
+        "master": "any",
+        "scale": 0.56
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1290x2796.png",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "e4a9789e00937f35f496047cf89471194eb4f82050237945150f36501b1ffe6e",
+      "derivation": {
+        "master": "any",
+        "scale": 0.56
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "sha256": "d09921202fa3fb087b80914d6503836ecb5d7e56e6bc33919cdb573ed8e8d184",
+      "derivation": {
+        "master": "any",
+        "scale": 0.56
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1284x2778.png",
+      "width": 1284,
+      "height": 2778,
+      "sha256": "9e9fabd3159ee374ae624657dc42411ed51997fa664b5c1caa8085ebe90916c5",
+      "derivation": {
+        "master": "any",
+        "scale": 0.56
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1170x2532.png",
+      "width": 1170,
+      "height": 2532,
+      "sha256": "963c01860e6603599aa7d6146b1f532539815d155c4ac28e53712715ea62ab1f",
+      "derivation": {
+        "master": "any",
+        "scale": 0.56
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1242x2688.png",
+      "width": 1242,
+      "height": 2688,
+      "sha256": "e45e1b3d021c1c0c2c0ea00445879eb94192b939aae47d9b6fcdbf2b75b20a3f",
+      "derivation": {
+        "master": "any",
+        "scale": 0.56
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-828x1792.png",
+      "width": 828,
+      "height": 1792,
+      "sha256": "08e75f7549567c35d69bef7271f14e0d7f5c0164bfd6513cc9da6d865b46935e",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1125x2436.png",
+      "width": 1125,
+      "height": 2436,
+      "sha256": "3b24c58104a8b02f16ab58db87b34fe5e668b00fad1b7be325ab4a9733885b02",
+      "derivation": {
+        "master": "any",
+        "scale": 0.56
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1242x2208.png",
+      "width": 1242,
+      "height": 2208,
+      "sha256": "cd579a85b0f356a98571f066c3a569a8e11a1e2df15d60e7b4f16d39cd26972f",
+      "derivation": {
+        "master": "any",
+        "scale": 0.56
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-750x1334.png",
+      "width": 750,
+      "height": 1334,
+      "sha256": "8c04bcde11d9cfa9b69f15bdd71d6cbd1d7d0351329bca540fd9c9b399128336",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-2064x2752.png",
+      "width": 2064,
+      "height": 2752,
+      "sha256": "f7b05167d5abf2f454284c566c6e1319f86fb7b4946caa68b3cb4b5a8ca81b50",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-2048x2732.png",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "101fa3eed1ab0d6aa2c7841bc70a038451ff49e286a2282db9cf69ffc8d64bc1",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1668x2420.png",
+      "width": 1668,
+      "height": 2420,
+      "sha256": "27a61680ae3e55901ce04c9b18e3391d685ebaf39879ea50b212681912a93fa9",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1668x2388.png",
+      "width": 1668,
+      "height": 2388,
+      "sha256": "c0d754f5b4a974cbb3352ea8a8ba113bad75d693cebc4b116efa4031be164567",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1668x2224.png",
+      "width": 1668,
+      "height": 2224,
+      "sha256": "961b4e7a9180935eb12c89c6fd00d91d0c1d4501eb9de73884a83b5f2120d56e",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1640x2360.png",
+      "width": 1640,
+      "height": 2360,
+      "sha256": "09c0993e50477231e671bab707da7bb4c0e50f3fca40cf58fba79a004a9c8658",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1620x2160.png",
+      "width": 1620,
+      "height": 2160,
+      "sha256": "6b96f838993826c44681a5c60b03f9d1fe721564cf66bfbb950c2833af65bb98",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1536x2048.png",
+      "width": 1536,
+      "height": 2048,
+      "sha256": "c722851ae5b0f1ab9164d0d189df783bd7ab4b6d28f7236cc5bd8cec0685c2e2",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    },
+    {
+      "surface": "ios startup image",
+      "path": "public/splash/ios-1488x2266.png",
+      "width": 1488,
+      "height": 2266,
+      "sha256": "8fbf4b5309eb5a3fedb52b48c3c3af652c4f3f25304d785d020a24f4b99c303f",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    },
+    {
+      "surface": "inline boot splash (index.html data uri)",
+      "path": "index.html#boot-splash-logo",
+      "width": 224,
+      "height": 224,
+      "sha256": "6086980c0ab51c9cd2baffd6af4333efc798f5a8329c4c5a02e48ee0ec4bd31c",
+      "derivation": {
+        "master": "any",
+        "scale": 0.3733
+      }
+    }
+  ]
+}
