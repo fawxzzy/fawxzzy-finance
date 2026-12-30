@@ -9,7 +9,7 @@
 //
 //   node scripts/fake-account-server.mjs [--port 5198]
 //
-// Control (tests drive these): POST /__control {"authorize":"ok|denied","token":"ok|fail","rest":"ok|down","user":"A|B"},
+// Control (tests drive these): POST /__control {"authorize":"ok|denied|login-page|notice-expired|notice-unavailable","token":"ok|fail","rest":"ok|down","user":"A|B"},
 // GET /__state (row counts per user/table, request log without bodies), POST /__control {"reset":true}.
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
@@ -25,7 +25,7 @@ const b64url = (value) => Buffer.from(typeof value === 'string' ? value : JSON.s
 
 export function createFakeAccountServer({ port = 5198, host = '127.0.0.1' } = {}) {
   const origin = `http://${host}:${port}`;
-  const control = { authorize: 'ok', token: 'ok', rest: 'ok', user: 'A' };
+  const control = { authorize: 'ok', token: 'ok', rest: 'ok', user: 'A', app: 'finance' };
   const tables = new Map();
   const log = [];
   const usedCodes = new Set();
@@ -113,9 +113,9 @@ export function createFakeAccountServer({ port = 5198, host = '127.0.0.1' } = {}
         usedCodes.clear();
         codes.clear();
         log.length = 0;
-        Object.assign(control, { authorize: 'ok', token: 'ok', rest: 'ok', user: 'A' });
+        Object.assign(control, { authorize: 'ok', token: 'ok', rest: 'ok', user: 'A', app: 'finance' });
       }
-      for (const key of ['authorize', 'token', 'rest', 'user']) if (typeof body[key] === 'string') control[key] = body[key];
+      for (const key of ['authorize', 'token', 'rest', 'user', 'app']) if (typeof body[key] === 'string') control[key] = body[key];
       json(res, 200, control);
       return;
     }
@@ -126,10 +126,48 @@ export function createFakeAccountServer({ port = 5198, host = '127.0.0.1' } = {}
       return;
     }
 
+    // authorize "login-page": like the real account host, a signed-out person first sees a sign-in page
+    // (/login?app=finance), and only its Sign in button sends the code back (scripts/standalone-proof.mjs).
+    if (path === '/login' && req.method === 'GET') {
+      const next = url.searchParams.get('next') ?? '';
+      const app = url.searchParams.get('app') ?? '';
+      log.push(`login page app=${app}`);
+      const safeNext = next.startsWith('/auth/v1/oauth/authorize?') ? next : '/';
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(
+        `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in (fake)</title>` +
+          `<main style="font:16px system-ui;padding:24px"><h1>Sign in to your Fawxzzy account</h1>` +
+          `<p data-testid="fake-login-app">App: ${app.replace(/[^a-z0-9-]/gi, '')}</p><p>Made-up account service for emulation proofs only.</p>` +
+          `<a href="${safeNext.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" style="display:inline-block;min-height:44px;padding:12px 20px;background:#222;color:#fff">Sign in</a></main>`,
+      );
+      return;
+    }
+
     if (path === '/auth/v1/oauth/authorize' && req.method === 'GET') {
+      if (control.authorize === 'login-page' && url.searchParams.get('approved') !== '1') {
+        const next = new URL(url);
+        next.searchParams.set('approved', '1');
+        const login = new URL('/login', origin);
+        login.searchParams.set('app', control.app);
+        login.searchParams.set('next', `${next.pathname}${next.search}`);
+        log.push('authorize login-page');
+        res.writeHead(302, { location: login.toString() }).end();
+        return;
+      }
       const redirect = url.searchParams.get('redirect_uri') ?? '';
       const state = url.searchParams.get('state') ?? '';
       const target = new URL(redirect);
+      // authorize "notice-expired" / "notice-unavailable": the host stopped the request, like FawxzzyWeb
+      // returnToAppSignIn -> oauthSignInNoticeUrl(app, notice): the app's registered redirect plus ?notice=, and
+      // nothing else (no code, state or error).
+      const stopped = /^notice-(expired|unavailable)$/.exec(control.authorize);
+      if (stopped) {
+        const back = new URL(`${target.origin}${target.pathname}`);
+        back.searchParams.set('notice', stopped[1]);
+        log.push(`authorize ${control.authorize}`);
+        res.writeHead(302, { location: back.toString() }).end();
+        return;
+      }
       log.push(`authorize ${control.authorize} method=${url.searchParams.get('code_challenge_method')}`);
       if (control.authorize === 'denied') {
         target.searchParams.set('error', 'access_denied');

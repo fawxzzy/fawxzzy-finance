@@ -4,7 +4,11 @@
 //
 // Switching accounts is a page reload, never an in-memory swap: the account's data lives only in memory and in
 // Supabase (never in IndexedDB or any cache), so a reload leaves nothing of one account visible to the next.
-import { createAccountClient, type AccountAuthErrorCategory, type AccountClient, type AccountClientOptions } from '@fawxzzy/app-kit/auth';
+import { AccountAuthError, createAccountClient, type AccountAuthErrorCategory, type AccountClient, type AccountClientOptions } from '@fawxzzy/app-kit/auth';
+import { hasPendingSignIn } from '../install/bypass';
+import { isAuthCallback } from '../install/gatePolicy';
+import { RETURN_NOTICE_CATEGORY } from './returnNotice';
+import { recordExplicitSignOut, runSignedOutLaunch, type LaunchContext } from './signedOutLaunch';
 import type { FinanceRepository } from '../data/repository';
 import { createSupabaseRepository, type FinanceDb } from '../data/supabase-repository';
 import { navigate } from '../shell/router';
@@ -27,6 +31,8 @@ export const SIGN_IN_PROBLEM: Record<AccountAuthErrorCategory, string> = {
   exchange_failed: 'Could not finish signing in. Check your connection and try again; the sign-in code only works once.',
 };
 
+/** A sign-in return with no record of the sign-in in this window (see bootWithAccount). */
+export const SIGN_IN_LOST = 'Signing in did not finish in this window, so you are still using this device only. Tap Sign in to try again.';
 export const SIGNED_OUT_ELSEWHERE = 'You were signed out, so changes made after that were not saved. Sign in again to carry on.';
 export const LOAD_FAILED = 'Could not open your bills from your account.';
 export const SAVE_FAILED_ACCOUNT = 'Could not save that to your account, so nothing was changed. Check your connection and try again.';
@@ -50,11 +56,19 @@ export interface AccountBootDeps {
   sessionStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   isOnline?: () => boolean;
   events?: Pick<Window, 'addEventListener'>;
+  /**
+   * This launch (installed or not, first URL, storage), from src/shell/bootstrap.tsx. With it a signed-out launch of
+   * the installed app leaves for the account host by itself (src/account/signedOutLaunch.ts); without it (unit tests
+   * of other paths) the boot never navigates on its own.
+   */
+  launch?: LaunchContext;
 }
 
 export interface AccountBoot {
   store: FinanceStore;
   view: AccountView;
+  /** True when the boot started the automatic sign-in hand-off: the page is on its way to the account host. */
+  leaving: boolean;
 }
 
 /** The one place Finance's account client is built: the app id, the registered client and redirect, the project. */
@@ -70,19 +84,47 @@ export async function bootWithAccount(config: AccountConfig, deps: AccountBootDe
   const events = deps.events ?? window;
 
   let problem: string | undefined;
+  // Read before the kit consumes the return: a sign-in return that arrives with NO pending record at all means this
+  // window lost its sessionStorage on the way (suspected for iOS home-screen apps; device-only, unverified), which the
+  // kit reports as a state mismatch. Say what actually happened instead of "started in another tab".
+  // The launch context carries the same sessionStorage the kit writes its pending record to; without it, no claim.
+  const hadPending = deps.launch ? hasPendingSignIn(deps.launch.session ?? undefined) : true;
   try {
     const result = await account.handleRedirect();
     if (result.status === 'signed-in') window.history.replaceState(null, '', result.returnPath);
-    if (result.status === 'failed') problem = SIGN_IN_PROBLEM[result.category];
+    if (result.status === 'failed') problem = result.category === 'state_mismatch' && !hadPending ? SIGN_IN_LOST : SIGN_IN_PROBLEM[result.category];
   } catch {
     problem = SIGN_IN_PROBLEM.authorization_unavailable;
   }
+  // The account host stopped this sign-in and sent the person back with ?notice= (src/account/returnNotice.ts, read
+  // and stripped in readLaunchContext). A sign-in return on the same URL wins: it was already ignored there.
+  const returnNotice = deps.launch?.returnNotice ?? null;
+  if (problem === undefined && returnNotice !== null) problem = SIGN_IN_PROBLEM[RETURN_NOTICE_CATEGORY[returnNotice]];
 
   const signIn = async (): Promise<void> => {
     await account.signIn(SIGN_IN_RETURN_PATH);
   };
 
   const session = account.getSession();
+  const launch = deps.launch;
+  if (launch) {
+    // A signed-out launch of the installed app: hand off to the account host, the same call as the Settings button.
+    const handoff = await runSignedOutLaunch({
+      launch,
+      hasSession: session !== null,
+      oauthCallback: isAuthCallback(launch.search),
+      signInProblem: problem !== undefined,
+      redirectUri: config.redirectUri,
+      begin: (returnPath) => account.signIn(returnPath),
+    });
+    if (handoff.status === 'navigating') {
+      // The page is leaving; main.tsx keeps the splash up (and opens the app if the navigation never happens).
+      return { store: deps.localStore(), view: { kind: 'signed-out', signIn }, leaving: true };
+    }
+    if (handoff.status === 'failed') {
+      problem = SIGN_IN_PROBLEM[handoff.error instanceof AccountAuthError ? handoff.error.category : 'authorization_unavailable'];
+    }
+  }
   if (!session) {
     const store = deps.localStore();
     let ended: string | null = null;
@@ -98,7 +140,7 @@ export async function bootWithAccount(config: AccountConfig, deps: AccountBootDe
     account.onChange((next) => {
       if (next) location.reload();
     });
-    return { store, view: { kind: 'signed-out', signIn } };
+    return { store, view: { kind: 'signed-out', signIn }, leaving: false };
   }
 
   const userId = session.user.id;
@@ -155,6 +197,7 @@ export async function bootWithAccount(config: AccountConfig, deps: AccountBootDe
 
   return {
     store,
+    leaving: false,
     view: {
       kind: 'signed-in',
       email: session.user.email,
@@ -163,6 +206,8 @@ export async function bootWithAccount(config: AccountConfig, deps: AccountBootDe
       sync: tracker.controller,
       async signOut() {
         signingOut = true;
+        // Chosen here: the next launches stay in the app (no automatic sign-in) until this person signs in again.
+        recordExplicitSignOut(launch?.local, launch?.now() ?? Date.now());
         await account.signOut();
       },
     },

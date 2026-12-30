@@ -1,16 +1,14 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
 import { initTheme } from '@fawxzzy/app-kit/theme';
 import '@fawxzzy/app-kit/theme/tokens.css';
 import '@fawxzzy/app-kit/layout/layout.css';
 import './styles/brand.css';
 import './styles/app.css';
 import './styles/install.css';
-import { App } from './App';
-import { createBoot } from './shell/bootstrap';
+import { createBoot, createLocalBoot } from './shell/bootstrap';
 import { dismissAfterFirstPaint, dismissBootSplash } from './boot/splash';
+import { mountFinance } from './boot/mount';
+import { bootTimeoutFor } from './boot/start';
 import { hasPendingSignIn, installGateExemptAtBoot } from './install/bypass';
-import { InstallGate } from './install/InstallGate';
 import { getInstallController } from './install/installController';
 
 const root = document.getElementById('root');
@@ -28,21 +26,22 @@ const installExempt = installGateExemptAtBoot({
   pendingSignIn: hasPendingSignIn(window.sessionStorage),
 });
 
-void createBoot()
-  .then((boot) => {
-    createRoot(root).render(
-      <StrictMode>
-        <InstallGate controller={installController} exempt={installExempt}>
-          <App store={boot.store} banner={boot.banner} trackDeviceClock={boot.trackDeviceClock} account={boot.account} accountSource={boot.accountSource} />
-        </InstallGate>
-      </StrictMode>,
-    );
-    dismissAfterFirstPaint();
-  })
-  .catch((error: unknown) => {
-    dismissBootSplash(); // never leave the splash over an error
-    throw error;
-  });
+// Installed or not decides whether a signed-out launch hands off to the account host (src/account/signedOutLaunch.ts).
+// Read from the kit controller, the one source of install state.
+void mountFinance({
+  element: root,
+  boot: () => createBoot({ standalone: installController.getState().standalone }),
+  localBoot: createLocalBoot,
+  installController,
+  installExempt,
+  afterFirstPaint: () => dismissAfterFirstPaint(),
+  dismissSplash: () => dismissBootSplash(),
+  // A sign-in return waits longer for its code exchange (src/boot/start.ts). Try again on the recovery screen reloads
+  // a URL the kit already scrubbed of code/state before its first await, so a used code is never replayed.
+  bootTimeoutMs: bootTimeoutFor(window.location.search),
+  reload: () => window.location.reload(),
+  report: (error) => console.error('[finance] start-up failed', error),
+});
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   void navigator.serviceWorker.register('/sw.js');
