@@ -5,7 +5,9 @@ import { createIndexedDbRepository, isIndexedDbAvailable } from '../data/indexed
 import { createMemoryRepository } from '../data/memory-repository';
 import { readAccountConfig, type AccountConfig } from '../account/config';
 import type { AccountSource, AccountView } from '../account/AccountContext';
+import { captureAndScrubReturnNotice } from '../account/returnNotice';
 import type { LaunchContext } from '../account/signedOutLaunch';
+import { isAuthCallback } from '../install/gatePolicy';
 import { testModeAllowed } from '../testmode/gate';
 import { localToday } from './clock';
 import { createFinanceStore, type FinanceStore } from './store';
@@ -36,11 +38,17 @@ const safeStorage = (read: () => Storage): Storage | null => {
   }
 };
 
-/** This launch, read once from the first URL before the account client consumes a sign-in return. */
+/**
+ * This launch, read once from the first URL before the account client consumes a sign-in return. The account host's
+ * `?notice=` (a stopped sign-in) is read and stripped here, before anything else runs (Mazer reads it the same way,
+ * before its boot); a sign-in return on the same URL wins, so then the key is only stripped.
+ */
 export function readLaunchContext({ standalone }: LaunchInput): LaunchContext {
+  const search = window.location.search;
   return {
     standalone,
-    search: window.location.search,
+    search,
+    returnNotice: captureAndScrubReturnNotice(window.location, window.history, { ignore: isAuthCallback(search) }),
     origin: window.location.origin,
     path: window.location.pathname,
     local: safeStorage(() => window.localStorage),

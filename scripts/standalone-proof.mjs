@@ -8,6 +8,9 @@
 //     2 tap Sign in -> back in the app, signed in (Settings shows the made-up email), address bar clean
 //     3 relaunch from the home screen -> stays in the app, still signed in, no second trip to the account host
 //     4 sign out, relaunch -> stays in the app (the person chose to sign out); Settings offers Sign in
+//     5-7 a sign-in that does not finish, each in a fresh installed app: the host stops it (?notice=expired), the
+//       account service is down and the window lost its sessionStorage (?notice=unavailable, no attempt record), the
+//       person cancels (?error&state) -> stays in the app with its notice and Sign in, no second trip, no loop
 //   --live [--base https://finance.fawxzzy.com]: cold launch only; it STOPS at the real account sign-in page and signs
 //     in nothing (no credentials anywhere in this script).
 //   --base <url> without --live: run the local steps against an already-running build that points at the fake account
@@ -150,8 +153,23 @@ async function readManifest() {
 }
 
 const browser = await pw[ENGINE].launch({ headless: true });
-const context = await browser.newContext({ userAgent: IOS_UA, viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: ENGINE !== 'firefox', hasTouch: true });
-await context.addInitScript(standaloneInit);
+/** A freshly installed home-screen app: its own empty storage, standalone on every load. */
+async function installedContext() {
+  const ctx = await browser.newContext({ userAgent: IOS_UA, viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: ENGINE !== 'firefox', hasTouch: true });
+  await ctx.addInitScript(standaloneInit);
+  return ctx;
+}
+const context = await installedContext();
+
+// The account kit's SIGN_IN_PROBLEM lines (src/account/boot.ts) the stopped returns must show, by the start of each.
+const STOPPED_RETURNS = [
+  { name: '5-notice-expired-return', label: 'stopped sign-in (?notice=expired)', authorize: 'notice-expired', path: '/', authorizeTrips: 1, text: 'Could not finish signing in. Please try again.' },
+  { name: '6-notice-unavailable-storage-lost', label: 'account service down, storage lost (?notice=unavailable)', authorize: 'notice-unavailable', path: '/?notice=unavailable', authorizeTrips: 0, text: 'The account service did not answer.' },
+  { name: '7-cancelled-return', label: 'cancelled on the account host (?error&state)', authorize: 'denied', path: '/', authorizeTrips: 1, text: 'Sign-in was cancelled or refused' },
+];
+
+/** Requests that reached the (fake) authorize endpoint since the last reset. */
+const authorizeCount = async () => (await (await fetch(`${fake.origin}/__state`)).json()).log.filter((line) => line.startsWith('authorize')).length;
 
 const onAccountHost = (raw) => {
   try {
@@ -192,8 +210,8 @@ async function snapshot(page, name, errors) {
 }
 
 /** A launch from the home-screen icon: a new page in the installed app's context, at the manifest start_url. */
-async function launch(name, path) {
-  const page = await context.newPage();
+async function launch(name, path, ctx = context) {
+  const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message.slice(0, 120)}`));
   page.on('console', (message) => {
@@ -289,6 +307,37 @@ try {
     await snapshot(third.page, '4b-settings-signed-out', third.errors);
     check('no unexpected console or page errors (relaunches)', second.errors.length + third.errors.length === 0, [...second.errors, ...third.errors].slice(0, 2).join(' | '));
     await third.page.close();
+
+    // 5-7. A sign-in that does NOT finish comes back to the app, each in a fresh installed app (new storage):
+    //   5 the account host stops the request (FawxzzyWeb returnToAppSignIn: /?notice=expired), sessionStorage kept;
+    //   6 /?notice=unavailable while the account service is down AND the window lost its sessionStorage on the hop
+    //     (no attempt record): the case that would loop with no back button if the notice did not keep the app;
+    //   7 the person cancels on the account host (?error=access_denied&state=..).
+    // Each must stay in the app with its plain-words notice and Sign in, a clean address bar and no second trip.
+    for (const run of STOPPED_RETURNS) {
+      await control({ reset: true, authorize: run.authorize, app: 'finance' });
+      const fresh = await installedContext();
+      const stop = await launch(run.name, run.path, fresh);
+      const shown = await stop.page
+        .getByText(run.text)
+        .first()
+        .waitFor({ timeout: 25000 })
+        .then(() => true, () => false);
+      await settle(stop.page, { expectLeave: false });
+      const authorizeBefore = await authorizeCount();
+      await stop.page.waitForTimeout(3000); // long enough for a second hand-off to start, if one were coming
+      const entry = await snapshot(stop.page, run.name, stop.errors);
+      const authorizeAfter = await authorizeCount();
+      check(`${run.label}: stays in the app`, entry.finalUrl.startsWith(BASE) && !entry.signInReached, entry.finalUrl);
+      check(`${run.label}: shows its notice (${run.text})`, shown, entry.text.slice(0, 120));
+      check(`${run.label}: the notice offers Sign in`, await stop.page.getByRole('button', { name: 'Sign in' }).first().isVisible().catch(() => false));
+      check(`${run.label}: #root has content`, entry.rootChildren > 0 && entry.textLength > 0, `${entry.rootChildren} children`);
+      check(`${run.label}: the address bar carries no notice, code, state or error`, !/[?&#](notice|code|state|error)=/.test(stop.page.url()), new URL(stop.page.url()).pathname);
+      check(`${run.label}: exactly ${run.authorizeTrips} trip(s) to the account host, no loop`, authorizeBefore === run.authorizeTrips && authorizeAfter === run.authorizeTrips, `${authorizeBefore} then ${authorizeAfter}`);
+      check(`${run.label}: no unexpected console or page errors`, stop.errors.length === 0, stop.errors.slice(0, 2).join(' | '));
+      await stop.page.close();
+      await fresh.close();
+    }
   } else {
     if (LIVE) check('live mode stops at the account sign-in page and signs in nothing', true, 'no credentials used');
     await first.page.close();
@@ -304,6 +353,11 @@ try {
   if (fake) await fake.close();
 }
 
+{
+  const measured = launches.filter((entry) => typeof entry.standalone === 'boolean');
+  const off = measured.filter((entry) => !(entry.standalone && entry.displayMode)).map((entry) => entry.name);
+  check('every launch ran as the installed app (measured per launch)', measured.length > 0 && off.length === 0, off.length ? `not standalone: ${off.join(',')}` : `${measured.length} launches`);
+}
 failed = checks.some((item) => !item.ok);
 const receipt = {
   schema: 'standalone-launch-receipt.v1',
@@ -314,7 +368,12 @@ const receipt = {
   sourceHead: headSha,
   engine: ENGINE,
   device: DEVICE,
-  standalone: true,
+  // Measured, not asserted: every recorded launch ran with both standalone signals (navigator.standalone and
+  // display-mode: standalone). False when any launch lacked them or nothing was measured.
+  standalone: (() => {
+    const measured = launches.filter((entry) => typeof entry.standalone === 'boolean');
+    return measured.length > 0 && measured.every((entry) => entry.standalone && entry.displayMode);
+  })(),
   launches,
   redirectedToAccount,
   returnedToApp: LIVE ? null : returnedToApp,

@@ -7,6 +7,7 @@
 import { AccountAuthError, createAccountClient, type AccountAuthErrorCategory, type AccountClient, type AccountClientOptions } from '@fawxzzy/app-kit/auth';
 import { hasPendingSignIn } from '../install/bypass';
 import { isAuthCallback } from '../install/gatePolicy';
+import { RETURN_NOTICE_CATEGORY } from './returnNotice';
 import { recordExplicitSignOut, runSignedOutLaunch, type LaunchContext } from './signedOutLaunch';
 import type { FinanceRepository } from '../data/repository';
 import { createSupabaseRepository, type FinanceDb } from '../data/supabase-repository';
@@ -95,6 +96,10 @@ export async function bootWithAccount(config: AccountConfig, deps: AccountBootDe
   } catch {
     problem = SIGN_IN_PROBLEM.authorization_unavailable;
   }
+  // The account host stopped this sign-in and sent the person back with ?notice= (src/account/returnNotice.ts, read
+  // and stripped in readLaunchContext). A sign-in return on the same URL wins: it was already ignored there.
+  const returnNotice = deps.launch?.returnNotice ?? null;
+  if (problem === undefined && returnNotice !== null) problem = SIGN_IN_PROBLEM[RETURN_NOTICE_CATEGORY[returnNotice]];
 
   const signIn = async (): Promise<void> => {
     await account.signIn(SIGN_IN_RETURN_PATH);

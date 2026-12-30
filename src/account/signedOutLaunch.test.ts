@@ -20,6 +20,7 @@ const NOW = 1_800_000_000_000;
 const base: SignedOutLaunchInput = {
   hasSession: false,
   oauthCallback: false,
+  returnNotice: false,
   signInProblem: false,
   standalone: true,
   redirectElsewhere: false,
@@ -45,7 +46,7 @@ const blockedStorage: LaunchStorage = {
 };
 
 function launch(overrides: Partial<LaunchContext> = {}): LaunchContext {
-  return { standalone: true, search: '', origin: 'https://finance.fawxzzy.com', path: '/', local: memoryStorage(), session: memoryStorage(), now: () => NOW, ...overrides };
+  return { standalone: true, search: '', returnNotice: null, origin: 'https://finance.fawxzzy.com', path: '/', local: memoryStorage(), session: memoryStorage(), now: () => NOW, ...overrides };
 }
 
 describe('decideSignedOutLaunch', () => {
@@ -56,6 +57,7 @@ describe('decideSignedOutLaunch', () => {
   it.each([
     ['hasSession', 'signed-in'],
     ['oauthCallback', 'oauth-callback'],
+    ['returnNotice', 'return-notice'],
     ['signInProblem', 'sign-in-problem'],
     ['redirectElsewhere', 'redirect-elsewhere'],
     ['explicitSignOut', 'explicit-sign-out'],
@@ -69,11 +71,17 @@ describe('decideSignedOutLaunch', () => {
   });
 
   it('first matching reason wins: a signed-in launch never redirects whatever else holds', () => {
-    const all = { hasSession: true, oauthCallback: true, signInProblem: true, standalone: false, redirectElsewhere: true, explicitSignOut: true, attemptInFlight: true };
+    const all = { hasSession: true, oauthCallback: true, returnNotice: true, signInProblem: true, standalone: false, redirectElsewhere: true, explicitSignOut: true, attemptInFlight: true };
     expect(decideSignedOutLaunch(all)).toEqual({ action: 'stay', reason: 'signed-in' });
     expect(decideSignedOutLaunch({ ...all, hasSession: false })).toEqual({ action: 'stay', reason: 'oauth-callback' });
-    expect(decideSignedOutLaunch({ ...all, hasSession: false, oauthCallback: false })).toEqual({ action: 'stay', reason: 'sign-in-problem' });
-    expect(decideSignedOutLaunch({ ...all, hasSession: false, oauthCallback: false, signInProblem: false })).toEqual({ action: 'stay', reason: 'not-installed' });
+    expect(decideSignedOutLaunch({ ...all, hasSession: false, oauthCallback: false })).toEqual({ action: 'stay', reason: 'return-notice' });
+    expect(decideSignedOutLaunch({ ...all, hasSession: false, oauthCallback: false, returnNotice: false })).toEqual({ action: 'stay', reason: 'sign-in-problem' });
+    expect(decideSignedOutLaunch({ ...all, hasSession: false, oauthCallback: false, returnNotice: false, signInProblem: false })).toEqual({ action: 'stay', reason: 'not-installed' });
+  });
+
+  it('return-notice sits right after oauth-callback, as in Mazer (a notice alone never redirects, even with no attempt record)', () => {
+    expect(decideSignedOutLaunch({ ...base, returnNotice: true })).toEqual({ action: 'stay', reason: 'return-notice' });
+    expect(decideSignedOutLaunch({ ...base, returnNotice: true, oauthCallback: true })).toEqual({ action: 'stay', reason: 'oauth-callback' });
   });
 });
 
@@ -142,6 +150,15 @@ describe('runSignedOutLaunch', () => {
     expect(await runSignedOutLaunch({ launch: ctx, hasSession: true, oauthCallback: false, signInProblem: false, redirectUri: REDIRECT, begin })).toEqual({ status: 'stay', reason: 'signed-in' });
     expect(ctx.local?.getItem(EXPLICIT_SIGN_OUT_KEY)).toBeNull();
     expect(ctx.session?.getItem(AUTO_SIGN_IN_ATTEMPT_KEY)).toBeNull();
+    expect(begin).not.toHaveBeenCalled();
+  });
+
+  it('a ?notice return with NO attempt record (iOS lost sessionStorage on the hop) stays: no second trip, no loop', async () => {
+    const begin = vi.fn(async () => undefined);
+    for (const notice of ['expired', 'unavailable'] as const) {
+      const result = await runSignedOutLaunch({ launch: launch({ returnNotice: notice }), hasSession: false, oauthCallback: false, signInProblem: false, redirectUri: REDIRECT, begin });
+      expect(result).toEqual({ status: 'stay', reason: 'return-notice' });
+    }
     expect(begin).not.toHaveBeenCalled();
   });
 

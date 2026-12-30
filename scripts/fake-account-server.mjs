@@ -9,7 +9,7 @@
 //
 //   node scripts/fake-account-server.mjs [--port 5198]
 //
-// Control (tests drive these): POST /__control {"authorize":"ok|denied|login-page","token":"ok|fail","rest":"ok|down","user":"A|B"},
+// Control (tests drive these): POST /__control {"authorize":"ok|denied|login-page|notice-expired|notice-unavailable","token":"ok|fail","rest":"ok|down","user":"A|B"},
 // GET /__state (row counts per user/table, request log without bodies), POST /__control {"reset":true}.
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
@@ -157,6 +157,17 @@ export function createFakeAccountServer({ port = 5198, host = '127.0.0.1' } = {}
       const redirect = url.searchParams.get('redirect_uri') ?? '';
       const state = url.searchParams.get('state') ?? '';
       const target = new URL(redirect);
+      // authorize "notice-expired" / "notice-unavailable": the host stopped the request, like FawxzzyWeb
+      // returnToAppSignIn -> oauthSignInNoticeUrl(app, notice): the app's registered redirect plus ?notice=, and
+      // nothing else (no code, state or error).
+      const stopped = /^notice-(expired|unavailable)$/.exec(control.authorize);
+      if (stopped) {
+        const back = new URL(`${target.origin}${target.pathname}`);
+        back.searchParams.set('notice', stopped[1]);
+        log.push(`authorize ${control.authorize}`);
+        res.writeHead(302, { location: back.toString() }).end();
+        return;
+      }
       log.push(`authorize ${control.authorize} method=${url.searchParams.get('code_challenge_method')}`);
       if (control.authorize === 'denied') {
         target.searchParams.set('error', 'access_denied');

@@ -14,6 +14,7 @@
 //  - an explicit sign-out flag (localStorage): after Sign out in Settings, launches stay in the app until the person
 //    signs in again. A launch must never silently send someone back to sign-in right after they chose to sign out.
 // Everything here is pure or storage-injected (no window), so every branch has a unit test.
+import type { ReturnNotice } from './returnNotice';
 
 /** sessionStorage: `{ at: <epoch ms> }`, written just before leaving for the account host. */
 export const AUTO_SIGN_IN_ATTEMPT_KEY = 'fawxzzy.finance.auth.auto-sign-in-attempt.v1';
@@ -27,6 +28,7 @@ export const AUTO_SIGN_IN_NAVIGATION_TIMEOUT_MS = 10_000;
 export type SignedOutLaunchStayReason =
   | 'signed-in'
   | 'oauth-callback'
+  | 'return-notice'
   | 'sign-in-problem'
   | 'not-installed'
   | 'redirect-elsewhere'
@@ -38,6 +40,11 @@ export interface SignedOutLaunchInput {
   hasSession: boolean;
   /** The launch URL carried a sign-in return (`?code&state` or `?error&state`). */
   oauthCallback: boolean;
+  /**
+   * The account host sent the person back with `?notice=expired|unavailable` (src/account/returnNotice.ts, Mazer's
+   * `return-notice`): the host already stopped this sign-in, so leaving again could loop (no back button when installed).
+   */
+  returnNotice: boolean;
   /** The boot already has a sign-in problem to show (a failed return); leaving again would hide it or loop. */
   signInProblem: boolean;
   /** Running as the installed app (kit `isStandalone`): the install gate is lifted. A browser tab gets /install. */
@@ -56,6 +63,7 @@ export type SignedOutLaunchDecision = { action: 'redirect' } | { action: 'stay';
 export function decideSignedOutLaunch(input: SignedOutLaunchInput): SignedOutLaunchDecision {
   if (input.hasSession) return { action: 'stay', reason: 'signed-in' };
   if (input.oauthCallback) return { action: 'stay', reason: 'oauth-callback' };
+  if (input.returnNotice) return { action: 'stay', reason: 'return-notice' };
   if (input.signInProblem) return { action: 'stay', reason: 'sign-in-problem' };
   if (!input.standalone) return { action: 'stay', reason: 'not-installed' };
   if (input.redirectElsewhere) return { action: 'stay', reason: 'redirect-elsewhere' };
@@ -119,6 +127,8 @@ export interface LaunchContext {
   standalone: boolean;
   /** `location.search` at boot, read BEFORE the account client consumes a sign-in return. */
   search: string;
+  /** The account host's `?notice=` on the first URL (read and stripped once at boot), or null. */
+  returnNotice: ReturnNotice | null;
   /** `location.origin` at boot. */
   origin: string;
   /** `location.pathname` at boot: where the account host sends the person back to. */
@@ -163,6 +173,7 @@ export async function runSignedOutLaunch(deps: SignedOutLaunchDeps): Promise<Sig
   const decision = decideSignedOutLaunch({
     hasSession: deps.hasSession,
     oauthCallback: deps.oauthCallback,
+    returnNotice: launch.returnNotice !== null,
     signInProblem: deps.signInProblem,
     standalone: launch.standalone,
     redirectElsewhere: originOf(deps.redirectUri) !== launch.origin,

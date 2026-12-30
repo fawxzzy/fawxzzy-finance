@@ -6,6 +6,7 @@ import { createMemoryRepository } from '../data/memory-repository';
 import { createFinanceStore } from '../shell/store';
 import { SIGN_IN_LOST, SIGN_IN_PROBLEM, bootWithAccount } from './boot';
 import { CONFIG, fakeBrowser, okToken } from './fake-browser';
+import { RETURN_NOTICE_CATEGORY, parseReturnNotice } from './returnNotice';
 import { AUTO_SIGN_IN_ATTEMPT_KEY, EXPLICIT_SIGN_OUT_KEY, type LaunchContext } from './signedOutLaunch';
 
 const TODAY = '2027-01-18';
@@ -21,6 +22,7 @@ function setup(standalone = true) {
   const launch = (search = ''): LaunchContext => ({
     standalone,
     search,
+    returnNotice: parseReturnNotice(search),
     origin: 'https://finance.fawxzzy.com',
     path: '/',
     local: storageOf(browser.local),
@@ -97,6 +99,41 @@ describe('signed-out launch of the installed app', () => {
     expect(back.store.getState().notice?.text).toBe(SIGN_IN_LOST);
     expect(back.store.getState().notice?.action?.label).toBe('Sign in');
     expect(browser.tokenBodies).toHaveLength(0);
+    expect(browser.location.assign).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['expired', SIGN_IN_PROBLEM.callback_malformed],
+    ['unavailable', SIGN_IN_PROBLEM.authorization_unavailable],
+  ] as const)('the account host stops the sign-in (?notice=%s): stays in the app with its notice and Sign in; no second redirect', async (notice, text) => {
+    const { browser, deps } = setup();
+    await bootWithAccount(CONFIG, deps());
+    expect(browser.location.assign).toHaveBeenCalledTimes(1);
+    // FawxzzyWeb oauthSignInNoticeUrl('finance', notice): https://finance.fawxzzy.com/?notice=<notice>
+    const back = await bootWithAccount(CONFIG, deps(`?notice=${notice}`));
+    expect(back.leaving).toBe(false);
+    expect(back.view.kind).toBe('signed-out');
+    expect(back.store.getState().notice?.text).toBe(text);
+    expect(back.store.getState().notice?.text).toBe(SIGN_IN_PROBLEM[RETURN_NOTICE_CATEGORY[notice]]);
+    expect(back.store.getState().notice?.action?.label).toBe('Sign in');
+    expect(browser.location.assign).toHaveBeenCalledTimes(1);
+    expect(browser.tokenBodies).toHaveLength(0);
+  });
+
+  it('a ?notice=unavailable return after iOS dropped sessionStorage (no attempt record) still stays: no loop while the account service is down', async () => {
+    const { browser, deps } = setup();
+    await bootWithAccount(CONFIG, deps());
+    browser.session.clear();
+    const back = await bootWithAccount(CONFIG, deps('?notice=unavailable'));
+    expect(back.leaving).toBe(false);
+    expect(back.store.getState().notice?.text).toBe(SIGN_IN_PROBLEM.authorization_unavailable);
+    expect(browser.location.assign).toHaveBeenCalledTimes(1);
+  });
+
+  it('an unknown ?notice value shows nothing and does not block the normal hand-off', async () => {
+    const { browser, deps } = setup();
+    const boot = await bootWithAccount(CONFIG, deps('?notice=bogus'));
+    expect(boot.leaving).toBe(true);
     expect(browser.location.assign).toHaveBeenCalledTimes(1);
   });
 
