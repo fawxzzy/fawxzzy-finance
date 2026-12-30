@@ -32,7 +32,7 @@ export const SIGN_IN_PROBLEM: Record<AccountAuthErrorCategory, string> = {
 
 /** A sign-in return with no record of the sign-in in this window (see bootWithAccount). */
 export const SIGN_IN_LOST = 'Signing in did not finish in this window, so you are still using this device only. Tap Sign in to try again.';
-export const SIGNED_OUT_ELSEWHERE ='You were signed out, so changes made after that were not saved. Sign in again to carry on.';
+export const SIGNED_OUT_ELSEWHERE = 'You were signed out, so changes made after that were not saved. Sign in again to carry on.';
 export const LOAD_FAILED = 'Could not open your bills from your account.';
 export const SAVE_FAILED_ACCOUNT = 'Could not save that to your account, so nothing was changed. Check your connection and try again.';
 export const IMPORT_OFFER_NOTICE = 'This device holds bills from before you signed in. Settings lets you move them into your account or start fresh.';

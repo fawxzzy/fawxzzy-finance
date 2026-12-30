@@ -9,7 +9,7 @@ export const BOOT_RECOVERY_COPY: Record<BootRecoveryReason, { title: string; tex
 };
 
 /**
- * What the page shows when the start-up hung or failed (src/boot/start.tsx), so the root is never left empty behind a
+ * What the page shows when the start-up hung or failed (src/boot/start.ts), so the root is never left empty behind a
  * dismissed splash. Same logo and canvas as the loading state; two 44px actions.
  */
 export function BootRecovery({ reason, onRetry, onContinue }: { reason: BootRecoveryReason; onRetry(): void; onContinue(): void }) {

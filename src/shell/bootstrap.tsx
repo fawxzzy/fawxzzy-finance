@@ -60,7 +60,7 @@ function accountConfig(): AccountConfig | null {
 
 /**
  * The device-only app with no account at all: what "Continue without an account" on the boot recovery screen opens
- * when the normal boot hung or failed (src/boot/start.tsx). Same local store as a signed-out boot.
+ * when the normal boot hung or failed (src/boot/start.ts). Same local store as a signed-out boot.
  */
 export function createLocalBoot(): Boot {
   return { store: localBootParts().localStore(), trackDeviceClock: true };
