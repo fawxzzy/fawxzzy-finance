@@ -20,6 +20,7 @@ import { homedir } from 'node:os';
 import { createFakeAccountServer, FAKE_USERS } from './fake-account-server.mjs';
 import { makeSampleData } from '../src/domain/index.ts';
 import { localToday } from '../src/shell/clock.ts';
+import { EXPLICIT_SIGN_OUT_KEY } from '../src/account/signedOutLaunch.ts';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
@@ -144,7 +145,11 @@ async function run(engine, width) {
 
   try {
     await control({ reset: true });
-    // 1. Signed out: no account, device data only.
+    // 1. Signed out: no account, device data only. A signed-out launch of the installed app now leaves for the account
+    // host by itself (src/account/signedOutLaunch.ts, proved in scripts/standalone-proof.mjs); this proof is about the
+    // Settings button, so it starts as a person who chose to sign out earlier (the record that keeps them in the app).
+    await page.goto(`${BASE}/app-version.json`, { waitUntil: 'load' });
+    await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ at: Date.now() })), EXPLICIT_SIGN_OUT_KEY);
     await page.goto(`${BASE}/settings`, { waitUntil: 'load' });
     await page.locator('h1', { hasText: 'Settings' }).first().waitFor();
     await seedDevice(page);

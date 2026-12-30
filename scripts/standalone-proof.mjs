@@ -279,8 +279,12 @@ try {
     check('after choosing Sign out, a relaunch stays in the app', !afterOut.signInReached, afterOut.finalUrl);
     check('after Sign out, the relaunch shows the app (#root has content)', afterOut.rootChildren > 0 && afterOut.textLength > 0, `${afterOut.rootChildren} children`);
     await third.page.goto(`${BASE}/settings`, { waitUntil: 'load' });
-    const signInThere = await third.page.getByRole('button', { name: 'Sign in with Fawxzzy account' }).isVisible({ timeout: 15000 }).catch(() => false);
+    const signInThere = await third.page
+      .getByRole('button', { name: 'Sign in with Fawxzzy account' })
+      .waitFor({ timeout: 15000 })
+      .then(() => true, () => false);
     check('after Sign out, Settings offers Sign in', signInThere);
+    await snapshot(third.page, '4b-settings-signed-out', third.errors);
     check('no unexpected console or page errors (relaunches)', second.errors.length + third.errors.length === 0, [...second.errors, ...third.errors].slice(0, 2).join(' | '));
     await third.page.close();
   } else {
