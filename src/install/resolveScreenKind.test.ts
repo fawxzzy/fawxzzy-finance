@@ -48,7 +48,7 @@ describe('resolveInstallScreenKind parity with Fitness', () => {
   });
 
   it('covers all eight kinds', () => {
-    expect(new Set(rows.map((row) => row.kind))).toEqual(new Set(INSTALL_SCREEN_KINDS.filter((kind) => kind !== 'unsupported' || true)));
+    expect(new Set(rows.map((row) => row.kind))).toEqual(new Set(INSTALL_SCREEN_KINDS));
     expect(INSTALL_SCREEN_KINDS).toHaveLength(8);
   });
 
