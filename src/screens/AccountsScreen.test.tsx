@@ -178,15 +178,16 @@ describe('Accounts: payoff', () => {
 });
 
 describe('reaching the screen', () => {
-  it('Settings links to Accounts and Set-asides, and the title and tab follow', async () => {
-    window.history.replaceState(null, '', '/settings');
+  it('Settings links to Accounts and Set-asides, and the title, back link and tab follow', async () => {
+    window.history.replaceState(null, '', '/settings?nav=tabs');
     const store = createFinanceStore({ repository: createMemoryRepository(makeSampleData(TODAY, 'basic')), today: TODAY, sampleData: makeSampleData });
     render(<App store={store} />);
     await screen.findByRole('heading', { name: 'Money plan' });
     await click(screen.getByRole('link', { name: /Accounts and balances/ }));
     expect(await screen.findByRole('heading', { name: 'Accounts', level: 1 })).toBeTruthy();
     expect(window.location.pathname).toBe('/accounts');
-    expect(screen.getByRole('link', { name: /Settings/ }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Back to Settings' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Settings$/ }).getAttribute('aria-current')).toBe('page');
   });
 });
 

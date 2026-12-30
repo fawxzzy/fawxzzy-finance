@@ -496,7 +496,8 @@ describe('theme colours from the icon: lime replaces mint, contrast holds in bot
     expect(brandLight('fx-accent')).toEqual(BRAND.limeInkRgb);
     expect(brandLight('fx-accent-strong')).toEqual(BRAND.limeInkStrongRgb);
     expect(triplet(brandCss, '@media (prefers-color-scheme: light)', 'fx-accent')).toEqual(BRAND.limeInkRgb);
-    expect(text('src/main.tsx')).toMatch(/import '@fawxzzy\/app-kit\/layout\/layout\.css';\nimport '\.\/styles\/brand\.css';/);
+    // brand.css comes after every kit stylesheet (layout, menu, fonts) so its accent wins, and before the app's own CSS.
+    expect(text('src/main.tsx')).toMatch(/import '@fawxzzy\/app-kit\/layout\/layout\.css';\n(?:import '@fawxzzy\/app-kit\/[\w/-]+\.css';\n)*import '\.\/styles\/brand\.css';\nimport '\.\/styles\/app\.css';/);
   });
 
   it('meets 4.5:1 for text and 3:1 for UI in the dark and the light theme', () => {

@@ -1,6 +1,7 @@
 /* Install screen (Auth Surface family, the install subset). Same anatomy and measurements as Fitness's `.fx-auth`
    family in src/app/globals.css; every colour is a token the Finance install config injects on the root element
-   (--fx-base, --fx-ac, --fx-primary, --fx-text, --fx-on-primary), so nothing here names a brand. Everything is scoped
+   (--fx-base, --fx-ac, --fx-primary, --fx-text, --fx-on-primary), so nothing here names a brand. Each falls back to
+   the matching app-kit token (--fx-canvas, --fx-accent, --fx-on-accent, --fx-font-sans) when the config omits it. Everything is scoped
    under `.fx-auth`, and the button is `.fx-auth-dock` because the app-kit layout already owns `.fx-dock` (the tab bar). */
 
 .fx-auth {
@@ -14,9 +15,10 @@
   min-height: 100dvh;
   width: 100%;
   overflow: hidden;
-  background: var(--fx-base);
+  background: var(--fx-base, rgb(var(--fx-canvas)));
   color: rgb(var(--fx-text));
-  font-family: "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  /* Kit font token (self-hosted Geist from @fawxzzy/app-kit/fonts.css), same face as the app screens. */
+  font-family: var(--fx-font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -25,7 +27,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: 380px;
-  background: radial-gradient(70% 70% at 50% 0%, rgb(var(--fx-ac) / 0.16), transparent 72%);
+  background: radial-gradient(70% 70% at 50% 0%, rgb(var(--fx-ac, var(--fx-accent)) / 0.16), transparent 72%);
   pointer-events: none;
   z-index: 0;
 }
@@ -60,7 +62,7 @@
      shows between this clip and the tile's superellipse corner. The radius only shapes the glow. */
   border-radius: 22.4%;
   object-fit: cover;
-  box-shadow: 0 0 34px rgb(var(--fx-ac) / 0.24);
+  box-shadow: 0 0 34px rgb(var(--fx-ac, var(--fx-accent)) / 0.24);
   flex: none;
 }
 
@@ -68,7 +70,7 @@
   width: 60px;
   height: 60px;
   margin: 0 auto 14px;
-  box-shadow: 0 0 24px rgb(var(--fx-ac) / 0.2);
+  box-shadow: 0 0 24px rgb(var(--fx-ac, var(--fx-accent)) / 0.2);
 }
 
 .fx-auth .fx-kick {
@@ -80,7 +82,7 @@
   font-weight: 500;
   letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: rgb(var(--fx-ac));
+  color: rgb(var(--fx-ac, var(--fx-accent)));
 }
 
 .fx-auth .fx-ttl {
@@ -168,7 +170,7 @@
   height: 13px;
   border-radius: 2px;
   transform: translateY(-50%);
-  background: rgb(var(--fx-ac) / 0.5);
+  background: rgb(var(--fx-ac, var(--fx-accent)) / 0.5);
 }
 
 .fx-auth .fx-legal a {
@@ -190,7 +192,7 @@
 
 .fx-auth .fx-legal a:focus-visible,
 .fx-auth .fx-auth-dock:focus-visible {
-  outline: 2px solid rgb(var(--fx-ac));
+  outline: 2px solid rgb(var(--fx-ac, var(--fx-accent)));
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -207,12 +209,12 @@
   padding: 0 20px;
   border: 0;
   border-radius: 29px;
-  background: rgb(var(--fx-primary));
+  background: rgb(var(--fx-primary, var(--fx-accent)));
   box-shadow: none;
   font: inherit;
   font-size: 17px;
   font-weight: 600;
-  color: var(--fx-on-primary);
+  color: var(--fx-on-primary, rgb(var(--fx-on-accent)));
   text-decoration: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -273,7 +275,7 @@
   gap: 16px;
   align-items: center;
   padding: 16px 4px;
-  border-bottom: 1px solid rgb(var(--fx-ac) / 0.18);
+  border-bottom: 1px solid rgb(var(--fx-ac, var(--fx-accent)) / 0.18);
   text-align: left;
   font-size: 17px;
   line-height: 1.35;
@@ -290,11 +292,11 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border: 1px solid rgb(var(--fx-ac) / 0.7);
+  border: 1px solid rgb(var(--fx-ac, var(--fx-accent)) / 0.7);
   border-radius: 50%;
   font-size: 15px;
   font-weight: 600;
-  color: rgb(var(--fx-ac));
+  color: rgb(var(--fx-ac, var(--fx-accent)));
 }
 
 .fx-auth .fx-steps svg {
@@ -304,7 +306,7 @@
   /* No right margin: the icon is often followed by "." or ",". */
   margin: 0 0 0 3px;
   vertical-align: -4px;
-  color: rgb(var(--fx-ac));
+  color: rgb(var(--fx-ac, var(--fx-accent)));
 }
 
 @media (prefers-reduced-motion: reduce) {

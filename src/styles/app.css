@@ -21,18 +21,62 @@ p {
   flex: none;
 }
 
-/* Header */
+/* Header: [back] title / app name [quick buttons + menu toggle]. The menu itself is app-kit menu.css. */
 .fx-header {
+  gap: var(--fx-space-2);
+}
+.app-heading {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: baseline;
   justify-content: space-between;
+  gap: var(--fx-space-2);
+}
+[data-nav='menu'] .app-heading {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
 }
 .app-title {
+  overflow: hidden;
   font-size: var(--fx-text-xl);
   line-height: var(--fx-leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .app-name {
+  flex: none;
   color: rgb(var(--fx-muted));
   font-size: var(--fx-text-xs);
   letter-spacing: 0.04em;
+}
+/* Back to the section (child screens only): chevron + section name, 44px tall, pulled into the gutter. */
+.back-link {
+  flex: none;
+  gap: 2px;
+  margin-inline-start: calc(var(--fx-space-2) * -1);
+  padding: 0 var(--fx-space-2) 0 0;
+  font-size: var(--fx-text-sm);
+}
+.back-link .icon {
+  width: 20px;
+  height: 20px;
+}
+/* With a back button the header names the screen; the app name gives way. */
+.back-link + .app-heading .app-name {
+  display: none;
+}
+/* Finance icons are 22px; the menu rows and quick buttons draw them at the kit's 20px. */
+.fx-menu-icon > .icon,
+.fx-menu-quick-link > .icon {
+  width: 20px;
+  height: 20px;
+}
+/* No dock in the menu variant: the last row clears the home indicator. */
+[data-nav='menu'] .fx-content {
+  padding-bottom: calc(var(--fx-space-4) + var(--fx-safe-bottom));
 }
 
 /* Bottom nav */
@@ -51,6 +95,22 @@ p {
 .dock-link[aria-current='page'] {
   color: rgb(var(--fx-accent));
   font-weight: var(--fx-weight-bold);
+}
+/* Current tab: a short accent bar above the icon, the same marker the menu's current row uses. */
+.dock-link {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+.dock-link[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 24px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: rgb(var(--fx-accent));
+  transform: translateX(-50%);
 }
 
 a:focus-visible,
@@ -439,11 +499,26 @@ button.row {
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 50;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgb(0 0 0 / 0.55);
+  background: rgb(var(--fx-canvas-deep) / 0.6);
+  animation: fin-fade var(--fx-motion-panel) ease-out;
+}
+.sheet-backdrop > .sheet {
+  animation: fin-sheet-up var(--fx-motion-panel) cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes fin-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fin-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0.4;
+  }
 }
 .sheet {
   width: 100%;
@@ -509,8 +584,50 @@ button.row {
   padding-left: var(--fx-space-5);
 }
 
+/* Pressed states (phones have no hover): every tappable surface answers the finger. Hover only where a pointer hovers. */
+.btn,
+.dock-link,
+.row,
+.ed-choice,
+.text-link {
+  transition: background-color var(--fx-motion-instant) ease, transform var(--fx-motion-instant) ease, opacity var(--fx-motion-instant) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+  filter: brightness(1.12);
+}
+.btn-quiet:active:not(:disabled) {
+  background: rgb(var(--fx-accent) / 0.12);
+}
+.dock-link:active,
+.row:active,
+.ed-choice:active {
+  background: rgb(var(--fx-text) / 0.08);
+}
+.text-link:active {
+  opacity: 0.7;
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+  .dock-link:hover,
+  .row:hover {
+    background: rgb(var(--fx-text) / 0.04);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .swipe-face {
+  .swipe-face,
+  .btn,
+  .dock-link,
+  .row,
+  .ed-choice,
+  .text-link {
     transition: none;
+  }
+  .sheet-backdrop,
+  .sheet-backdrop > .sheet {
+    animation: none;
   }
 }

@@ -1,6 +1,8 @@
 import { initTheme } from '@fawxzzy/app-kit/theme';
 import '@fawxzzy/app-kit/theme/tokens.css';
 import '@fawxzzy/app-kit/layout/layout.css';
+import '@fawxzzy/app-kit/menu/menu.css';
+import '@fawxzzy/app-kit/fonts/fonts.css';
 import './styles/brand.css';
 import './styles/app.css';
 import './styles/install.css';
