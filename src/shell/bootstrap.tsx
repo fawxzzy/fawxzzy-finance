@@ -5,6 +5,7 @@ import { createIndexedDbRepository, isIndexedDbAvailable } from '../data/indexed
 import { createMemoryRepository } from '../data/memory-repository';
 import { readAccountConfig, type AccountConfig } from '../account/config';
 import type { AccountSource, AccountView } from '../account/AccountContext';
+import type { LaunchContext } from '../account/signedOutLaunch';
 import { testModeAllowed } from '../testmode/gate';
 import { localToday } from './clock';
 import { createFinanceStore, type FinanceStore } from './store';
@@ -18,6 +19,34 @@ export interface Boot {
   account?: AccountView;
   /** Test mode only: an account view that can change while the app runs (the Test tools account switcher). */
   accountSource?: AccountSource;
+  /** The boot started the automatic sign-in hand-off (installed app, signed out): the page is leaving for the account host. */
+  leaving?: boolean;
+}
+
+/** What createBoot needs to know about this launch beyond the URL; main.tsx reads it from the kit install controller. */
+export interface LaunchInput {
+  standalone: boolean;
+}
+
+const safeStorage = (read: () => Storage): Storage | null => {
+  try {
+    return read();
+  } catch {
+    return null;
+  }
+};
+
+/** This launch, read once from the first URL before the account client consumes a sign-in return. */
+export function readLaunchContext({ standalone }: LaunchInput): LaunchContext {
+  return {
+    standalone,
+    search: window.location.search,
+    origin: window.location.origin,
+    path: window.location.pathname,
+    local: safeStorage(() => window.localStorage),
+    session: safeStorage(() => window.sessionStorage),
+    now: () => Date.now(),
+  };
 }
 
 /** Null (local-only) unless the build carries both Supabase values; a malformed value also means local-only. */
@@ -29,14 +58,15 @@ function accountConfig(): AccountConfig | null {
   }
 }
 
-export async function createBoot(): Promise<Boot> {
-  // Literal build checks so a production build (no flag) drops the test-mode chunk entirely.
-  if (import.meta.env.DEV || import.meta.env.VITE_TEST_MODE === '1') {
-    if (testModeAllowed({ dev: import.meta.env.DEV, buildFlag: import.meta.env.VITE_TEST_MODE, search: window.location.search })) {
-      const { bootTestMode } = await import('../testmode/boot');
-      return bootTestMode(window.location.search);
-    }
-  }
+/**
+ * The device-only app with no account at all: what "Continue without an account" on the boot recovery screen opens
+ * when the normal boot hung or failed (src/boot/start.tsx). Same local store as a signed-out boot.
+ */
+export function createLocalBoot(): Boot {
+  return { store: localBootParts().localStore(), trackDeviceClock: true };
+}
+
+function localBootParts() {
   const persistent = isIndexedDbAvailable();
   const localRepository = persistent ? createIndexedDbRepository() : createMemoryRepository();
   const localStore = (): FinanceStore => {
@@ -46,12 +76,25 @@ export async function createBoot(): Promise<Boot> {
     }
     return store;
   };
+  return { persistent, localRepository, localStore };
+}
+
+export async function createBoot(launchInput: LaunchInput = { standalone: false }): Promise<Boot> {
+  // Literal build checks so a production build (no flag) drops the test-mode chunk entirely.
+  if (import.meta.env.DEV || import.meta.env.VITE_TEST_MODE === '1') {
+    if (testModeAllowed({ dev: import.meta.env.DEV, buildFlag: import.meta.env.VITE_TEST_MODE, search: window.location.search })) {
+      const { bootTestMode } = await import('../testmode/boot');
+      return bootTestMode(window.location.search);
+    }
+  }
+  const launch = readLaunchContext(launchInput);
+  const { persistent, localRepository, localStore } = localBootParts();
   const config = accountConfig();
   if (config) {
     // Loaded only when the build has sign-in, so a local-only build carries none of it at run time.
     const { bootWithAccount } = await import('../account/boot');
-    const started = await bootWithAccount(config, { localStore, local: persistent ? localRepository : null, today: localToday() });
-    return { store: started.store, trackDeviceClock: true, account: started.view };
+    const started = await bootWithAccount(config, { localStore, local: persistent ? localRepository : null, today: localToday(), launch });
+    return { store: started.store, trackDeviceClock: true, account: started.view, leaving: started.leaving };
   }
   return { store: localStore(), trackDeviceClock: true };
 }

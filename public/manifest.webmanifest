@@ -1,8 +1,10 @@
 {
+  "id": "/",
   "name": "Fawxzzy Finance",
   "short_name": "Finance",
   "description": "A bills app: what is due, what is left.",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "start_url": "/",
   "scope": "/",
   "theme_color": "#060809",
