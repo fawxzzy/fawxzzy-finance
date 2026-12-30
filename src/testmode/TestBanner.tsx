@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { addDays, isValidIsoDate, SAMPLE_PRESETS, type SamplePreset } from '../domain';
 import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
+import { TEST_ACCOUNT_STATES, type TestAccount, type TestAccountState } from './account-states';
 import { runPlaythrough, type PlaythroughReport } from './playthrough';
 
 /** Shown only in test mode: says so on every screen, and holds the date, sample and playthrough tools. */
-export function TestBanner() {
+export function TestBanner({ account }: { account?: TestAccount }) {
   const store = useFinanceStore();
   const { today } = useFinanceState();
   const [open, setOpen] = useState(false);
@@ -12,6 +13,11 @@ export function TestBanner() {
   const [preset, setPreset] = useState<SamplePreset>('basic');
   const [report, setReport] = useState<PlaythroughReport | null>(null);
   const [running, setRunning] = useState(false);
+  const accountState = useSyncExternalStore(
+    account ? account.subscribe : () => () => undefined,
+    () => account?.state() ?? 'local-only',
+    () => 'local-only',
+  );
 
   return (
     <section className="test-banner" aria-label="Test mode">
@@ -58,6 +64,27 @@ export function TestBanner() {
               Load
             </button>
           </div>
+          {account ? (
+            <div className="test-row">
+              <label className="field">
+                <span className="field-label">Account state</span>
+                <select
+                  className="input"
+                  value={accountState}
+                  onChange={(event) => {
+                    const next = event.target.value as TestAccountState;
+                    account.set(next);
+                  }}
+                >
+                  {TEST_ACCOUNT_STATES.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ) : null}
           <div className="test-row">
             <button
               type="button"

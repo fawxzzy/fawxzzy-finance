@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { createIndexedDbRepository, isIndexedDbAvailable } from '../data/indexeddb-repository';
 import { createMemoryRepository } from '../data/memory-repository';
 import { readAccountConfig, type AccountConfig } from '../account/config';
-import type { AccountView } from '../account/AccountContext';
+import type { AccountSource, AccountView } from '../account/AccountContext';
 import { testModeAllowed } from '../testmode/gate';
 import { localToday } from './clock';
 import { createFinanceStore, type FinanceStore } from './store';
@@ -16,6 +16,8 @@ export interface Boot {
   trackDeviceClock: boolean;
   /** Absent in local-only builds and test mode: no sign-in UI at all. */
   account?: AccountView;
+  /** Test mode only: an account view that can change while the app runs (the Test tools account switcher). */
+  accountSource?: AccountSource;
 }
 
 /** Null (local-only) unless the build carries both Supabase values; a malformed value also means local-only. */

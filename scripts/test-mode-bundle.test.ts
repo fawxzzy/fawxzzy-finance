@@ -40,9 +40,12 @@ describe('test mode in the build', () => {
       expect(prod).not.toContain('__finance');
       expect(prod).not.toContain('Made-up sample data');
       expect(prod).not.toContain('Sample Paycheck');
+      // The account-state switcher (fake signed-in views) is test mode too: no made-up email or state ids in production.
+      for (const text of ['person@example.test', 'sign-in-refused', 'import-offer-problem', 'Account state']) expect(prod, text).not.toContain(text);
       expect(prod.length).toBeGreaterThan(10_000); // it really built the app
       const flagged = await buildTo('flagged', '1');
       expect(flagged).toContain('__finance');
+      expect(flagged).toContain('import-offer-problem');
     } finally {
       process.env.NODE_ENV = savedNodeEnv;
       if (saved === undefined) delete process.env.VITE_TEST_MODE;

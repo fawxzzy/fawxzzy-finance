@@ -21,7 +21,9 @@ const WIDTH = Number(opt('width', '390'));
 const HEIGHT = Number(opt('height', '844'));
 const CLICKS = args.includes('--clicks');
 const MIN = 44;
-const ROUTES = ['/', '/calendar', '/summary', '/bills', '/bills/new', '/accounts', '/setasides', '/spending', '/settings'];
+// Every Settings account state (src/testmode/account-states.ts) is audited too, so the account buttons are measured in each.
+const ACCOUNT_STATES = ['local-only', 'signed-out', 'sign-in-refused', 'signed-in', 'syncing', 'offline', 'sync-error', 'import-offer', 'import-offer-problem', 'import-working', 'import-moved'];
+const ROUTES = ['/', '/calendar', '/summary', '/bills', '/bills/new', '/accounts', '/setasides', '/spending', '/settings', ...ACCOUNT_STATES.map((state) => `/settings?account=${state}`)];
 
 function loadPlaywright() {
   const dirs = [process.env.PLAYWRIGHT_CORE_PATH, 'C:\\ATLAS\\repos\\fawxzzy-fitness\\node_modules', 'C:\\ATLAS\\repos\\mazer\\node_modules', join(homedir(), 'node_modules')].filter(Boolean);
