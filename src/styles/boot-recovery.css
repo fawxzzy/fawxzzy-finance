@@ -1,0 +1,27 @@
+/* The boot recovery screen (src/boot/BootRecovery.tsx): shown only when start-up hung or failed. */
+.boot-recovery {
+  min-height: 100dvh;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  text-align: center;
+  box-sizing: border-box;
+}
+.boot-recovery-title {
+  margin: 8px 0 0;
+  font-size: var(--fx-text-lg, 1.125rem);
+  color: rgb(var(--fx-text, 240 240 244));
+}
+.boot-recovery-text {
+  margin: 0;
+  max-width: 32ch;
+  line-height: 1.5;
+}
+.boot-recovery-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 320px);
+  margin-top: 12px;
+}
+.boot-recovery-actions .btn {
+  min-height: 44px;
+}

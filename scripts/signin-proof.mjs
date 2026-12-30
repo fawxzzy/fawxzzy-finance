@@ -20,6 +20,7 @@ import { homedir } from 'node:os';
 import { createFakeAccountServer, FAKE_USERS } from './fake-account-server.mjs';
 import { makeSampleData } from '../src/domain/index.ts';
 import { localToday } from '../src/shell/clock.ts';
+import { AUTO_SIGN_IN_ATTEMPT_KEY, EXPLICIT_SIGN_OUT_KEY } from '../src/account/signedOutLaunch.ts';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
@@ -144,7 +145,11 @@ async function run(engine, width) {
 
   try {
     await control({ reset: true });
-    // 1. Signed out: no account, device data only.
+    // 1. Signed out: no account, device data only. A signed-out launch of the installed app now leaves for the account
+    // host by itself (src/account/signedOutLaunch.ts, proved in scripts/standalone-proof.mjs); this proof is about the
+    // Settings button, so it starts as a person who chose to sign out earlier (the record that keeps them in the app).
+    await page.goto(`${BASE}/app-version.json`, { waitUntil: 'load' });
+    await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ at: Date.now() })), EXPLICIT_SIGN_OUT_KEY);
     await page.goto(`${BASE}/settings`, { waitUntil: 'load' });
     await page.locator('h1', { hasText: 'Settings' }).first().waitFor();
     await seedDevice(page);
@@ -255,8 +260,15 @@ async function run(engine, width) {
     // 6. Sign out: the account's bills leave the screen; the device copy is what is left.
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('button', { name: 'Sign in with Fawxzzy account' }).waitFor({ timeout: 15000 });
-    const keys = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) => /auth/i.test(key)));
+    // The two launch records (explicit sign-out, auto sign-in attempt) carry no token; they are not a stored session.
+    const launchKeys = [EXPLICIT_SIGN_OUT_KEY, AUTO_SIGN_IN_ATTEMPT_KEY];
+    const keys = await page.evaluate(
+      (skip) => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) => /auth/i.test(key) && !skip.includes(key)),
+      launchKeys,
+    );
     check('sign-out clears the stored session in localStorage and sessionStorage', keys.length === 0, keys.join(',') || 'none left');
+    const signedOutRecord = await page.evaluate((key) => localStorage.getItem(key), EXPLICIT_SIGN_OUT_KEY);
+    check('sign-out writes the explicit-sign-out record (the next launch stays in the app)', signedOutRecord !== null, signedOutRecord ?? 'missing');
     const tokenText = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
     check('no token text left in either store after sign-out', !/access_token|refresh_token|eyJ/.test(tokenText));
     await noOverflow('after sign-out');
