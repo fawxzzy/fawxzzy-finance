@@ -20,3 +20,4 @@
 | "Back to this month/cycle/{noun}" | CalendarScreen, cycle/CycleNav, SummaryScreen | no (time jumps, not route back) | kept |
 | regression guard | src/shell/nav.test.tsx | - | each child route (spending, accounts, setasides, bills/new, missing bill) has exactly one "Back to <section>" link and it is the header `.back-link` |
 | "Test tools" button in the test banner | src/testmode/TestBanner.tsx | no (`.btn` min-height 44px; only the text is small; test mode only) | kept |
+| menu panel see-through in WebKit (0.97 alpha + blurred backdrop) | app-kit src/menu/menu.css (kit 2c22893) | yes, kit-owned | panel made solid in the kit; tarball now .preview/app-kit-preview-2c22893.tgz; kit test guards it |
