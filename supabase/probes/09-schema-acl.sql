@@ -1,0 +1,1 @@
+select n.nspname, pg_get_userbyid(n.nspowner) as owner, n.nspacl::text as acl from pg_namespace n where n.nspname in ('finance','fitness','public') order by 1

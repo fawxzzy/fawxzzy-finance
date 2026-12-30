@@ -1,0 +1,1 @@
+select tablename as tbl, policyname, permissive, roles::text as roles, cmd, qual, with_check from pg_policies where schemaname = 'finance' order by tablename, policyname

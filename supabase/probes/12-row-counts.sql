@@ -1,0 +1,1 @@
+select schemaname as schema_name, relname as tbl, n_live_tup as approx_rows from pg_stat_user_tables where schemaname in ('finance') order by 2

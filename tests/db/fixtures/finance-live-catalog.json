@@ -1,0 +1,3007 @@
+{
+  "capturedAt": "2026-12-30T02:24:08.744Z",
+  "columns": [
+    {
+      "col": "actual_amount_cents",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 7,
+      "tbl": "occurrence_records",
+      "typ": "bigint"
+    },
+    {
+      "col": "actual_date",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 8,
+      "tbl": "occurrence_records",
+      "typ": "date"
+    },
+    {
+      "col": "added_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 3,
+      "tbl": "testers",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "amount_cents",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 4,
+      "tbl": "bills",
+      "typ": "bigint"
+    },
+    {
+      "col": "amount_cents",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 4,
+      "tbl": "paychecks",
+      "typ": "bigint"
+    },
+    {
+      "col": "amount_cents",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 4,
+      "tbl": "set_asides",
+      "typ": "bigint"
+    },
+    {
+      "col": "amount_cents",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 4,
+      "tbl": "spend_logs",
+      "typ": "bigint"
+    },
+    {
+      "col": "apr_bps",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 18,
+      "tbl": "bills",
+      "typ": "integer"
+    },
+    {
+      "col": "archived_at",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 9,
+      "tbl": "accounts",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "auth_secret",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 5,
+      "tbl": "push_subscriptions",
+      "typ": "text"
+    },
+    {
+      "col": "auto_mark_paid",
+      "dflt": "false",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 14,
+      "tbl": "bills",
+      "typ": "boolean"
+    },
+    {
+      "col": "balance_as_of",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 17,
+      "tbl": "bills",
+      "typ": "date"
+    },
+    {
+      "col": "balance_as_of",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 7,
+      "tbl": "accounts",
+      "typ": "date"
+    },
+    {
+      "col": "balance_cents",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 16,
+      "tbl": "bills",
+      "typ": "bigint"
+    },
+    {
+      "col": "balance_cents",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 6,
+      "tbl": "accounts",
+      "typ": "bigint"
+    },
+    {
+      "col": "bill_type",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 5,
+      "tbl": "bills",
+      "typ": "text"
+    },
+    {
+      "col": "category",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 11,
+      "tbl": "bills",
+      "typ": "text"
+    },
+    {
+      "col": "category",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 5,
+      "tbl": "spend_logs",
+      "typ": "text"
+    },
+    {
+      "col": "color",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 10,
+      "tbl": "bills",
+      "typ": "text"
+    },
+    {
+      "col": "color",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 11,
+      "tbl": "paychecks",
+      "typ": "text"
+    },
+    {
+      "col": "color",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 9,
+      "tbl": "set_asides",
+      "typ": "text"
+    },
+    {
+      "col": "created_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 10,
+      "tbl": "accounts",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "created_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 10,
+      "tbl": "set_asides",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "created_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 12,
+      "tbl": "paychecks",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "created_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 13,
+      "tbl": "occurrence_records",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "created_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 21,
+      "tbl": "bills",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "created_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 7,
+      "tbl": "push_subscriptions",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "created_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 7,
+      "tbl": "spend_logs",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "data",
+      "dflt": "'{}'::jsonb",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 2,
+      "tbl": "settings",
+      "typ": "jsonb"
+    },
+    {
+      "col": "date_is_estimate",
+      "dflt": "false",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 13,
+      "tbl": "bills",
+      "typ": "boolean"
+    },
+    {
+      "col": "dedupe_key",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 2,
+      "tbl": "reminder_log",
+      "typ": "text"
+    },
+    {
+      "col": "deposit_account_id",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 6,
+      "tbl": "paychecks",
+      "typ": "uuid"
+    },
+    {
+      "col": "enabled",
+      "dflt": "true",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 7,
+      "tbl": "set_asides",
+      "typ": "boolean"
+    },
+    {
+      "col": "endpoint",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 3,
+      "tbl": "push_subscriptions",
+      "typ": "text"
+    },
+    {
+      "col": "from_account_id",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 12,
+      "tbl": "set_asides",
+      "typ": "uuid"
+    },
+    {
+      "col": "from_paycheck_id",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 6,
+      "tbl": "set_asides",
+      "typ": "uuid"
+    },
+    {
+      "col": "holiday_rule",
+      "dflt": "'before'::text",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 7,
+      "tbl": "paychecks",
+      "typ": "text"
+    },
+    {
+      "col": "icon",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 10,
+      "tbl": "paychecks",
+      "typ": "text"
+    },
+    {
+      "col": "icon",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 8,
+      "tbl": "set_asides",
+      "typ": "text"
+    },
+    {
+      "col": "icon",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 9,
+      "tbl": "bills",
+      "typ": "text"
+    },
+    {
+      "col": "id",
+      "dflt": "gen_random_uuid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 1,
+      "tbl": "accounts",
+      "typ": "uuid"
+    },
+    {
+      "col": "id",
+      "dflt": "gen_random_uuid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 1,
+      "tbl": "bills",
+      "typ": "uuid"
+    },
+    {
+      "col": "id",
+      "dflt": "gen_random_uuid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 1,
+      "tbl": "occurrence_records",
+      "typ": "uuid"
+    },
+    {
+      "col": "id",
+      "dflt": "gen_random_uuid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 1,
+      "tbl": "paychecks",
+      "typ": "uuid"
+    },
+    {
+      "col": "id",
+      "dflt": "gen_random_uuid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 1,
+      "tbl": "push_subscriptions",
+      "typ": "uuid"
+    },
+    {
+      "col": "id",
+      "dflt": "gen_random_uuid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 1,
+      "tbl": "set_asides",
+      "typ": "uuid"
+    },
+    {
+      "col": "id",
+      "dflt": "gen_random_uuid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 1,
+      "tbl": "spend_logs",
+      "typ": "uuid"
+    },
+    {
+      "col": "is_primary",
+      "dflt": "false",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 8,
+      "tbl": "paychecks",
+      "typ": "boolean"
+    },
+    {
+      "col": "kind",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 3,
+      "tbl": "occurrence_records",
+      "typ": "text"
+    },
+    {
+      "col": "last4",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 5,
+      "tbl": "accounts",
+      "typ": "text"
+    },
+    {
+      "col": "last_sent_at",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 8,
+      "tbl": "push_subscriptions",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "logged_on",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 3,
+      "tbl": "spend_logs",
+      "typ": "date"
+    },
+    {
+      "col": "manual",
+      "dflt": "false",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 12,
+      "tbl": "occurrence_records",
+      "typ": "boolean"
+    },
+    {
+      "col": "name",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 3,
+      "tbl": "bills",
+      "typ": "text"
+    },
+    {
+      "col": "name",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 3,
+      "tbl": "paychecks",
+      "typ": "text"
+    },
+    {
+      "col": "name",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 3,
+      "tbl": "set_asides",
+      "typ": "text"
+    },
+    {
+      "col": "nickname",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 3,
+      "tbl": "accounts",
+      "typ": "text"
+    },
+    {
+      "col": "note",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 11,
+      "tbl": "occurrence_records",
+      "typ": "text"
+    },
+    {
+      "col": "note",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 2,
+      "tbl": "testers",
+      "typ": "text"
+    },
+    {
+      "col": "note",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 6,
+      "tbl": "spend_logs",
+      "typ": "text"
+    },
+    {
+      "col": "notes",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 12,
+      "tbl": "bills",
+      "typ": "text"
+    },
+    {
+      "col": "override_amount_cents",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 9,
+      "tbl": "occurrence_records",
+      "typ": "bigint"
+    },
+    {
+      "col": "override_date",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 10,
+      "tbl": "occurrence_records",
+      "typ": "date"
+    },
+    {
+      "col": "p256dh",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 4,
+      "tbl": "push_subscriptions",
+      "typ": "text"
+    },
+    {
+      "col": "paid_from_account_id",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 7,
+      "tbl": "bills",
+      "typ": "uuid"
+    },
+    {
+      "col": "paused_at",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 19,
+      "tbl": "bills",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "paused_reason",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 20,
+      "tbl": "bills",
+      "typ": "text"
+    },
+    {
+      "col": "pays_account_id",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 8,
+      "tbl": "bills",
+      "typ": "uuid"
+    },
+    {
+      "col": "save_for_it",
+      "dflt": "false",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 15,
+      "tbl": "bills",
+      "typ": "boolean"
+    },
+    {
+      "col": "schedule",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 5,
+      "tbl": "paychecks",
+      "typ": "jsonb"
+    },
+    {
+      "col": "schedule",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 6,
+      "tbl": "bills",
+      "typ": "jsonb"
+    },
+    {
+      "col": "scheduled_date",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 5,
+      "tbl": "occurrence_records",
+      "typ": "date"
+    },
+    {
+      "col": "sent_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 3,
+      "tbl": "reminder_log",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "sort_order",
+      "dflt": "0",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 8,
+      "tbl": "accounts",
+      "typ": "integer"
+    },
+    {
+      "col": "split",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 9,
+      "tbl": "paychecks",
+      "typ": "jsonb"
+    },
+    {
+      "col": "status",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 6,
+      "tbl": "occurrence_records",
+      "typ": "text"
+    },
+    {
+      "col": "template_id",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 4,
+      "tbl": "occurrence_records",
+      "typ": "uuid"
+    },
+    {
+      "col": "to_account_id",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 5,
+      "tbl": "set_asides",
+      "typ": "uuid"
+    },
+    {
+      "col": "type",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 4,
+      "tbl": "accounts",
+      "typ": "text"
+    },
+    {
+      "col": "updated_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 11,
+      "tbl": "accounts",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "updated_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 11,
+      "tbl": "set_asides",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "updated_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 13,
+      "tbl": "paychecks",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "updated_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 14,
+      "tbl": "occurrence_records",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "updated_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 22,
+      "tbl": "bills",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "updated_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 3,
+      "tbl": "settings",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "updated_at",
+      "dflt": "now()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 8,
+      "tbl": "spend_logs",
+      "typ": "timestamp with time zone"
+    },
+    {
+      "col": "user_agent",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": false,
+      "ord": 6,
+      "tbl": "push_subscriptions",
+      "typ": "text"
+    },
+    {
+      "col": "user_id",
+      "dflt": "auth.uid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 1,
+      "tbl": "settings",
+      "typ": "uuid"
+    },
+    {
+      "col": "user_id",
+      "dflt": "auth.uid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 2,
+      "tbl": "accounts",
+      "typ": "uuid"
+    },
+    {
+      "col": "user_id",
+      "dflt": "auth.uid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 2,
+      "tbl": "bills",
+      "typ": "uuid"
+    },
+    {
+      "col": "user_id",
+      "dflt": "auth.uid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 2,
+      "tbl": "occurrence_records",
+      "typ": "uuid"
+    },
+    {
+      "col": "user_id",
+      "dflt": "auth.uid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 2,
+      "tbl": "paychecks",
+      "typ": "uuid"
+    },
+    {
+      "col": "user_id",
+      "dflt": "auth.uid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 2,
+      "tbl": "push_subscriptions",
+      "typ": "uuid"
+    },
+    {
+      "col": "user_id",
+      "dflt": "auth.uid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 2,
+      "tbl": "set_asides",
+      "typ": "uuid"
+    },
+    {
+      "col": "user_id",
+      "dflt": "auth.uid()",
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 2,
+      "tbl": "spend_logs",
+      "typ": "uuid"
+    },
+    {
+      "col": "user_id",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 1,
+      "tbl": "reminder_log",
+      "typ": "uuid"
+    },
+    {
+      "col": "user_id",
+      "dflt": null,
+      "gen": "",
+      "ident": "",
+      "notnull": true,
+      "ord": 1,
+      "tbl": "testers",
+      "typ": "uuid"
+    }
+  ],
+  "constraints": [
+    {
+      "conname": "accounts_balance_cents_check",
+      "contype": "c",
+      "def": "CHECK (((balance_cents >= '-100000000000'::bigint) AND (balance_cents <= '100000000000'::bigint)))",
+      "tbl": "accounts"
+    },
+    {
+      "conname": "accounts_id_user_id_key",
+      "contype": "u",
+      "def": "UNIQUE (id, user_id)",
+      "tbl": "accounts"
+    },
+    {
+      "conname": "accounts_last4_check",
+      "contype": "c",
+      "def": "CHECK ((last4 ~ '^[0-9]{1,4}$'::text))",
+      "tbl": "accounts"
+    },
+    {
+      "conname": "accounts_nickname_check",
+      "contype": "c",
+      "def": "CHECK (((char_length(nickname) >= 1) AND (char_length(nickname) <= 60)))",
+      "tbl": "accounts"
+    },
+    {
+      "conname": "accounts_pkey",
+      "contype": "p",
+      "def": "PRIMARY KEY (id)",
+      "tbl": "accounts"
+    },
+    {
+      "conname": "accounts_type_check",
+      "contype": "c",
+      "def": "CHECK ((type = ANY (ARRAY['checking'::text, 'savings'::text, 'credit_card'::text, 'loan'::text, 'cash'::text])))",
+      "tbl": "accounts"
+    },
+    {
+      "conname": "accounts_user_id_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "tbl": "accounts"
+    },
+    {
+      "conname": "bills_amount_cents_check",
+      "contype": "c",
+      "def": "CHECK (((amount_cents >= 0) AND (amount_cents <= '100000000000'::bigint)))",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_apr_bps_check",
+      "contype": "c",
+      "def": "CHECK (((apr_bps >= 0) AND (apr_bps <= 100000)))",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_balance_cents_check",
+      "contype": "c",
+      "def": "CHECK (((balance_cents >= '-100000000000'::bigint) AND (balance_cents <= '100000000000'::bigint)))",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_bill_type_check",
+      "contype": "c",
+      "def": "CHECK ((bill_type = ANY (ARRAY['fixed'::text, 'fixed_term'::text, 'variable'::text, 'payoff'::text, 'one_time'::text])))",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_category_check",
+      "contype": "c",
+      "def": "CHECK (((char_length(category) >= 1) AND (char_length(category) <= 60)))",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_color_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(color) <= 32))",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_icon_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(icon) <= 64))",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_name_check",
+      "contype": "c",
+      "def": "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 80)))",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_notes_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(notes) <= 2000))",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_paid_from_account_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (paid_from_account_id, user_id) REFERENCES finance.accounts(id, user_id) ON DELETE SET NULL (paid_from_account_id)",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_paused_reason_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(paused_reason) <= 200))",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_pays_account_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (pays_account_id, user_id) REFERENCES finance.accounts(id, user_id) ON DELETE SET NULL (pays_account_id)",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_pkey",
+      "contype": "p",
+      "def": "PRIMARY KEY (id)",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_schedule_check",
+      "contype": "c",
+      "def": "CHECK (((jsonb_typeof(schedule) = 'object'::text) AND (octet_length((schedule)::text) <= 4000)))",
+      "tbl": "bills"
+    },
+    {
+      "conname": "bills_user_id_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "tbl": "bills"
+    },
+    {
+      "conname": "occurrence_records_actual_amount_cents_check",
+      "contype": "c",
+      "def": "CHECK (((actual_amount_cents >= 0) AND (actual_amount_cents <= '100000000000'::bigint)))",
+      "tbl": "occurrence_records"
+    },
+    {
+      "conname": "occurrence_records_identity_key",
+      "contype": "u",
+      "def": "UNIQUE (user_id, kind, template_id, scheduled_date)",
+      "tbl": "occurrence_records"
+    },
+    {
+      "conname": "occurrence_records_kind_check",
+      "contype": "c",
+      "def": "CHECK ((kind = ANY (ARRAY['bill'::text, 'paycheck'::text, 'setaside'::text])))",
+      "tbl": "occurrence_records"
+    },
+    {
+      "conname": "occurrence_records_note_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(note) <= 500))",
+      "tbl": "occurrence_records"
+    },
+    {
+      "conname": "occurrence_records_override_amount_cents_check",
+      "contype": "c",
+      "def": "CHECK (((override_amount_cents >= 0) AND (override_amount_cents <= '100000000000'::bigint)))",
+      "tbl": "occurrence_records"
+    },
+    {
+      "conname": "occurrence_records_pkey",
+      "contype": "p",
+      "def": "PRIMARY KEY (id)",
+      "tbl": "occurrence_records"
+    },
+    {
+      "conname": "occurrence_records_status_check",
+      "contype": "c",
+      "def": "CHECK ((status = ANY (ARRAY['paid'::text, 'skipped'::text, 'received'::text])))",
+      "tbl": "occurrence_records"
+    },
+    {
+      "conname": "occurrence_records_user_id_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "tbl": "occurrence_records"
+    },
+    {
+      "conname": "paychecks_amount_cents_check",
+      "contype": "c",
+      "def": "CHECK (((amount_cents >= 0) AND (amount_cents <= '100000000000'::bigint)))",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "paychecks_color_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(color) <= 32))",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "paychecks_deposit_account_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (deposit_account_id, user_id) REFERENCES finance.accounts(id, user_id) ON DELETE SET NULL (deposit_account_id)",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "paychecks_holiday_rule_check",
+      "contype": "c",
+      "def": "CHECK ((holiday_rule = ANY (ARRAY['before'::text, 'after'::text])))",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "paychecks_icon_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(icon) <= 64))",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "paychecks_id_user_id_key",
+      "contype": "u",
+      "def": "UNIQUE (id, user_id)",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "paychecks_name_check",
+      "contype": "c",
+      "def": "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 80)))",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "paychecks_pkey",
+      "contype": "p",
+      "def": "PRIMARY KEY (id)",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "paychecks_schedule_check",
+      "contype": "c",
+      "def": "CHECK (((jsonb_typeof(schedule) = 'object'::text) AND (octet_length((schedule)::text) <= 4000)))",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "paychecks_split_check",
+      "contype": "c",
+      "def": "CHECK (((jsonb_typeof(split) = ANY (ARRAY['object'::text, 'array'::text])) AND (octet_length((split)::text) <= 4000)))",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "paychecks_user_id_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "push_subscriptions_auth_secret_check",
+      "contype": "c",
+      "def": "CHECK (((char_length(auth_secret) >= 1) AND (char_length(auth_secret) <= 256)))",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "conname": "push_subscriptions_endpoint_check",
+      "contype": "c",
+      "def": "CHECK ((((char_length(endpoint) >= 9) AND (char_length(endpoint) <= 2048)) AND (endpoint ~~ 'https://%'::text)))",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "conname": "push_subscriptions_endpoint_key",
+      "contype": "u",
+      "def": "UNIQUE (endpoint)",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "conname": "push_subscriptions_p256dh_check",
+      "contype": "c",
+      "def": "CHECK (((char_length(p256dh) >= 1) AND (char_length(p256dh) <= 256)))",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "conname": "push_subscriptions_pkey",
+      "contype": "p",
+      "def": "PRIMARY KEY (id)",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "conname": "push_subscriptions_user_agent_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(user_agent) <= 512))",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "conname": "push_subscriptions_user_id_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "conname": "reminder_log_dedupe_key_check",
+      "contype": "c",
+      "def": "CHECK (((char_length(dedupe_key) >= 1) AND (char_length(dedupe_key) <= 200)))",
+      "tbl": "reminder_log"
+    },
+    {
+      "conname": "reminder_log_pkey",
+      "contype": "p",
+      "def": "PRIMARY KEY (user_id, dedupe_key)",
+      "tbl": "reminder_log"
+    },
+    {
+      "conname": "reminder_log_user_id_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "tbl": "reminder_log"
+    },
+    {
+      "conname": "set_asides_amount_cents_check",
+      "contype": "c",
+      "def": "CHECK (((amount_cents >= 0) AND (amount_cents <= '100000000000'::bigint)))",
+      "tbl": "set_asides"
+    },
+    {
+      "conname": "set_asides_color_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(color) <= 32))",
+      "tbl": "set_asides"
+    },
+    {
+      "conname": "set_asides_from_account_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (from_account_id, user_id) REFERENCES finance.accounts(id, user_id) ON DELETE SET NULL (from_account_id)",
+      "tbl": "set_asides"
+    },
+    {
+      "conname": "set_asides_from_paycheck_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (from_paycheck_id, user_id) REFERENCES finance.paychecks(id, user_id) ON DELETE SET NULL (from_paycheck_id)",
+      "tbl": "set_asides"
+    },
+    {
+      "conname": "set_asides_icon_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(icon) <= 64))",
+      "tbl": "set_asides"
+    },
+    {
+      "conname": "set_asides_name_check",
+      "contype": "c",
+      "def": "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 80)))",
+      "tbl": "set_asides"
+    },
+    {
+      "conname": "set_asides_pkey",
+      "contype": "p",
+      "def": "PRIMARY KEY (id)",
+      "tbl": "set_asides"
+    },
+    {
+      "conname": "set_asides_to_account_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (to_account_id, user_id) REFERENCES finance.accounts(id, user_id)",
+      "tbl": "set_asides"
+    },
+    {
+      "conname": "set_asides_user_id_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "tbl": "set_asides"
+    },
+    {
+      "conname": "settings_data_check",
+      "contype": "c",
+      "def": "CHECK (((jsonb_typeof(data) = 'object'::text) AND (octet_length((data)::text) <= 16000)))",
+      "tbl": "settings"
+    },
+    {
+      "conname": "settings_pkey",
+      "contype": "p",
+      "def": "PRIMARY KEY (user_id)",
+      "tbl": "settings"
+    },
+    {
+      "conname": "settings_user_id_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "tbl": "settings"
+    },
+    {
+      "conname": "spend_logs_amount_cents_check",
+      "contype": "c",
+      "def": "CHECK (((amount_cents >= 0) AND (amount_cents <= '100000000000'::bigint)))",
+      "tbl": "spend_logs"
+    },
+    {
+      "conname": "spend_logs_category_check",
+      "contype": "c",
+      "def": "CHECK (((char_length(category) >= 1) AND (char_length(category) <= 60)))",
+      "tbl": "spend_logs"
+    },
+    {
+      "conname": "spend_logs_note_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(note) <= 500))",
+      "tbl": "spend_logs"
+    },
+    {
+      "conname": "spend_logs_pkey",
+      "contype": "p",
+      "def": "PRIMARY KEY (id)",
+      "tbl": "spend_logs"
+    },
+    {
+      "conname": "spend_logs_user_id_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "tbl": "spend_logs"
+    },
+    {
+      "conname": "testers_note_check",
+      "contype": "c",
+      "def": "CHECK ((char_length(note) <= 200))",
+      "tbl": "testers"
+    },
+    {
+      "conname": "testers_pkey",
+      "contype": "p",
+      "def": "PRIMARY KEY (user_id)",
+      "tbl": "testers"
+    },
+    {
+      "conname": "testers_user_id_fkey",
+      "contype": "f",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "tbl": "testers"
+    }
+  ],
+  "financeExposed": true,
+  "fkIntoAuthUsers": [
+    {
+      "conname": "accounts_user_id_fkey",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "schema_name": "finance",
+      "tbl": "accounts"
+    },
+    {
+      "conname": "bills_user_id_fkey",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "schema_name": "finance",
+      "tbl": "bills"
+    },
+    {
+      "conname": "occurrence_records_user_id_fkey",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "schema_name": "finance",
+      "tbl": "occurrence_records"
+    },
+    {
+      "conname": "paychecks_user_id_fkey",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "schema_name": "finance",
+      "tbl": "paychecks"
+    },
+    {
+      "conname": "push_subscriptions_user_id_fkey",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "schema_name": "finance",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "conname": "reminder_log_user_id_fkey",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "schema_name": "finance",
+      "tbl": "reminder_log"
+    },
+    {
+      "conname": "set_asides_user_id_fkey",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "schema_name": "finance",
+      "tbl": "set_asides"
+    },
+    {
+      "conname": "settings_user_id_fkey",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "schema_name": "finance",
+      "tbl": "settings"
+    },
+    {
+      "conname": "spend_logs_user_id_fkey",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "schema_name": "finance",
+      "tbl": "spend_logs"
+    },
+    {
+      "conname": "testers_user_id_fkey",
+      "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+      "schema_name": "finance",
+      "tbl": "testers"
+    }
+  ],
+  "fkIntoAuthUsersBySchema": {
+    "account_private": 2,
+    "finance": 10,
+    "fitness": 5,
+    "mazer": 14,
+    "platform": 1
+  },
+  "functions": [
+    {
+      "acl": "{postgres=X/postgres}",
+      "args": "",
+      "owner": "postgres",
+      "proname": "touch_updated_at",
+      "secdef": false
+    }
+  ],
+  "indexes": [
+    {
+      "indexdef": "CREATE INDEX accounts_user_id_sort_order_idx ON finance.accounts USING btree (user_id, sort_order)",
+      "indexname": "accounts_user_id_sort_order_idx",
+      "tbl": "accounts"
+    },
+    {
+      "indexdef": "CREATE INDEX bills_paid_from_account_idx ON finance.bills USING btree (paid_from_account_id, user_id)",
+      "indexname": "bills_paid_from_account_idx",
+      "tbl": "bills"
+    },
+    {
+      "indexdef": "CREATE INDEX bills_pays_account_idx ON finance.bills USING btree (pays_account_id, user_id)",
+      "indexname": "bills_pays_account_idx",
+      "tbl": "bills"
+    },
+    {
+      "indexdef": "CREATE INDEX bills_user_id_idx ON finance.bills USING btree (user_id)",
+      "indexname": "bills_user_id_idx",
+      "tbl": "bills"
+    },
+    {
+      "indexdef": "CREATE INDEX occurrence_records_user_id_scheduled_date_idx ON finance.occurrence_records USING btree (user_id, scheduled_date)",
+      "indexname": "occurrence_records_user_id_scheduled_date_idx",
+      "tbl": "occurrence_records"
+    },
+    {
+      "indexdef": "CREATE INDEX paychecks_deposit_account_idx ON finance.paychecks USING btree (deposit_account_id, user_id)",
+      "indexname": "paychecks_deposit_account_idx",
+      "tbl": "paychecks"
+    },
+    {
+      "indexdef": "CREATE INDEX paychecks_user_id_idx ON finance.paychecks USING btree (user_id)",
+      "indexname": "paychecks_user_id_idx",
+      "tbl": "paychecks"
+    },
+    {
+      "indexdef": "CREATE INDEX push_subscriptions_user_id_idx ON finance.push_subscriptions USING btree (user_id)",
+      "indexname": "push_subscriptions_user_id_idx",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "indexdef": "CREATE INDEX set_asides_from_account_idx ON finance.set_asides USING btree (from_account_id, user_id)",
+      "indexname": "set_asides_from_account_idx",
+      "tbl": "set_asides"
+    },
+    {
+      "indexdef": "CREATE INDEX set_asides_from_paycheck_idx ON finance.set_asides USING btree (from_paycheck_id, user_id)",
+      "indexname": "set_asides_from_paycheck_idx",
+      "tbl": "set_asides"
+    },
+    {
+      "indexdef": "CREATE INDEX set_asides_to_account_idx ON finance.set_asides USING btree (to_account_id, user_id)",
+      "indexname": "set_asides_to_account_idx",
+      "tbl": "set_asides"
+    },
+    {
+      "indexdef": "CREATE INDEX set_asides_user_id_idx ON finance.set_asides USING btree (user_id)",
+      "indexname": "set_asides_user_id_idx",
+      "tbl": "set_asides"
+    },
+    {
+      "indexdef": "CREATE INDEX spend_logs_user_id_logged_on_idx ON finance.spend_logs USING btree (user_id, logged_on)",
+      "indexname": "spend_logs_user_id_logged_on_idx",
+      "tbl": "spend_logs"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX accounts_id_user_id_key ON finance.accounts USING btree (id, user_id)",
+      "indexname": "accounts_id_user_id_key",
+      "tbl": "accounts"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX accounts_pkey ON finance.accounts USING btree (id)",
+      "indexname": "accounts_pkey",
+      "tbl": "accounts"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX bills_pkey ON finance.bills USING btree (id)",
+      "indexname": "bills_pkey",
+      "tbl": "bills"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX occurrence_records_identity_key ON finance.occurrence_records USING btree (user_id, kind, template_id, scheduled_date)",
+      "indexname": "occurrence_records_identity_key",
+      "tbl": "occurrence_records"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX occurrence_records_pkey ON finance.occurrence_records USING btree (id)",
+      "indexname": "occurrence_records_pkey",
+      "tbl": "occurrence_records"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX paychecks_id_user_id_key ON finance.paychecks USING btree (id, user_id)",
+      "indexname": "paychecks_id_user_id_key",
+      "tbl": "paychecks"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX paychecks_pkey ON finance.paychecks USING btree (id)",
+      "indexname": "paychecks_pkey",
+      "tbl": "paychecks"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX push_subscriptions_endpoint_key ON finance.push_subscriptions USING btree (endpoint)",
+      "indexname": "push_subscriptions_endpoint_key",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX push_subscriptions_pkey ON finance.push_subscriptions USING btree (id)",
+      "indexname": "push_subscriptions_pkey",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX reminder_log_pkey ON finance.reminder_log USING btree (user_id, dedupe_key)",
+      "indexname": "reminder_log_pkey",
+      "tbl": "reminder_log"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX set_asides_pkey ON finance.set_asides USING btree (id)",
+      "indexname": "set_asides_pkey",
+      "tbl": "set_asides"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX settings_pkey ON finance.settings USING btree (user_id)",
+      "indexname": "settings_pkey",
+      "tbl": "settings"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX spend_logs_pkey ON finance.spend_logs USING btree (id)",
+      "indexname": "spend_logs_pkey",
+      "tbl": "spend_logs"
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX testers_pkey ON finance.testers USING btree (user_id)",
+      "indexname": "testers_pkey",
+      "tbl": "testers"
+    }
+  ],
+  "policies": [
+    {
+      "cmd": "DELETE",
+      "permissive": "PERMISSIVE",
+      "policyname": "accounts_delete_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "accounts",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "permissive": "PERMISSIVE",
+      "policyname": "bills_delete_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "bills",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "permissive": "PERMISSIVE",
+      "policyname": "occurrence_records_delete_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "occurrence_records",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "permissive": "PERMISSIVE",
+      "policyname": "paychecks_delete_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "paychecks",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "permissive": "PERMISSIVE",
+      "policyname": "push_subscriptions_delete_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "push_subscriptions",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "permissive": "PERMISSIVE",
+      "policyname": "set_asides_delete_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "set_asides",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "permissive": "PERMISSIVE",
+      "policyname": "settings_delete_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "settings",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "permissive": "PERMISSIVE",
+      "policyname": "spend_logs_delete_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "spend_logs",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "accounts_insert_own",
+      "qual": null,
+      "roles": "{authenticated}",
+      "tbl": "accounts",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "bills_insert_own",
+      "qual": null,
+      "roles": "{authenticated}",
+      "tbl": "bills",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "occurrence_records_insert_own",
+      "qual": null,
+      "roles": "{authenticated}",
+      "tbl": "occurrence_records",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "paychecks_insert_own",
+      "qual": null,
+      "roles": "{authenticated}",
+      "tbl": "paychecks",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "push_subscriptions_insert_own",
+      "qual": null,
+      "roles": "{authenticated}",
+      "tbl": "push_subscriptions",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "set_asides_insert_own",
+      "qual": null,
+      "roles": "{authenticated}",
+      "tbl": "set_asides",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "settings_insert_own",
+      "qual": null,
+      "roles": "{authenticated}",
+      "tbl": "settings",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "spend_logs_insert_own",
+      "qual": null,
+      "roles": "{authenticated}",
+      "tbl": "spend_logs",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "accounts_select_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "accounts",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "bills_select_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "bills",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "occurrence_records_select_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "occurrence_records",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "paychecks_select_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "paychecks",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "push_subscriptions_select_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "push_subscriptions",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "set_asides_select_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "set_asides",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "settings_select_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "settings",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "spend_logs_select_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "spend_logs",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "testers_select_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "testers",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "accounts_update_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "accounts",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "bills_update_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "bills",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "occurrence_records_update_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "occurrence_records",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "paychecks_update_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "paychecks",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "push_subscriptions_update_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "push_subscriptions",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "set_asides_update_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "set_asides",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "settings_update_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "settings",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "spend_logs_update_own",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "roles": "{authenticated}",
+      "tbl": "spend_logs",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    }
+  ],
+  "rls": [
+    {
+      "owner": "postgres",
+      "relkind": "r",
+      "rls_forced": false,
+      "rls_on": true,
+      "tbl": "accounts"
+    },
+    {
+      "owner": "postgres",
+      "relkind": "r",
+      "rls_forced": false,
+      "rls_on": true,
+      "tbl": "bills"
+    },
+    {
+      "owner": "postgres",
+      "relkind": "r",
+      "rls_forced": false,
+      "rls_on": true,
+      "tbl": "occurrence_records"
+    },
+    {
+      "owner": "postgres",
+      "relkind": "r",
+      "rls_forced": false,
+      "rls_on": true,
+      "tbl": "paychecks"
+    },
+    {
+      "owner": "postgres",
+      "relkind": "r",
+      "rls_forced": false,
+      "rls_on": true,
+      "tbl": "push_subscriptions"
+    },
+    {
+      "owner": "postgres",
+      "relkind": "r",
+      "rls_forced": false,
+      "rls_on": true,
+      "tbl": "reminder_log"
+    },
+    {
+      "owner": "postgres",
+      "relkind": "r",
+      "rls_forced": false,
+      "rls_on": true,
+      "tbl": "set_asides"
+    },
+    {
+      "owner": "postgres",
+      "relkind": "r",
+      "rls_forced": false,
+      "rls_on": true,
+      "tbl": "settings"
+    },
+    {
+      "owner": "postgres",
+      "relkind": "r",
+      "rls_forced": false,
+      "rls_on": true,
+      "tbl": "spend_logs"
+    },
+    {
+      "owner": "postgres",
+      "relkind": "r",
+      "rls_forced": false,
+      "rls_on": true,
+      "tbl": "testers"
+    }
+  ],
+  "schema": "finance",
+  "schemaAcl": [
+    {
+      "acl": "{postgres=UC/postgres,authenticated=U/postgres,service_role=U/postgres}",
+      "nspname": "finance",
+      "owner": "postgres"
+    }
+  ],
+  "schemaCounts": {
+    "rlsTables": 10,
+    "tables": 10
+  },
+  "source": "read-only catalog probes supabase/probes/01..12 via sb-query (home session, 2026-12-30)",
+  "tablePrivileges": [
+    {
+      "grantee": "authenticated",
+      "priv": "DELETE",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "DELETE",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "DELETE",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "DELETE",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "DELETE",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "DELETE",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "DELETE",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "DELETE",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "INSERT",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "INSERT",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "INSERT",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "INSERT",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "INSERT",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "INSERT",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "INSERT",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "INSERT",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "SELECT",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "SELECT",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "SELECT",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "SELECT",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "SELECT",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "SELECT",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "SELECT",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "SELECT",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "SELECT",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "UPDATE",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "UPDATE",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "UPDATE",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "UPDATE",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "UPDATE",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "UPDATE",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "UPDATE",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "authenticated",
+      "priv": "UPDATE",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "DELETE",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "DELETE",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "DELETE",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "DELETE",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "DELETE",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "DELETE",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "DELETE",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "DELETE",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "DELETE",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "DELETE",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "INSERT",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "INSERT",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "INSERT",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "INSERT",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "INSERT",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "INSERT",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "INSERT",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "INSERT",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "INSERT",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "INSERT",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "MAINTAIN",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "MAINTAIN",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "MAINTAIN",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "MAINTAIN",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "MAINTAIN",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "MAINTAIN",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "MAINTAIN",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "MAINTAIN",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "MAINTAIN",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "MAINTAIN",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "REFERENCES",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "REFERENCES",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "REFERENCES",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "REFERENCES",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "REFERENCES",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "REFERENCES",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "REFERENCES",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "REFERENCES",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "REFERENCES",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "REFERENCES",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "SELECT",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "SELECT",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "SELECT",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "SELECT",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "SELECT",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "SELECT",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "SELECT",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "SELECT",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "SELECT",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "SELECT",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRIGGER",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRIGGER",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRIGGER",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRIGGER",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRIGGER",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRIGGER",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRIGGER",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRIGGER",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRIGGER",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRIGGER",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRUNCATE",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRUNCATE",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRUNCATE",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRUNCATE",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRUNCATE",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRUNCATE",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRUNCATE",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRUNCATE",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRUNCATE",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "TRUNCATE",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "UPDATE",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "UPDATE",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "UPDATE",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "UPDATE",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "UPDATE",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "UPDATE",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "UPDATE",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "UPDATE",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "UPDATE",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "postgres",
+      "priv": "UPDATE",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "DELETE",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "DELETE",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "DELETE",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "DELETE",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "DELETE",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "DELETE",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "DELETE",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "DELETE",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "DELETE",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "DELETE",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "INSERT",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "INSERT",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "INSERT",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "INSERT",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "INSERT",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "INSERT",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "INSERT",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "INSERT",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "INSERT",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "INSERT",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "MAINTAIN",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "MAINTAIN",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "MAINTAIN",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "MAINTAIN",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "MAINTAIN",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "MAINTAIN",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "MAINTAIN",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "MAINTAIN",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "MAINTAIN",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "MAINTAIN",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "REFERENCES",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "REFERENCES",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "REFERENCES",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "REFERENCES",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "REFERENCES",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "REFERENCES",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "REFERENCES",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "REFERENCES",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "REFERENCES",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "REFERENCES",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "SELECT",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "SELECT",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "SELECT",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "SELECT",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "SELECT",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "SELECT",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "SELECT",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "SELECT",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "SELECT",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "SELECT",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRIGGER",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRIGGER",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRIGGER",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRIGGER",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRIGGER",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRIGGER",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRIGGER",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRIGGER",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRIGGER",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRIGGER",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRUNCATE",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRUNCATE",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRUNCATE",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRUNCATE",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRUNCATE",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRUNCATE",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRUNCATE",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRUNCATE",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRUNCATE",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "TRUNCATE",
+      "tbl": "testers"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "UPDATE",
+      "tbl": "accounts"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "UPDATE",
+      "tbl": "bills"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "UPDATE",
+      "tbl": "occurrence_records"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "UPDATE",
+      "tbl": "paychecks"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "UPDATE",
+      "tbl": "push_subscriptions"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "UPDATE",
+      "tbl": "reminder_log"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "UPDATE",
+      "tbl": "set_asides"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "UPDATE",
+      "tbl": "settings"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "UPDATE",
+      "tbl": "spend_logs"
+    },
+    {
+      "grantee": "service_role",
+      "priv": "UPDATE",
+      "tbl": "testers"
+    }
+  ],
+  "triggers": [
+    {
+      "def": "CREATE TRIGGER accounts_touch_updated_at BEFORE UPDATE ON finance.accounts FOR EACH ROW EXECUTE FUNCTION finance.touch_updated_at()",
+      "tbl": "accounts",
+      "tgname": "accounts_touch_updated_at"
+    },
+    {
+      "def": "CREATE TRIGGER bills_touch_updated_at BEFORE UPDATE ON finance.bills FOR EACH ROW EXECUTE FUNCTION finance.touch_updated_at()",
+      "tbl": "bills",
+      "tgname": "bills_touch_updated_at"
+    },
+    {
+      "def": "CREATE TRIGGER occurrence_records_touch_updated_at BEFORE UPDATE ON finance.occurrence_records FOR EACH ROW EXECUTE FUNCTION finance.touch_updated_at()",
+      "tbl": "occurrence_records",
+      "tgname": "occurrence_records_touch_updated_at"
+    },
+    {
+      "def": "CREATE TRIGGER paychecks_touch_updated_at BEFORE UPDATE ON finance.paychecks FOR EACH ROW EXECUTE FUNCTION finance.touch_updated_at()",
+      "tbl": "paychecks",
+      "tgname": "paychecks_touch_updated_at"
+    },
+    {
+      "def": "CREATE TRIGGER set_asides_touch_updated_at BEFORE UPDATE ON finance.set_asides FOR EACH ROW EXECUTE FUNCTION finance.touch_updated_at()",
+      "tbl": "set_asides",
+      "tgname": "set_asides_touch_updated_at"
+    },
+    {
+      "def": "CREATE TRIGGER settings_touch_updated_at BEFORE UPDATE ON finance.settings FOR EACH ROW EXECUTE FUNCTION finance.touch_updated_at()",
+      "tbl": "settings",
+      "tgname": "settings_touch_updated_at"
+    },
+    {
+      "def": "CREATE TRIGGER spend_logs_touch_updated_at BEFORE UPDATE ON finance.spend_logs FOR EACH ROW EXECUTE FUNCTION finance.touch_updated_at()",
+      "tbl": "spend_logs",
+      "tgname": "spend_logs_touch_updated_at"
+    }
+  ]
+}
