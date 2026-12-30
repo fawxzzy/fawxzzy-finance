@@ -284,6 +284,8 @@ try {
       .waitFor({ timeout: 15000 })
       .then(() => true, () => false);
     check('after Sign out, Settings offers Sign in', signInThere);
+    // Same as 2b: a fresh load fades the boot splash out over the screen; capture once it is gone.
+    await settle(third.page, { expectLeave: false });
     await snapshot(third.page, '4b-settings-signed-out', third.errors);
     check('no unexpected console or page errors (relaunches)', second.errors.length + third.errors.length === 0, [...second.errors, ...third.errors].slice(0, 2).join(' | '));
     await third.page.close();
