@@ -142,7 +142,7 @@ export function buildIco(entries) {
 }
 
 /** A flat background with the "any" icon composited in the middle. */
-async function onBackground(masters, width, height, iconSize, { glow = false, palette = false } = {}) {
+async function onBackground(masters, width, height, iconSize, { glow = false } = {}) {
   const icon = await shrink(masters.any, iconSize);
   const layers = [];
   if (glow) {
@@ -165,9 +165,9 @@ async function onBackground(masters, width, height, iconSize, { glow = false, pa
   const out = sharp(base)
     .composite([{ input: icon, left: Math.round((width - iconSize) / 2), top: Math.round((height - iconSize) / 2) }])
     .removeAlpha();
-  return palette
-    ? out.png({ compressionLevel: 9, adaptiveFiltering: false, palette: true, colours: 128, dither: 1, effort: 10 }).toBuffer()
-    : out.png(PNG_OPTIONS).toBuffer();
+  // Lossless only (failure 17): sharp's palette quantizer (libimagequant) gave different bytes on CI Linux than on
+  // Windows, so a quantized launch image could never match the committed file on both.
+  return out.png(PNG_OPTIONS).toBuffer();
 }
 
 async function renderBootLogo(masters) {
@@ -220,7 +220,7 @@ export async function renderAll() {
     const w = d.w * d.dpr;
     const h = d.h * d.dpr;
     const icon = SPLASH_CSS * d.dpr;
-    add('ios startup image', `public/${startupFileName(d)}`, await onBackground(masters, w, h, icon, { palette: true }), w, h, 'any', icon);
+    add('ios startup image', `public/${startupFileName(d)}`, await onBackground(masters, w, h, icon), w, h, 'any', icon);
   }
   const bootLogo = await renderBootLogo(masters);
   surfaces.push({

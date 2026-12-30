@@ -236,6 +236,16 @@ describe('the generator', () => {
     }
   });
 
+  it('writes no palette (indexed) PNG, because the quantizer gives different bytes on CI Linux than on Windows (failure 17)', () => {
+    const pngs = [...first.files].filter(([path]) => path.endsWith('.png'));
+    expect(pngs.length).toBeGreaterThan(0);
+    for (const [path, data] of pngs) {
+      // IHDR colour type is byte 25 of a PNG: 2 = RGB, 6 = RGBA, 3 = indexed
+      expect(data.subarray(1, 4).toString('latin1'), path).toBe('PNG');
+      expect([2, 6], path).toContain(data[25]);
+    }
+  });
+
   it('renders every file the app ships', () => {
     const paths = [...first.files.keys()];
     for (const size of ANY_SIZES) expect(paths).toContain(`public/icon-${size}.png`);

@@ -245,7 +245,7 @@
       "path": "public/splash/ios-1320x2868.png",
       "width": 1320,
       "height": 2868,
-      "sha256": "8c188b853a492119287292f7cb081180fe5bf57a6e8a55fcb367b3e31a645b5a",
+      "sha256": "b8982283e928b5491e2300aa6e8f4fbd67f7fa5976901f1264aa0ec1b6687c29",
       "derivation": {
         "master": "any",
         "scale": 0.56
@@ -256,7 +256,7 @@
       "path": "public/splash/ios-1260x2736.png",
       "width": 1260,
       "height": 2736,
-      "sha256": "5fa91458dbb0c89521753eb96a4f78507858cbf77caa15cfbbe7b23ea8de2c54",
+      "sha256": "18cb5559169091ec224847b5d391802d786f754b65101ec806bf7b214a832b98",
       "derivation": {
         "master": "any",
         "scale": 0.56
@@ -267,7 +267,7 @@
       "path": "public/splash/ios-1206x2622.png",
       "width": 1206,
       "height": 2622,
-      "sha256": "5d406ef17bad95ddc60977e4c2a2670c8598e927baee14d64365a8413c0233ce",
+      "sha256": "51360d77d8ecd421cdb3cb8f5dfe861b4576a71f6545608edf218d1821cf8460",
       "derivation": {
         "master": "any",
         "scale": 0.56
@@ -278,7 +278,7 @@
       "path": "public/splash/ios-1290x2796.png",
       "width": 1290,
       "height": 2796,
-      "sha256": "e7b4353c02c7f77294f9d279fb1d3c6bf7ac3f2207aef07bb3201519be77344a",
+      "sha256": "1c6ebcbe8ea66dacd0503f939b352cf8b65de91908828fd2c451cb4d350edb48",
       "derivation": {
         "master": "any",
         "scale": 0.56
@@ -289,7 +289,7 @@
       "path": "public/splash/ios-1179x2556.png",
       "width": 1179,
       "height": 2556,
-      "sha256": "4a82b3d58486045669b4296edff57a4c8ea79968117df3397afdc061779754ce",
+      "sha256": "4ce524429690791e0bc26dd07aa6d4b4cc8e780254fe6c7ce96c277046209baa",
       "derivation": {
         "master": "any",
         "scale": 0.56
@@ -300,7 +300,7 @@
       "path": "public/splash/ios-1284x2778.png",
       "width": 1284,
       "height": 2778,
-      "sha256": "412f689541aa0e4f9a46fd58819dd81e35287ab3d33f7a3815e5ef517533c96d",
+      "sha256": "8a537baf33ade1a4267f42c68c93af3232311d7ef3efae398909a600bd2b92d6",
       "derivation": {
         "master": "any",
         "scale": 0.56
@@ -311,7 +311,7 @@
       "path": "public/splash/ios-1170x2532.png",
       "width": 1170,
       "height": 2532,
-      "sha256": "6b2ea234f5e35fd260d0fdeb6a1262220eeb640688edadef15c0d0b714ca6382",
+      "sha256": "7f09741b0b633f54851d7e60d485af6c9cae3b0c96fbe815b865d2738e2bb6bd",
       "derivation": {
         "master": "any",
         "scale": 0.56
@@ -322,7 +322,7 @@
       "path": "public/splash/ios-1242x2688.png",
       "width": 1242,
       "height": 2688,
-      "sha256": "46cb988892baa7594c60136a50e5e0d5524ac9677a3cf83b9c772f8927b30f29",
+      "sha256": "f17e6370751f63759243f0c33e3a6601739f7e9736817e9f2b5f5f23a6cb6c10",
       "derivation": {
         "master": "any",
         "scale": 0.56
@@ -333,7 +333,7 @@
       "path": "public/splash/ios-828x1792.png",
       "width": 828,
       "height": 1792,
-      "sha256": "177f82a642581d8ad3dc797b0de126ba8bb1def4a00889cb8d32263391d92362",
+      "sha256": "47f32556cb2ec91edcdd997ce2f5871bd4ac5acfc1edf8d189a94abd11920a7b",
       "derivation": {
         "master": "any",
         "scale": 0.3733
@@ -344,7 +344,7 @@
       "path": "public/splash/ios-1125x2436.png",
       "width": 1125,
       "height": 2436,
-      "sha256": "041f346a33a7e925fa4f91d14d75a0426e6bfe44b0e8e96a34b205c77b4667a7",
+      "sha256": "f6d2bba5ee3337566f508381b6c2e72be0588061548c21d2d8a33fd4c73f5d6c",
       "derivation": {
         "master": "any",
         "scale": 0.56
@@ -355,7 +355,7 @@
       "path": "public/splash/ios-1242x2208.png",
       "width": 1242,
       "height": 2208,
-      "sha256": "e77ad5e77f165ee515044c9d0c98d1ba3fa13fb2ed5088fd354b3bc0add6854e",
+      "sha256": "30387ea219145f7cf8b7b2aa88874be2d796d9204de6f052b9366316b6f0a513",
       "derivation": {
         "master": "any",
         "scale": 0.56
@@ -366,7 +366,7 @@
       "path": "public/splash/ios-750x1334.png",
       "width": 750,
       "height": 1334,
-      "sha256": "f1a7666da4523d1780f074694e0f0eda34da1acbe4b0fcb71062a4f846ca988c",
+      "sha256": "55bf31da8694eea157671bac60a8ea38e7ba968eedec6b78cec358ccde460dde",
       "derivation": {
         "master": "any",
         "scale": 0.3733
@@ -377,7 +377,7 @@
       "path": "public/splash/ios-2064x2752.png",
       "width": 2064,
       "height": 2752,
-      "sha256": "4d816c9f4d505bee355d4ab8d9826ceb8bdaac2ea2f31d728dd3ef8e8845927d",
+      "sha256": "c23a32483aa47eaa61e0710bd0a947581e2883485adeefe078d1def7f76a945d",
       "derivation": {
         "master": "any",
         "scale": 0.3733
@@ -388,7 +388,7 @@
       "path": "public/splash/ios-2048x2732.png",
       "width": 2048,
       "height": 2732,
-      "sha256": "b3d381b6b89e22802d68a4051b53ffaed9afef68f144c879c98c7d487b9a24a8",
+      "sha256": "d24462aeaeb778187c3a744e3a0c4b0f1351e491ba61fecbe6b8e6ad6a24ebc2",
       "derivation": {
         "master": "any",
         "scale": 0.3733
@@ -399,7 +399,7 @@
       "path": "public/splash/ios-1668x2420.png",
       "width": 1668,
       "height": 2420,
-      "sha256": "43e91328037f58e31fc02412d9c6590f01dbd372002dcb17a870e7e67f034fa0",
+      "sha256": "7810be1251b119dc33a19093d5824fdd289fecc36b6a9931c494c9d142ea081d",
       "derivation": {
         "master": "any",
         "scale": 0.3733
@@ -410,7 +410,7 @@
       "path": "public/splash/ios-1668x2388.png",
       "width": 1668,
       "height": 2388,
-      "sha256": "1fa2cfb1158dee082158c4f0b8d036bc419eefa125c6e67a960ab2a6ab90a217",
+      "sha256": "062936138ef1c1ff5027ba58971e1e52baac4ed4eb48dd06893a435f0344c0b9",
       "derivation": {
         "master": "any",
         "scale": 0.3733
@@ -421,7 +421,7 @@
       "path": "public/splash/ios-1668x2224.png",
       "width": 1668,
       "height": 2224,
-      "sha256": "330679caa967eb20fc133fcd0c5aeccdccc961b52cdc5ea2f2ee9ed49c218bf3",
+      "sha256": "7be3d4f371a7ad68f1fd5e8163955f161a2608ab3fa581980c1ded23277faadc",
       "derivation": {
         "master": "any",
         "scale": 0.3733
@@ -432,7 +432,7 @@
       "path": "public/splash/ios-1640x2360.png",
       "width": 1640,
       "height": 2360,
-      "sha256": "5a5df29cd41df1d6977437b6f44d1b6d7239ec3fe17c04a9e6ee5438584d3ac4",
+      "sha256": "a5bd2ae87e026795bda8a8dea4609ef3173fb675c5c5a0b4e0912834d596f98d",
       "derivation": {
         "master": "any",
         "scale": 0.3733
@@ -443,7 +443,7 @@
       "path": "public/splash/ios-1620x2160.png",
       "width": 1620,
       "height": 2160,
-      "sha256": "b79d3831c738bf0733532fe8ae4592f3af9761a014462ea63ad9fd907099d5c4",
+      "sha256": "fd4a072f35d85379857ca71badaedd084373e3d31f99648fd7ba0600e3d49227",
       "derivation": {
         "master": "any",
         "scale": 0.3733
@@ -454,7 +454,7 @@
       "path": "public/splash/ios-1536x2048.png",
       "width": 1536,
       "height": 2048,
-      "sha256": "d3820afcb63e722d37296c73da25a51d0f8f0ea96f895180acbe91977a3e5e76",
+      "sha256": "c75e4be643b00c32a9185f8aee09dd3ab2f9c434e26df250471bcb5c1be17f10",
       "derivation": {
         "master": "any",
         "scale": 0.3733
@@ -465,7 +465,7 @@
       "path": "public/splash/ios-1488x2266.png",
       "width": 1488,
       "height": 2266,
-      "sha256": "fa22b2265a4ecc29f56ba4a6e8b9f6ba6ed35d205862e0c6b9c8a6725bfc444e",
+      "sha256": "aaad8425efa8c2c5f2378aeef37ca32ac2941cdfebb1d906c0dee9cb0fdeb700",
       "derivation": {
         "master": "any",
         "scale": 0.3733
