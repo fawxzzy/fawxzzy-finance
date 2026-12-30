@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installGateExempt } from './bypass';
+import { installGateExempt, installGateExemptAtBoot } from './bypass';
 import { decideGate, isAuthCallback } from './gatePolicy';
 
 const base = { standalone: false, exempt: false };
@@ -67,6 +67,14 @@ describe('installGateExempt', () => {
   it('PRODUCTION build: neither ?test=1 nor ?installBypass=1 does anything', () => {
     for (const search of ['?test=1', '?testmode', '?installBypass=1', '?test=1&installBypass=1', '?installBypass=true']) {
       expect(installGateExempt({ ...prod, search })).toBe(false);
+      expect(installGateExemptAtBoot({ ...prod, search })).toBe(false);
     }
+  });
+
+  it('the first load of a sign-in return passes in production (the boot scrubs the URL before the gate renders); the next load does not', () => {
+    expect(installGateExemptAtBoot({ ...prod, search: '?code=abc&state=xyz' })).toBe(true);
+    expect(installGateExemptAtBoot({ ...prod, search: '?error=access_denied&state=xyz' })).toBe(true);
+    expect(installGateExemptAtBoot({ ...prod, search: '?code=abc' })).toBe(false);
+    expect(installGateExemptAtBoot({ ...prod, search: '' })).toBe(false);
   });
 });

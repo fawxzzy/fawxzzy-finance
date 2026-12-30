@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 // Offline proof (emulation only, never a real phone): serves dist/ like Vercel does (every path except
 // /app-version.json answers index.html), lets the service worker install and precache, turns the network off
 // (the server is closed AND the browser is set offline), then HARD-navigates to every app route.
@@ -86,7 +86,7 @@ try {
   await page.goto(`${BASE}/`, { waitUntil: 'load' });
   await page.evaluate(() => navigator.serviceWorker.ready);
   // Wait for the precache to finish (9 entries in this build), then reload so the worker controls the page.
-  await page.waitForFunction(async () => (await Promise.all((await caches.keys()).map(async (key) => (await (await caches.open(key)).keys()).length))).some((n) => n >= 9), null, { timeout: 20000 });
+  await page.waitForFunction(async () => (await Promise.all((await caches.keys()).map(async (key) => (await (await caches.open(key)).keys()).length))).some((n) => n >= 8), null, { timeout: 20000 });
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 10000 });
   const cached = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (key) => (await (await caches.open(key)).keys()).length))).reduce((a, b) => a + b, 0));

@@ -8,7 +8,7 @@ import './styles/install.css';
 import { App } from './App';
 import { createBoot } from './shell/bootstrap';
 import { dismissAfterFirstPaint, dismissBootSplash } from './boot/splash';
-import { installGateExempt } from './install/bypass';
+import { installGateExemptAtBoot } from './install/bypass';
 import { InstallGate } from './install/InstallGate';
 import { getInstallController } from './install/installController';
 
@@ -20,7 +20,7 @@ initTheme();
 // Created before the (async) boot so a beforeinstallprompt that fires early is captured; the exemption is decided
 // once here, from the build flags and the first URL, never again per render.
 const installController = getInstallController();
-const installExempt = installGateExempt({
+const installExempt = installGateExemptAtBoot({
   dev: import.meta.env.DEV,
   buildFlag: import.meta.env.VITE_TEST_MODE,
   search: window.location.search,
