@@ -1,5 +1,6 @@
 import '../styles/boot.css';
 import '../styles/boot-recovery.css';
+import { APP_LOGO_SRC, APP_LOGO_SRCSET } from '../ui/appLogo';
 
 export type BootRecoveryReason = 'slow' | 'failed';
 
@@ -17,7 +18,7 @@ export function BootRecovery({ reason, onRetry, onContinue }: { reason: BootReco
   return (
     <main className="boot-screen boot-screen--screen boot-recovery" role="alert" aria-labelledby="boot-recovery-title">
       <div className="boot-screen-mark">
-        <img className="boot-screen-logo" src="/icon-192.png" alt="" width={192} height={192} decoding="async" />
+        <img className="boot-screen-logo" src={APP_LOGO_SRC} srcSet={APP_LOGO_SRCSET} alt="" width={192} height={192} decoding="async" />
       </div>
       <h1 id="boot-recovery-title" className="boot-recovery-title">
         {copy.title}

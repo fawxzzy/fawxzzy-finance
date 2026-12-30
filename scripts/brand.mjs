@@ -81,6 +81,14 @@ export const SPLASH_CSS = 112;
 export const MAX_DPR = 3;
 /** The inline logo is stored at SPLASH_CSS x MAX_DPR (336 px), so a dpr 3 phone never upscales it (was 224 px = 1.5x upscale). */
 export const BOOT_LOGO = { size: SPLASH_CSS * MAX_DPR, quality: 88, maxBytes: 30 * 1024 };
+/**
+ * The in-app logo (loading state, boot recovery, install screen) is at most 96 css px. It is served as icon-192 (2x)
+ * plus this rendition at APP_LOGO_CSS x MAX_DPR (3x), and both are precached (vite.config.ts), so a dpr 3 phone gets an
+ * exact-size logo that also shows OFFLINE (failure 18: a 4x icon-384 srcSet entry was not precached, so the logo went
+ * blank offline on dpr 3). Not a manifest size: the shell is its only user.
+ */
+export const APP_LOGO_CSS = 96;
+export const APP_LOGO_SIZE = APP_LOGO_CSS * MAX_DPR;
 
 /**
  * iOS standalone launch images (portrait). CSS pixel size and device pixel ratio; the file is (w*dpr) x (h*dpr).

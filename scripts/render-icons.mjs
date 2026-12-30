@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The one deterministic icon generator. Every raster the app ships is rendered from the owner's icon v2
 // (brand/source/fawxzzy-finance-icon-v2.png): manifest icons ("any" and maskable), apple-touch, favicons, the og
-// image, the iOS launch images and the inline pre-JS splash logo. It also writes brand/icon-surfaces.json, the
+// image, the iOS launch images, the in-app 3x logo (icon-288) and the inline pre-JS splash logo. It also writes brand/icon-surfaces.json, the
 // list of every generated file with its size, sha256 and how it was derived.
 //
 //   npm run icons             write public/**, brand/icon-surfaces.json and refresh the marked blocks of index.html
@@ -25,6 +25,7 @@ import sharp from 'sharp';
 import {
   ANY_SIZES,
   ANY_TILE,
+  APP_LOGO_SIZE,
   APPLE_TOUCH_SIZES,
   ART_THRESHOLD,
   BOOT_LOGO,
@@ -208,6 +209,7 @@ export async function renderAll() {
     surfaces.push({ surface, path, width, height, sha256: sha256(data), derivation: { master, scale: Number((iconPx / masters[master].size).toFixed(4)) } });
   };
   for (const size of ANY_SIZES) add('manifest any', `public/icon-${size}.png`, await shrink(masters.any, size), size, size, 'any');
+  add('in-app logo (3x, precached)', `public/icon-${APP_LOGO_SIZE}.png`, await shrink(masters.any, APP_LOGO_SIZE), APP_LOGO_SIZE, APP_LOGO_SIZE, 'any');
   for (const size of MASKABLE_SIZES) add('manifest maskable', `public/icon-maskable-${size}.png`, await shrink(masters.maskable, size), size, size, 'maskable');
   for (const size of APPLE_TOUCH_SIZES) add('apple-touch-icon', `public/${appleTouchFile(size)}`, await shrink(masters.apple, size), size, size, 'apple');
   const faviconPngs = [];

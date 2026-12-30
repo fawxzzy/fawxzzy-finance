@@ -142,6 +142,17 @@
       }
     },
     {
+      "surface": "in-app logo (3x, precached)",
+      "path": "public/icon-288.png",
+      "width": 288,
+      "height": 288,
+      "sha256": "0e54669bc29f831ef444860fea1502d4410a9af54664052f7b389ebb51403e23",
+      "derivation": {
+        "master": "any",
+        "scale": 0.48
+      }
+    },
+    {
       "surface": "manifest maskable",
       "path": "public/icon-maskable-192.png",
       "width": 192,

@@ -80,6 +80,7 @@ npm run icons -- --check # render in memory and fail if a file on disk differs
 | Output | Master | Notes |
 |---|---|---|
 | `public/icon-{48,72,96,128,144,152,192,256,384,512}.png` | any (RGBA 600) | Manifest `any`. The rounded tile with transparent corners and the rim redrawn along the edge, so no dark fringe on any background. |
+| `public/icon-288.png` | any (RGBA 600) | Not in the manifest: the in-app logo's 3x entry (96 css px x dpr 3), precached with icon-192. |
 | `public/icon-maskable-{192,512}.png` | maskable (RGB 744) | Manifest `maskable`. Opaque full-bleed fill; the art's enclosing circle is centred at 0.385 x width, inside the 0.40 safe circle. |
 | `public/apple-touch-icon.png` (180), `apple-touch-icon-167.png`, `apple-touch-icon-152.png` | apple (RGB 600) | Opaque, full-bleed (the fill reaches every corner): iOS applies its own mask and fills transparency with black. |
 | `public/favicon.ico` (16, 32, 48), `favicon-16.png`, `favicon-32.png` | any | The whole tile (a tighter crop cut the ring or the coin). |
@@ -87,7 +88,7 @@ npm run icons -- --check # render in memory and fail if a file on disk differs
 | `public/splash/ios-<w>x<h>.png` | any | 21 portrait iOS launch images: the fill and the any icon at 112 css px x dpr (at most 336 px, so never enlarged). Lossless RGB PNG, never palette: the quantizer gives different bytes on Linux CI than on Windows. Not precached. |
 | `index.html` blocks | any | The inline pre-JS splash logo (336 px WebP data URI = 112 css px x dpr 3, at most 30 KB) and the `apple-touch-startup-image` links. |
 
-In the app: `src/ui/BootScreen.tsx` (loading, also while the account loads) and the install screen show `/icon-192.png` with a `srcSet` offering `/icon-384.png`, so the 96 css px logo is not enlarged on a dpr 3 phone.
+In the app: `src/ui/BootScreen.tsx` (loading, also while the account loads), `src/boot/BootRecovery.tsx` and the install screen show `/icon-192.png` with the one `srcSet` in `src/ui/appLogo.ts` (`/icon-192.png 2x, /icon-288.png 3x`), so the 96 css px logo is not enlarged on a dpr 3 phone. `public/icon-288.png` (`APP_LOGO_SIZE` in `scripts/brand.mjs`) is not a manifest size; it exists for this srcSet. Both files are precached so the logo also shows offline; `scripts/sw-offline.test.ts` fails when any image the shell names is not precached.
 
 ## Rules
 

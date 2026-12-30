@@ -21,6 +21,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
         // Precache only what the offline shell needs. The OS fetches the other icons at install and the iOS launch
         // images at launch; the og image is for link previews. Other manifest sizes are not shown by the shell.
+        // icon-192 and icon-288 (the in-app logo srcSet, src/ui/appLogo.ts) stay IN: every image the shell names must be
+        // precached or it is blank offline (failure 18; scripts/sw-offline.test.ts checks the built sw.js).
         globIgnores: ['splash/**', 'og-image.png', 'icon-maskable-*.png', 'icon-{48,72,96,128,144,152,256,384,512}.png', 'apple-touch-icon-167.png'],
       },
     }),
