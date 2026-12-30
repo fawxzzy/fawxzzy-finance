@@ -6,6 +6,7 @@ import { localToday } from '../shell/clock';
 import { createFinanceStore } from '../shell/store';
 import type { Boot } from '../shell/bootstrap';
 import { parseTestParams } from './gate';
+import { createTestAccount, parseAccountState } from './account-states';
 import { createTestHooks } from './hooks';
 import { TestBanner } from './TestBanner';
 
@@ -14,6 +15,7 @@ export function bootTestMode(search: string): Boot {
   const today = params.today ?? localToday();
   const repository = createMemoryRepository(makeSampleData(today, params.preset ?? 'basic'));
   const store = createFinanceStore({ repository, today, sampleData: makeSampleData });
-  (window as unknown as { __finance: unknown }).__finance = createTestHooks(store);
-  return { store, banner: <TestBanner />, trackDeviceClock: false };
+  const account = createTestAccount(store, parseAccountState(search));
+  (window as unknown as { __finance: unknown }).__finance = createTestHooks(store, account);
+  return { store, banner: <TestBanner account={account} />, trackDeviceClock: false, accountSource: account };
 }

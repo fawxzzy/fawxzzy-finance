@@ -1,8 +1,11 @@
-// Settings > Your account: sign in with the shared Fawxzzy account, see who is signed in, move this device's
-// earlier data into the account (once), sign out. Renders nothing in local-only builds and test mode.
+// Settings > Your account: sign in with the shared Fawxzzy account, see who is signed in and how the link to the
+// account is doing, move this device's earlier data into the account (once), open the portal (Manage account),
+// sign out. Renders nothing in local-only builds (no sign-in exists there). Account management itself (email,
+// password, sign out everywhere, delete) lives on account.fawxzzy.com, the way Fitness and Mazer do it.
 import { useState } from 'react';
 import { SIGN_IN_PROBLEM } from '../../account/boot';
-import { useAccountView, useImportState } from '../../account/AccountContext';
+import { useAccountView, useImportState, useSyncState } from '../../account/AccountContext';
+import { describeSync, type SyncController } from '../../account/sync-status';
 import { describeCounts, totalOf, type ImportController, type ImportState } from '../../account/local-import';
 import { useFinanceStore } from '../../shell/FinanceProvider';
 import { InlineNotice } from '../../ui/Notice';
@@ -53,19 +56,33 @@ function ImportStatus({ importer }: { importer: ImportController }) {
   return null;
 }
 
+const SIGN_OUT_FAILED = 'Could not sign out. Nothing changed, so you are still signed in. Please try again.';
+
+function SyncLine({ sync }: { sync: SyncController | null | undefined }) {
+  const state = useSyncState(sync);
+  const line = describeSync(state);
+  // A warning is an in-flow notice (never red text); a calm status is a plain note.
+  if (line.tone === 'warning') return <InlineNotice>{line.text}</InlineNotice>;
+  return (
+    <p className="group-note" role="status" data-testid="sync-status" data-sync-state={state.kind}>
+      {line.text}
+    </p>
+  );
+}
+
 export function AccountSection() {
   const account = useAccountView();
   const store = useFinanceStore();
   const [busy, setBusy] = useState(false);
   if (account.kind === 'local-only') return null;
 
-  async function signIn(start: () => Promise<void>) {
+  async function run(start: () => Promise<void>, failed?: string) {
     setBusy(true);
     try {
       await start();
     } catch (error) {
       const category = (error as { category?: keyof typeof SIGN_IN_PROBLEM }).category;
-      store.showNotice('warning', SIGN_IN_PROBLEM[category ?? 'authorization_unavailable']);
+      store.showNotice('warning', failed ?? SIGN_IN_PROBLEM[category ?? 'authorization_unavailable']);
       setBusy(false);
     }
   }
@@ -76,11 +93,14 @@ export function AccountSection() {
         <h2 id="set-account-title" className="group-title">
           Your account
         </h2>
+        <p className="group-note" role="status" data-testid="sync-status" data-sync-state="local-only">
+          Saved on this device only.
+        </p>
         <p className="group-note">
           Sign in with your Fawxzzy account to keep your bills safe in one place and open them on any phone. Until you do, everything stays on
           this device, exactly as it is now.
         </p>
-        <button type="button" className="btn btn-primary set-add" disabled={busy} onClick={() => void signIn(account.signIn)}>
+        <button type="button" className="btn btn-primary set-add" disabled={busy} onClick={() => void run(account.signIn)}>
           Sign in with Fawxzzy account
         </button>
       </section>
@@ -95,17 +115,20 @@ export function AccountSection() {
       <p className="group-note" data-testid="account-email">
         {account.email ? `Signed in as ${account.email}.` : 'Signed in.'} Your bills live in your account and open while you are online.
       </p>
+      <SyncLine sync={account.sync} />
       {account.importer ? <ImportStatus importer={account.importer} /> : null}
       <div className="set-account-actions">
-        <button type="button" className="btn" onClick={() => void account.signOut()}>
-          Sign out
-        </button>
-        <a className="text-link" href={account.portalUrl}>
-          Account settings
+        <a className="btn set-link" href={account.portalUrl}>
+          Manage account
         </a>
+        <button type="button" className="btn" disabled={busy} onClick={() => void run(account.signOut, SIGN_OUT_FAILED)}>
+          {busy ? 'Signing out…' : 'Sign out'}
+        </button>
       </div>
-      <p className="group-note">Signing out takes your account&apos;s bills off this screen. What this device kept on its own is still here.</p>
+      <p className="group-note">
+        Manage account opens account.fawxzzy.com, where your email, password and sign-out-everywhere live. Signing out takes your account&apos;s
+        bills off this screen. What this device kept on its own is still here.
+      </p>
     </section>
   );
 }
-

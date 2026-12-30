@@ -2,7 +2,9 @@
 // Sign-in proof (emulation only, never a real phone, never a real account). Builds the app pointed at the local
 // fake account server (scripts/fake-account-server.mjs), serves dist like Vercel does, and drives a real browser
 // through: signed-out Settings, sign-in redirect and return, the import offer, moving device data, signed-in lists,
-// an unreachable account, offline, sign-out, a refused sign-in, and a second account on the same device.
+// an unreachable account, offline, the Settings account row in every sync state (synced / offline / error), Manage
+// account (exact portal link), sign-out, a refused sign-in, a second account on the same device, and account A signing
+// back in to get its own rows back.
 // Screenshots go to --out (default .tmp/signin-proof, git-ignored) at 320, 390 and 430 px; every PNG must be read.
 //
 //   npx vite-node scripts/signin-proof.mjs [--engine chromium|webkit|both] [--port 5197] [--fake-port 5198] [--out .tmp/signin-proof] [--no-build]
@@ -155,6 +157,14 @@ async function run(engine, width) {
     await page.getByRole('group', { name: /Bring this device/ }).waitFor({ timeout: 15000 });
     await noOverflow('import offer');
     await shot(page, '02-import-offer');
+    // The account row: identity, Manage account (the exact portal link for Finance), sign out, sync status; 44px targets.
+    const manage = page.getByRole('link', { name: 'Manage account' });
+    const portal = `https://account.fawxzzy.com/account?app=finance&returnTo=${encodeURIComponent(`${BASE}/`)}`;
+    check('Manage account links to the account portal for Finance', (await manage.getAttribute('href')) === portal, (await manage.getAttribute('href')) ?? 'none');
+    check('Manage account is at least 44px tall', (await manage.boundingBox())?.height >= 44);
+    check('Sign out is at least 44px tall', (await page.getByRole('button', { name: 'Sign out' }).boundingBox())?.height >= 44);
+    await page.getByTestId('sync-status').waitFor({ timeout: 15000 });
+    check('sync status says synced', /^Synced (at|on) /.test((await page.getByTestId('sync-status').textContent()) ?? ''), (await page.getByTestId('sync-status').getAttribute('data-sync-state')) ?? '');
 
     // 3. Move the device data in; the account then holds it (fake server rows, scoped to user A).
     await page.getByRole('button', { name: /Move this device/ }).click();
@@ -210,13 +220,38 @@ async function run(engine, width) {
     await page.locator('.fx-content').getByText(device.bills[0].name).first().waitFor({ timeout: 15000 });
     check('back online: the bills open by themselves', true);
 
-    // 6. Sign out: the account's bills leave the screen; the device copy is what is left.
+    // 6a. The account row in every sync state, on Settings itself: offline, then the account failing a save.
     await page.goto(`${BASE}/settings`, { waitUntil: 'load' });
     await page.getByTestId('account-email').waitFor({ timeout: 15000 });
+    const accountBox = page.getByRole('heading', { name: 'Your account' }).locator('xpath=ancestor::section[1]');
+    await context.setOffline(true);
+    await accountBox.getByText(/You are offline/).waitFor({ timeout: 8000 });
+    check('offline: the account row says so in an in-flow notice', await accountBox.locator('.notice-warning').count() > 0);
+    await noOverflow('settings offline');
+    await shot(page, '06a-settings-offline');
+    await context.setOffline(false);
+    await accountBox.getByText(/You are offline/).waitFor({ state: 'detached', timeout: 8000 });
+    check('back online: the offline notice goes away', true);
+    await control({ rest: 'down' });
+    const target = page.getByLabel('Set aside each month');
+    await target.fill('200');
+    await page.getByRole('button', { name: 'Save savings target' }).click();
+    await accountBox.getByText(/did not answer the last request/).waitFor({ timeout: 30000 });
+    check('error: the account row says the change was not saved, no red text', await accountBox.locator('.notice-warning').count() > 0);
+    await noOverflow('settings sync error');
+    await shot(page, '06b-settings-sync-error');
+    await control({ rest: 'ok' });
+    await page.getByRole('button', { name: 'Save savings target' }).click();
+    await accountBox.getByText(/^Synced (at|on) /).waitFor({ timeout: 30000 });
+    check('the account recovers: synced again after the next save', true);
+
+    // 6. Sign out: the account's bills leave the screen; the device copy is what is left.
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('button', { name: 'Sign in with Fawxzzy account' }).waitFor({ timeout: 15000 });
-    const keys = await page.evaluate(() => Object.keys(localStorage).filter((key) => /auth/i.test(key)));
-    check('sign-out clears the stored session', keys.length === 0, keys.join(',') || 'none left');
+    const keys = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) => /auth/i.test(key)));
+    check('sign-out clears the stored session in localStorage and sessionStorage', keys.length === 0, keys.join(',') || 'none left');
+    const tokenText = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+    check('no token text left in either store after sign-out', !/access_token|refresh_token|eyJ/.test(tokenText));
     await noOverflow('after sign-out');
     await shot(page, '06-after-sign-out');
 
@@ -244,6 +279,20 @@ async function run(engine, width) {
     const leaked = await page.locator('.fx-content').getByText(device.bills[0].name).count();
     check('second account does not see account A bills', leaked === 0, `${leaked} matches`);
     await shot(page, '09-second-account-bills');
+
+    // 9. B signs out and account A signs back in on the same device: A's own rows return, B has left nothing behind.
+    await page.goto(`${BASE}/settings`, { waitUntil: 'load' });
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: 'Sign in with Fawxzzy account' }).waitFor({ timeout: 15000 });
+    await control({ authorize: 'ok', user: 'A' });
+    await page.getByRole('button', { name: 'Sign in with Fawxzzy account' }).click();
+    await page.getByTestId('account-email').waitFor({ timeout: 15000 });
+    check('account A signs back in as A', (await page.getByTestId('account-email').textContent()).includes(FAKE_USERS.A.email));
+    await page.goto(`${BASE}/bills`, { waitUntil: 'load' });
+    await page.locator('h1', { hasText: 'Bills' }).first().waitFor();
+    await page.locator('.fx-content').getByText(device.bills[0].name).first().waitFor({ timeout: 15000 });
+    check('account A rows return when A signs back in', true);
+    await shot(page, '10-account-a-back');
     check('no unexpected console or page errors', problems.length === 0, problems.slice(0, 3).join(' | '));
   } catch (error) {
     record(`${tag} run`, false, String(error.message).split('\n')[0].slice(0, 160));
