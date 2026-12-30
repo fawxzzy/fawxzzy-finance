@@ -12,16 +12,30 @@ export interface BypassRequest {
   buildFlag: string | undefined;
   /** `location.search` at boot */
   search: string;
+  /** A PKCE sign-in this tab itself started is still pending (see `hasPendingSignIn`). Absent counts as false. */
+  pendingSignIn?: boolean;
+}
+
+/** The sessionStorage key the account kit writes when this tab starts a sign-in (read back by signin-proof). */
+export const PENDING_SIGN_IN_KEY = 'fawxzzy.finance.auth.v1.pending';
+
+/** True when this tab began a sign-in and has not finished it. A hand-typed `/?code=x&state=y` has none. */
+export function hasPendingSignIn(storage: Pick<Storage, 'getItem'> | undefined): boolean {
+  try {
+    return Boolean(storage?.getItem(PENDING_SIGN_IN_KEY));
+  } catch {
+    return false;
+  }
 }
 
 /**
  * The load that carries a sign-in return (`/?code&state`): the boot exchanges the code and scrubs the URL before the
  * first render, so the gate would otherwise see a plain app path and send a signed-in user to /install. That one page
- * load passes (decided from the first URL, once); the next load is gated as usual. Also allowed in production: it
- * grants nothing but an unredirected first paint of the session the user just earned.
+ * load passes (decided from the first URL, once); the next load is gated as usual. Allowed in production only when this
+ * tab itself has a pending sign-in, so a typed or forged `?code&state` URL does not lift the gate for the tab session.
  */
 export function installGateExemptAtBoot(request: BypassRequest): boolean {
-  return installGateExempt(request) || isAuthCallback(request.search);
+  return installGateExempt(request) || (isAuthCallback(request.search) && request.pendingSignIn === true);
 }
 
 export function installGateExempt({ dev, buildFlag, search }: BypassRequest): boolean {

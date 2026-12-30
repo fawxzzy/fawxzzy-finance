@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 // Offline proof (emulation only, never a real phone): serves dist/ like Vercel does (every path except
 // /app-version.json answers index.html), lets the service worker install and precache, turns the network off
 // (the server is closed AND the browser is set offline), then HARD-navigates to every app route.

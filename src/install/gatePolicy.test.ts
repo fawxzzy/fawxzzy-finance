@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installGateExempt, installGateExemptAtBoot } from './bypass';
+import { hasPendingSignIn, installGateExempt, installGateExemptAtBoot, PENDING_SIGN_IN_KEY } from './bypass';
 import { decideGate, isAuthCallback } from './gatePolicy';
 
 const base = { standalone: false, exempt: false };
@@ -72,9 +72,23 @@ describe('installGateExempt', () => {
   });
 
   it('the first load of a sign-in return passes in production (the boot scrubs the URL before the gate renders); the next load does not', () => {
-    expect(installGateExemptAtBoot({ ...prod, search: '?code=abc&state=xyz' })).toBe(true);
-    expect(installGateExemptAtBoot({ ...prod, search: '?error=access_denied&state=xyz' })).toBe(true);
-    expect(installGateExemptAtBoot({ ...prod, search: '?code=abc' })).toBe(false);
-    expect(installGateExemptAtBoot({ ...prod, search: '' })).toBe(false);
+    const pending = { ...prod, pendingSignIn: true };
+    expect(installGateExemptAtBoot({ ...pending, search: '?code=abc&state=xyz' })).toBe(true);
+    expect(installGateExemptAtBoot({ ...pending, search: '?error=access_denied&state=xyz' })).toBe(true);
+    expect(installGateExemptAtBoot({ ...pending, search: '?code=abc' })).toBe(false);
+    expect(installGateExemptAtBoot({ ...pending, search: '' })).toBe(false);
+  });
+
+  it('a typed or forged ?code&state with no sign-in started in this tab does not lift the gate', () => {
+    expect(installGateExemptAtBoot({ ...prod, search: '?code=abc&state=xyz' })).toBe(false);
+    expect(installGateExemptAtBoot({ ...prod, pendingSignIn: false, search: '?code=abc&state=xyz' })).toBe(false);
+    expect(installGateExemptAtBoot({ ...prod, pendingSignIn: false, search: '?error=x&state=y' })).toBe(false);
+  });
+
+  it('hasPendingSignIn reads the kit pending key and treats a missing or throwing store as none', () => {
+    expect(hasPendingSignIn({ getItem: (k: string) => (k === PENDING_SIGN_IN_KEY ? '{"s":1}' : null) })).toBe(true);
+    expect(hasPendingSignIn({ getItem: () => null })).toBe(false);
+    expect(hasPendingSignIn({ getItem: () => { throw new Error('blocked'); } })).toBe(false);
+    expect(hasPendingSignIn(undefined)).toBe(false);
   });
 });

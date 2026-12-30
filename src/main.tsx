@@ -8,7 +8,7 @@ import './styles/install.css';
 import { App } from './App';
 import { createBoot } from './shell/bootstrap';
 import { dismissAfterFirstPaint, dismissBootSplash } from './boot/splash';
-import { installGateExemptAtBoot } from './install/bypass';
+import { hasPendingSignIn, installGateExemptAtBoot } from './install/bypass';
 import { InstallGate } from './install/InstallGate';
 import { getInstallController } from './install/installController';
 
@@ -24,6 +24,7 @@ const installExempt = installGateExemptAtBoot({
   dev: import.meta.env.DEV,
   buildFlag: import.meta.env.VITE_TEST_MODE,
   search: window.location.search,
+  pendingSignIn: hasPendingSignIn(window.sessionStorage),
 });
 
 void createBoot()
