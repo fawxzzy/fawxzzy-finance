@@ -227,6 +227,10 @@ async function settle(page, { expectLeave }) {
     await page.waitForURL((url) => onAccountHost(url.toString()), { timeout: 20000 }).catch(() => undefined);
     if (onAccountHost(page.url())) {
       await page.waitForLoadState('load').catch(() => undefined);
+      // The real portal reaches /oauth/authorize first (a neutral splash) and only then redirects to /login?app=finance.
+      // Judging at the first "load" captured that splash (a Mazer logo) and failed a correct launch (2026-12-30 live run).
+      await page.waitForURL((url) => onAccountHost(url.toString()) && url.pathname === '/login', { timeout: 20000 }).catch(() => undefined);
+      await page.waitForLoadState('load').catch(() => undefined);
       return;
     }
   }
