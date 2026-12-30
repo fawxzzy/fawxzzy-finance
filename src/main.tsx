@@ -31,7 +31,7 @@ void createBoot()
     createRoot(root).render(
       <StrictMode>
         <InstallGate controller={installController} exempt={installExempt}>
-          <App store={boot.store} banner={boot.banner} trackDeviceClock={boot.trackDeviceClock} account={boot.account} />
+          <App store={boot.store} banner={boot.banner} trackDeviceClock={boot.trackDeviceClock} account={boot.account} accountSource={boot.accountSource} />
         </InstallGate>
       </StrictMode>,
     );

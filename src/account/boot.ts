@@ -4,7 +4,7 @@
 //
 // Switching accounts is a page reload, never an in-memory swap: the account's data lives only in memory and in
 // Supabase (never in IndexedDB or any cache), so a reload leaves nothing of one account visible to the next.
-import { createAccountClient, type AccountAuthErrorCategory, type AccountClient } from '@fawxzzy/app-kit/auth';
+import { createAccountClient, type AccountAuthErrorCategory, type AccountClient, type AccountClientOptions } from '@fawxzzy/app-kit/auth';
 import type { FinanceRepository } from '../data/repository';
 import { createSupabaseRepository, type FinanceDb } from '../data/supabase-repository';
 import { navigate } from '../shell/router';
@@ -14,6 +14,7 @@ import type { AccountConfig } from './config';
 import { createImportController } from './local-import';
 import { withReachability } from './reachability';
 import { createFinanceDb } from './remote';
+import { createSyncTracker } from './sync-status';
 
 /** Plain words for every way a sign-in can end without a session. */
 export const SIGN_IN_PROBLEM: Record<AccountAuthErrorCategory, string> = {
@@ -56,10 +57,13 @@ export interface AccountBoot {
   view: AccountView;
 }
 
+/** The one place Finance's account client is built: the app id, the registered client and redirect, the project. */
+export function createFinanceAccountClient(config: AccountConfig, runtime?: AccountClientOptions['runtime']): AccountClient {
+  return createAccountClient({ appId: 'finance', clientId: config.clientId, redirectUri: config.redirectUri, supabaseUrl: config.supabaseUrl, runtime });
+}
+
 export async function bootWithAccount(config: AccountConfig, deps: AccountBootDeps): Promise<AccountBoot> {
-  const account =
-    deps.account ??
-    createAccountClient({ appId: 'finance', clientId: config.clientId, redirectUri: config.redirectUri, supabaseUrl: config.supabaseUrl });
+  const account = deps.account ?? createFinanceAccountClient(config);
   const location = deps.location ?? window.location;
   const session$ = deps.sessionStorage ?? window.sessionStorage;
   const isOnline = deps.isOnline ?? (() => navigator.onLine);
@@ -98,7 +102,8 @@ export async function bootWithAccount(config: AccountConfig, deps: AccountBootDe
   }
 
   const userId = session.user.id;
-  const remote = withReachability(createSupabaseRepository({ db: deps.db ?? createFinanceDb(config, account.getAccessToken), userId }), isOnline);
+  const tracker = createSyncTracker({ isOnline });
+  const remote = tracker.wrap(withReachability(createSupabaseRepository({ db: deps.db ?? createFinanceDb(config, account.getAccessToken), userId }), isOnline));
   const store = createFinanceStore({ repository: remote, today: deps.today, loadFailedText: LOAD_FAILED, saveFailedText: SAVE_FAILED_ACCOUNT });
 
   const importer = deps.local
@@ -129,8 +134,10 @@ export async function bootWithAccount(config: AccountConfig, deps: AccountBootDe
 
   // Back online after a failed open: try once more by itself.
   events.addEventListener('online', () => {
+    tracker.controller.refresh();
     if (store.getState().status === 'error') void store.init();
   });
+  events.addEventListener('offline', () => tracker.controller.refresh());
 
   // Signed out here, signed out in another tab, or a different account signed in: start over from the top.
   let signingOut = false;
@@ -153,6 +160,7 @@ export async function bootWithAccount(config: AccountConfig, deps: AccountBootDe
       email: session.user.email,
       portalUrl: account.getPortalUrl('account'),
       importer,
+      sync: tracker.controller,
       async signOut() {
         signingOut = true;
         await account.signOut();
