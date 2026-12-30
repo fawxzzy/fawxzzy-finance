@@ -509,7 +509,8 @@ describe('theme colours from the icon: lime replaces mint, contrast holds in bot
       for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
         const path = `${dir}/${entry.name}`;
         if (entry.isDirectory()) walk(path);
-        else if (/\.(ts|tsx|css|html)$/.test(entry.name)) files.push(path);
+        // Test files are skipped: they name a retired colour only to assert it is gone.
+        else if (/\.(ts|tsx|css|html)$/.test(entry.name) && !/\.test\.(ts|tsx)$/.test(entry.name)) files.push(path);
       }
     };
     walk('src');
