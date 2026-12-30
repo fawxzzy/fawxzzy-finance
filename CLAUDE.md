@@ -8,6 +8,7 @@ Fawxzzy Finance: a bills app (Vite 7, React 19, strict TypeScript, Node 22).
 
 ## Layout
 - `src/data/` repository interface (memory + IndexedDB, no Supabase), `src/shell/` router/store/clock, `src/screens/` one file per tab (all built: Cycle, Calendar, Summary, Settings, Bills, Edit, Accounts, Set-asides, Spending; `PlaceholderScreen` is only the page-not-found view), `src/ui/` shared pieces (including `BillIcon` and the bill badge), `src/testmode/` test mode, `src/styles/app.css`. Theme and layout come from `@fawxzzy/app-kit` v0.1.0, not copies.
+- `src/install/` install screen, resolver, gate (config-only variant of Fitness/Mazer; `@fawxzzy/app-kit` controller is the only source of install state; `?test=1`/`installBypass` exempt only dev/test builds), `src/styles/install.css`.
 - `src/account/` sign-in (PKCE), load gate, local-data import, reachability; `scripts/fake-account-server.mjs` + `scripts/signin-proof.mjs` emulate the account (test tooling only).
 - `src/domain/` pure logic and types (contract: `docs/DOMAIN-RULES.md`), `src/sw.ts` service worker, `scripts/` tooling, `docs/` spec, rules, notes.
 
