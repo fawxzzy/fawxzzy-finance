@@ -14,6 +14,7 @@
     "test:coverage": "vitest run --coverage",
     "privacy:check": "node scripts/privacy-check.mjs",
     "icons": "node scripts/render-icons.mjs",
+    "db:parity": "node scripts/db-parity.mjs compare",
     "verify": "node scripts/playbook-runtime.mjs verify",
     "ai-context": "node scripts/playbook-runtime.mjs ai-context",
     "ai-contract": "node scripts/playbook-runtime.mjs ai-contract",

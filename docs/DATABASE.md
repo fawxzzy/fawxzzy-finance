@@ -60,10 +60,12 @@ The base migration `supabase/migrations/*_finance_schema.sql` (sha256 `fd2ff7edc
 
 How a file is applied (rule for every finance migration): with the Supabase SQL editor, psql, or the Management API query endpoint. Do NOT use `supabase db push` or MCP `apply_migration`: Mazer and Fitness share this Supabase project and their migration folders do not contain these versions, so a push would see a history mismatch. These paths write no `supabase_migrations.schema_migrations` row; that is deliberate, and the file's sha256 plus the read-back are the record. Each file contains its own `begin; ... commit;`; if a runner wraps each file in a transaction, use a path that does not. Each sets a transaction-local `lock_timeout = '3s'` and fails fast instead of queueing; if it fails on the lock, retry later.
 
-## Pending apply: `set_asides.from_account_id` (the ONE new step)
+## Applied live: `set_asides.from_account_id` (2026-12-29)
+Applied live on 2026-12-29 by the home session (preimage and read-back saved there). Proof in this repo: the committed live snapshot `tests/db/fixtures/finance-live-catalog.json` holds the column, the foreign key `set_asides_from_account_fkey` and the index `set_asides_from_account_idx`, and `tests/db/finance-parity.test.ts` pins the catalog the two migrations build to that snapshot (0 differences). Never replay it (it refuses anyway when the column exists). The text below is kept as the record of what it does.
+
 `supabase/migrations/*_finance_set_aside_from_account.sql`, sha256 `a2f03ded8b091b276ac271f31bfef70e5414071a9c3814ace061685933025508`. Additive, inside `finance` only: one nullable column `finance.set_asides.from_account_id uuid` (the app's `SetAside.fromAccountId`), the same-user foreign key `(from_account_id, user_id) -> finance.accounts (id, user_id) on delete set null (from_account_id)`, and index `set_asides_from_account_idx`. Existing rows keep null. Table grants and RLS policies of `set_asides` already cover the column; nothing outside `finance` changes and no existing column, constraint, policy or grant changes. It refuses (changes nothing) when `finance` or its tables are missing (`FINANCE_SCHEMA_MISSING`, `FINANCE_TABLES_MISSING`) or when the column already exists (`FINANCE_FROM_ACCOUNT_EXISTS`), so it can never run twice.
 
-Home session, in order:
+How it was applied, in order (historical):
 1. Approve the file by the sha256 above; read-only preflight: `finance.set_asides` exists and has no `from_account_id` column (`select count(*) from information_schema.columns where table_schema = 'finance' and table_name = 'set_asides' and column_name = 'from_account_id'` returns 0).
 2. Apply it as written (rule above). It locks only `finance.set_asides` and `finance.accounts`.
 3. Read back: the column query above returns 1; `select conname from pg_constraint where conname = 'set_asides_from_account_fkey'` returns one row; `select indexname from pg_indexes where schemaname = 'finance' and indexname = 'set_asides_from_account_idx'` returns one row. PostgREST picks up the column through Supabase's schema-change reload; if a read still says the column is unknown, run `notify pgrst, 'reload schema';`.
@@ -85,10 +87,48 @@ Every row carries `user_id` (the signed-in account); RLS limits every read and w
 | `Bill.icon`, `Bill.color`, `Paycheck.icon`, `Paycheck.color`, `SetAside.icon`, `SetAside.color` | `icon`, `color` on `bills`, `paychecks`, `set_asides` (null when not set; no migration, the columns are in the base schema) |
 | `Paycheck.contractInterval` | inside `paychecks.schedule` (jsonb; no column) |
 | `Paycheck.coverBills`, `Paycheck.remainderAccountId` | inside `paychecks.split` (jsonb; null when neither is set) |
-| `SetAside.fromAccountId` | `set_asides.from_account_id` (needs the pending migration above) |
+| `SetAside.fromAccountId` | `set_asides.from_account_id` (migration applied live 2026-12-29) |
 | `OccurrenceRecord.scheduledDate` | `occurrence_records.scheduled_date`; records are keyed by `(user_id, kind, template_id, scheduled_date)` |
 
 A set-aside with no account to move money into cannot be stored (`to_account_id` is required); an import counts it as skipped instead of failing.
+
+## Shared accounts
+One Fawxzzy account works in Fitness, Mazer and Finance because every app hangs its rows off the same `auth.users` table and signs in through the same Supabase Auth project. Finance adds no account system of its own. Evidence (read-only catalog probes, home session, 2026-12-30; the Finance part is pinned by tests):
+
+| Fact | Evidence |
+| --- | --- |
+| Every Finance table's `user_id` references `auth.users(id) on delete cascade`, and the 8 owner tables default it to `auth.uid()` | Asserted from the catalog by `tests/db/finance-catalog-rls.test.ts` (`checkSharedAccounts`) on both the migrated catalog and the live snapshot; exactly one such foreign key per table |
+| Foreign keys into `auth.users` by schema: finance 10, mazer 14, fitness 5, account_private 2, platform 1 | Probe `supabase/probes/10-fk-into-auth-users.sql`; the counts are in `fkIntoAuthUsersBySchema` of the committed snapshot (the finance count is checked against the table count; the other apps' tables are counted, not named) |
+| All 138 auth users have an `email` identity (138 users, 138 identities, one provider: `email`) | Home-session read-only probe of `auth.users` / `auth.identities` counts on 2026-12-30; counts only, not committed, and not re-checked by a test (a user can sign up later) |
+| The Finance OAuth client is a separate public PKCE client | Auth admin read of the OAuth clients: name "Fawxzzy Finance", client id `0b4c11cc-5445-40ec-a9ed-33d5a6c4e28e`, type `public`, token endpoint auth `none`, grants `authorization_code` and `refresh_token`, exact redirect URI `https://finance.fawxzzy.com/` (Fitness and Mazer have their own clients with their own exact redirects) |
+| It does not create a second account system | A client only decides where a sign-in may return to; the user, identity and session rows are the shared `auth.*` ones, and the Finance tables above key on `auth.users(id)` |
+
+NOT proven by a test (needs a real sign-in): that the same person signing in on each app lands on the same `auth.users` row. The catalog facts above make it structurally true; a human sign-in across apps is the phone/browser check.
+
+## Re-checking live parity
+`scripts/db-parity.mjs` (`npm run db:parity`) compares the schema the migrations build with the live schema, and `tests/db/finance-parity.test.ts` runs it inside `npm test`. It never touches a database: the migrated side is built in an in-memory pglite, the live side is the committed, sanitized snapshot `tests/db/fixtures/finance-live-catalog.json`.
+
+What is compared (all of schema `finance`): columns (type, not null, default, identity, generated), constraints (primary, unique, check, foreign key definitions), indexes, RLS flags and table owners, policies (permissive, roles, command, USING, WITH CHECK), table privileges per grantee, triggers, functions (SECURITY DEFINER, owner, ACL), the schema ACL, the number of tables and RLS tables, the foreign keys into `auth.users`, and the fact that `finance` is in the Data API exposed schemas. Any difference is printed and the exit code is 1.
+
+Normalised, and nothing else: the not-null constraint rows (`contype = 'n'`). pglite 0.5.13 is PostgreSQL 18.6, which stores every NOT NULL as a `pg_constraint` row; live is PostgreSQL 17.6 and has none. Not-null is still compared per column. Everything else matched without normalisation, including ACL text, owners and the PG17 `MAINTAIN` privilege letter. Result on 2026-12-30: 0 differences.
+
+How the home session re-captures the live side (read-only; the repo never holds credentials):
+1. Run each probe `supabase/probes/01-columns.sql` to `12-row-counts.sql` against the project with the read-only query wrapper and save the output as `<name>.json` in one directory (a bare JSON array or the wrapper's `{ rows: [...] }`, with or without a BOM). Also save the project's PostgREST config read as `postgrest-config.json` (its `db_schema` list says whether `finance` is exposed; a trailing status line is tolerated).
+2. `node scripts/db-parity.mjs condense <dir> --out tests/db/fixtures/finance-live-catalog.json --captured-at <iso time> --source "<where it came from>"`. The condenser keeps only schema `finance`, sorts everything, and drops row counts, other schemas' tables and any auth facts, so the committed file holds no data.
+3. `npm run db:parity` (or `npm test`): 0 differences, or the exact list. A difference is a finding: either a migration was not applied or live was changed by hand. This repo does not change live; the home session decides.
+
+Probe 12 (row counts) and the auth-shape reads are capture-time context only and never enter the snapshot. `node scripts/db-parity.mjs migrated` prints the migrated catalog and `compare --snapshot <file>` judges another snapshot file.
+
+## Proof map: which test covers which line
+| Line | Test |
+| --- | --- |
+| Every table and column the app reads or writes exists; no required column left unsupplied; each upsert target is backed by a key | `tests/db/finance-app-columns.test.ts` (the app's own repository and row mappers run against a recording fake PostgREST; judged against the migrated and the live catalog) |
+| `push_subscriptions`, `reminder_log`, `testers` have no app code (static scan of `src`, `public`, `scripts`, `index.html`, `vite.config.ts`) and exist in the catalog | `finance-app-columns.test.ts` |
+| Catalog walk: RLS on every table, a policy for every granted command, every policy exactly `(select auth.uid()) = user_id` for `authenticated`, nothing for `anon` or PUBLIC, `reminder_log` closed, `testers` own row only | `tests/db/finance-catalog-rls.test.ts` |
+| Cross-user select, insert, update, delete and re-pointing are refused (behaviour, as real users) | `tests/db/finance-schema.test.ts` (own rows only, cannot insert as another user, cannot update or delete another user's rows, cannot move a row, same-user references) and `tests/db/finance-account.test.ts` (accounts through the app mappers) |
+| `user_id` references `auth.users(id) on delete cascade`, owner default `auth.uid()` | `finance-catalog-rls.test.ts` (catalog) and `finance-schema.test.ts` (default behaviour, cascade on user delete) |
+| Migrations equal live | `tests/db/finance-parity.test.ts` |
+| Each gate fails on a broken input | the mutation sections of the three new test files |
 
 ## Testers (`finance.testers`)
 A row in `finance.testers` has no production effect: test mode is excluded from production bundles (`scripts/test-mode-bundle.test.ts`) and the app does not read the table (the `testerOk` input of `src/testmode/gate.ts` is deliberately not wired). A tester uses a build with `VITE_TEST_MODE=1` or the dev server with `?test=1`.

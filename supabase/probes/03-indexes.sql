@@ -1,0 +1,1 @@
+select tablename as tbl, indexname, indexdef from pg_indexes where schemaname = 'finance' order by tablename, indexname
