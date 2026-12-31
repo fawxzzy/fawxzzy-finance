@@ -3,7 +3,10 @@
 // records a finished draft turns into. Money typed in dollars becomes integer cents here and nowhere else.
 import {
   addDays,
+  billScheduledDates,
   compare,
+  formatShort,
+  maxDate,
   daysInMonth,
   isValidIsoDate,
   occurrencesBetween,
@@ -162,8 +165,7 @@ export function blankDraft(kind: EditKind, today: IsoDate, data: FinanceData): D
 
 /** The dates a stored schedule really lands on: a bill never exists before its start (or, without one, its anchor). */
 function landsOn(schedule: Schedule, kind: EditKind, from: IsoDate, to: IsoDate, contractInterval?: ContractInterval): IsoDate[] {
-  const effective = kind === 'bill' ? { ...schedule, start: schedule.start ?? schedule.anchor } : schedule;
-  return occurrencesBetween(effective, from, to, contractInterval);
+  return kind === 'bill' ? billScheduledDates(schedule, from, to) : occurrencesBetween(schedule, from, to, contractInterval);
 }
 
 /**
@@ -174,8 +176,9 @@ function landsOn(schedule: Schedule, kind: EditKind, from: IsoDate, to: IsoDate,
  * stored, and saving with the date left as shown keeps the stored anchor.
  */
 export function nextScheduledDate(schedule: Schedule, kind: EditKind, today: IsoDate, contractInterval?: ContractInterval): IsoDate {
-  if (!isValidIsoDate(schedule.anchor) || compare(schedule.anchor, today) >= 0) return schedule.anchor;
+  if (!isValidIsoDate(schedule.anchor)) return schedule.anchor;
   if (schedule.repeats === 'one_time' || schedule.repeats === 'irregular') return schedule.anchor;
+  // A future anchor is not always the next date: a later start, or a month day other than the anchor's, moves it.
   const months = schedule.repeats === 'every_n_months' ? Math.max(1, schedule.everyMonths ?? 1) : 12;
   try {
     for (const days of [62, Math.min(366 * 50, Math.max(1500, months * 32 + 32))]) {
@@ -199,6 +202,30 @@ export interface ScheduleBase {
   hiddenStart: string;
   /** A stored contract paycheck's pay interval, so its dates can be kept as the earlier rule. */
   storedInterval?: ContractInterval;
+  /** The day the form was opened: a moved date may not be before it (the past stays as it is). */
+  today: IsoDate;
+  /** Scheduled dates of this item's records (paid, received, skipped, moved), oldest first: a save must keep every one. */
+  marked: IsoDate[];
+}
+
+/**
+ * Scheduled dates of the item's own records that its stored schedule lands on (a record left over from an older
+ * schedule is already off it; a manual paycheck has no generated twin, so it never depends on the rule).
+ */
+function markedDates(data: FinanceData, kind: EditKind, id: string, stored: Schedule, contractInterval?: ContractInterval): IsoDate[] {
+  const dates = data.records
+    .filter((record) => record.kind === kind && record.templateId === id && record.manual !== true && isValidIsoDate(record.scheduledDate))
+    .map((record) => record.scheduledDate)
+    .sort(compare);
+  const first = dates[0];
+  const last = dates.at(-1);
+  if (first === undefined || last === undefined) return [];
+  try {
+    const live = new Set(landsOn(stored, kind, first, last, contractInterval));
+    return dates.filter((date) => live.has(date));
+  } catch {
+    return [];
+  }
 }
 
 function scheduleFields(
@@ -231,70 +258,125 @@ function sameSchedule(a: Schedule, b: Schedule): boolean {
   return keys.every((key) => a[key] === b[key]);
 }
 
-function withBase(draft: Draft, stored: Schedule, hiddenStart: string, contractInterval?: ContractInterval): Draft {
-  return { ...draft, base: { stored, prefill: buildSchedule(draft), hiddenStart, ...(contractInterval ? { storedInterval: contractInterval } : {}) } };
+function withBase(
+  draft: Draft,
+  stored: Schedule,
+  hiddenStart: string,
+  context: { today: IsoDate; marked: IsoDate[] },
+  contractInterval?: ContractInterval,
+): Draft {
+  return {
+    ...draft,
+    base: { stored, prefill: buildSchedule(draft), hiddenStart, ...context, ...(contractInterval ? { storedInterval: contractInterval } : {}) },
+  };
 }
 
 /**
- * The stored rule as the earlier part of a changed schedule: ended on `lastDay`, a bill with its start made explicit, a
- * contract as its concrete interval. Undefined when it would add no date (nothing of it before `lastDay`).
+ * The stored rule as the earlier part of a changed schedule: ended on `lastDay`, a contract as its concrete interval.
+ * A bill keeps its own start (or none: a bill never has dates before its anchor, see `withBillStarts`). Undefined
+ * when it would add no date (nothing of it before `lastDay`).
  */
 function earlierRule(stored: Schedule, kind: EditKind, lastDay: IsoDate, storedInterval?: ContractInterval): Schedule | undefined {
   const rule: Schedule = { ...stored };
-  if (kind === 'bill' && rule.start === undefined) rule.start = rule.anchor;
   if (rule.repeats === 'contract') {
     if (!rule.end || !storedInterval) return stored.previous;
     rule.repeats = storedInterval;
   }
   if (rule.end === undefined || compare(rule.end, lastDay) > 0) rule.end = lastDay;
+  const firstPossible = kind === 'bill' ? (rule.start ?? rule.anchor) : rule.start;
   const empty =
     rule.repeats === 'irregular' ||
-    (rule.start !== undefined && compare(rule.start, rule.end) > 0) ||
+    (firstPossible !== undefined && compare(firstPossible, rule.end) > 0) ||
     (rule.repeats === 'one_time' && compare(rule.anchor, rule.end) > 0);
   // An earlier rule adding nothing is dropped; the rule before it (already ended earlier) stays.
   return empty ? stored.previous : rule;
 }
 
+/** The day a changed schedule restarts on: the new date, or a later start typed in the form. */
+function restartDay(built: Schedule, draft: Draft): IsoDate {
+  return isValidIsoDate(draft.start) && compare(draft.start, built.anchor) > 0 ? draft.start : built.anchor;
+}
+
 /**
  * A changed schedule: the new rule from the new date on, the stored rule kept for everything before the date that was
- * shown as next. Past dates and their paid / received / skipped records stay; nothing comes due in between.
+ * shown as next, and on through the last marked date before the new one (a bill paid early stays paid). Nothing else of
+ * the stored rule comes due in between. `stepProblems` refuses a new date before today, and any save that would leave
+ * a marked date off the schedule, so past dates and their paid / received / skipped records stay.
  */
 function restarted(built: Schedule, draft: Draft, base: ScheduleBase): Schedule {
-  const startsOn = isValidIsoDate(draft.start) && compare(draft.start, built.anchor) > 0 ? draft.start : built.anchor;
+  const startsOn = restartDay(built, draft);
   const shownNext = isValidIsoDate(base.prefill.anchor) && compare(base.prefill.anchor, startsOn) < 0 ? base.prefill.anchor : startsOn;
+  const markedBefore = base.marked.filter((date) => compare(date, startsOn) < 0).at(-1);
+  const lastDay = markedBefore !== undefined ? maxDate(addDays(shownNext, -1), markedBefore) : addDays(shownNext, -1);
+  const earlier = isValidIsoDate(base.stored.anchor) ? earlierRule(base.stored, draft.kind, lastDay, base.storedInterval) : undefined;
+  if (earlier === undefined && draft.kind === 'bill' && draft.start === '') {
+    // Nothing of the stored rule to keep: a bill already starts on its anchor (the new date), and leaving the start
+    // off keeps "no start of its own" (a save-for-it reserve still runs before the first due date).
+    return built;
+  }
   const schedule: Schedule = { ...built, start: startsOn };
-  const earlier = isValidIsoDate(base.stored.anchor) ? earlierRule(base.stored, draft.kind, addDays(shownNext, -1), base.storedInterval) : undefined;
   if (earlier !== undefined) schedule.previous = earlier;
   return schedule;
+}
+
+/** The repeat rule itself (not its start or end): changing any of these re-dates every day it covers. */
+function sameRule(built: Schedule, prefill: Schedule, draft: Draft, base: ScheduleBase): boolean {
+  const keys = ['repeats', 'dayOfMonth', 'secondDayOfMonth', 'everyMonths'] as const;
+  return keys.every((key) => built[key] === prefill[key]) && !intervalChanged(draft, base);
+}
+
+/** A contract paycheck's pay interval lives outside the schedule; a new one re-dates every pay day like a new rule. */
+function intervalChanged(draft: Draft, base: ScheduleBase): boolean {
+  return draft.repeats === 'contract' && interval(draft) !== base.storedInterval;
 }
 
 /**
  * The schedule that is stored when the draft is saved. The form shows the next date, never a past one, so:
  * - schedule left as it was: the stored schedule, byte for byte (nothing past or future moves);
- * - next date left as shown, something else changed (an end date, the month day): the stored anchor, the hidden
- *   start and any earlier rule are kept, so the past dates stay, as long as that still lands on the date shown;
- * - next date moved, or a new rule that does not land on the date shown: the schedule restarts on the new date and
- *   keeps the stored rule for the past (`Schedule.previous`), so past and paid dates stay and nothing between the old
- *   next date and the new one comes due.
+ * - next date and repeat rule left as shown, only the start or end changed: the stored anchor, the hidden start and
+ *   any earlier rule are kept, so the past dates stay;
+ * - next date moved, or the rule changed (how often, the month day, the count, a contract's interval): the schedule
+ *   restarts on the new date and keeps the stored rule for the past (`Schedule.previous`), so past and paid dates
+ *   stay and nothing between the old next date and the new one comes due. A new month day on the stored anchor would
+ *   re-date every past day (and lose what was marked paid on them), so it is a restart too.
  */
 export function savedSchedule(draft: Draft): Schedule {
   const built = buildSchedule(draft);
   const base = draft.base;
   if (!base) return built;
-  if (sameSchedule(built, base.prefill)) return base.stored;
+  if (sameSchedule(built, base.prefill) && !intervalChanged(draft, base)) return base.stored;
   if (!isValidIsoDate(draft.anchor)) return built;
-  if (draft.anchor !== base.prefill.anchor || draft.repeats === 'one_time') return restarted(built, draft, base);
+  if (draft.anchor !== base.prefill.anchor || draft.repeats === 'one_time' || !sameRule(built, base.prefill, draft, base)) {
+    return restarted(built, draft, base);
+  }
   const kept: Schedule = { ...built, anchor: base.stored.anchor };
   if (draft.start === '' && base.hiddenStart !== '') kept.start = base.hiddenStart;
   if (base.stored.previous !== undefined && kept.start !== undefined) kept.previous = base.stored.previous;
-  // Same repeat rule and count: the stored anchor keeps its phase (a new month day or end date is not a restart).
-  const sameRule = built.repeats === base.prefill.repeats && built.everyMonths === base.prefill.everyMonths;
-  if (sameRule) return kept;
-  try {
-    return landsOn(kept, draft.kind, draft.anchor, draft.anchor, interval(draft)).length === 1 ? kept : restarted(built, draft, base);
-  } catch {
-    return restarted(built, draft, base);
+  return kept;
+}
+
+/**
+ * Problems with the schedule a save would store, beyond each field's own checks: the full schedule (with any earlier
+ * rule) must be valid and fit the database, and every marked date of the item must still be on it.
+ */
+function savedProblems(draft: Draft): string[] {
+  if (!hasSchedule(draft) || !isValidIsoDate(draft.anchor)) return [];
+  const schedule = savedSchedule(draft);
+  const problems = validateSchedule(schedule, interval(draft)).filter((text) => !/contract/i.test(text));
+  const base = draft.base;
+  if (base && schedule !== base.stored) {
+    const lost = base.marked.find((date) => {
+      try {
+        return landsOn(schedule, draft.kind, date, date, interval(draft)).length === 0;
+      } catch {
+        return true;
+      }
+    });
+    if (lost !== undefined) {
+      problems.push(`Your ${formatShort(lost)} ${draft.kind} is already marked, and this change would drop it. Pick a next date after ${formatShort(lost)}, or undo that mark first.`);
+    }
   }
+  return problems;
 }
 
 export function draftFromBill(bill: Bill, data: FinanceData, today: IsoDate): Draft {
@@ -320,7 +402,7 @@ export function draftFromBill(bill: Bill, data: FinanceData, today: IsoDate): Dr
     balance: pays?.balanceCents !== undefined ? centsToInput(pays.balanceCents) : '',
     balanceAsOf: pays?.balanceAsOf ?? today,
     apr: bill.apr !== undefined ? String(bill.apr) : '',
-  }, bill.schedule, hiddenStart);
+  }, bill.schedule, hiddenStart, { today, marked: markedDates(data, 'bill', bill.id, bill.schedule) });
 }
 
 export function draftFromPaycheck(paycheck: Paycheck, data: FinanceData, today: IsoDate): Draft {
@@ -338,7 +420,7 @@ export function draftFromPaycheck(paycheck: Paycheck, data: FinanceData, today: 
     isPrimary: paycheck.isPrimary === true,
     icon: paycheck.icon ?? '',
     color: paycheck.color ?? '',
-  }, paycheck.schedule, hiddenStart, paycheck.contractInterval);
+  }, paycheck.schedule, hiddenStart, { today, marked: markedDates(data, 'paycheck', paycheck.id, paycheck.schedule, paycheck.contractInterval) }, paycheck.contractInterval);
 }
 
 /** The repeat rule changes what else is asked, and a one-time bill is its own type. */
@@ -490,9 +572,15 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
         problems.push('Every N months needs N of 1 or more.');
       }
       const extra = validateSchedule({ ...buildSchedule(draft), start: undefined, end: undefined }, interval(draft)).filter(
-        (text) => !problems.includes(text) && !/contract/i.test(text),
+        (text) => !problems.includes(text) && !/contract/i.test(text) && !/changed too many times/.test(text),
       );
       problems.push(...extra);
+      // Editing: a moved next date is today or later; the past keeps its dates and records (a one-time date may be corrected).
+      const base = draft.base;
+      if (base && draft.repeats !== 'one_time' && draft.anchor !== base.prefill.anchor && compare(draft.anchor, base.today) < 0) {
+        problems.push('Pick today or a later day for the next date. Past dates stay as they were.');
+      }
+      if (problems.length === 0 && draft.repeats === 'one_time') problems.push(...savedProblems(draft));
       break;
     }
     case 'dates': {
@@ -507,6 +595,8 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
       if (draft.start !== '' && draft.end !== '' && usesEndDate(draft) && isValidIsoDate(draft.start) && isValidIsoDate(draft.end)) {
         if (compare(draft.start, draft.end) > 0) problems.push('The start date is after the end date.');
       }
+      // The whole schedule a save stores (the new rule with any earlier one) is checked once the fields are fine.
+      if (problems.length === 0 && stepProblems(draft, 'due').length === 0) problems.push(...savedProblems(draft));
       break;
     }
     case 'category':

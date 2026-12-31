@@ -2,7 +2,7 @@
 // Contract: DOMAIN-RULES section 4.
 import { addDays, compare } from './dates';
 import { shiftPayday } from './holidays';
-import { occurrencesBetween, paycheckScheduledDates } from './schedule';
+import { occurrencesBetween, paycheckScheduledDates, withBillStarts } from './schedule';
 import type {
   Bill,
   BillStatus,
@@ -83,7 +83,7 @@ export function billOccurrences(data: FinanceData, from: IsoDate, to: IsoDate, t
   for (const bill of data.bills) {
     if (bill.paused) continue;
     // A bill does not exist before its start (or, without one, its first due date).
-    const schedule = { ...bill.schedule, start: bill.schedule.start ?? bill.schedule.anchor };
+    const schedule = withBillStarts(bill.schedule);
     const records = byTemplate.get(bill.id) ?? [];
     const byId = new Map(records.map((record) => [record.id, record]));
     const datesFn = (a: IsoDate, b: IsoDate): IsoDate[] => occurrencesBetween(schedule, a, b);

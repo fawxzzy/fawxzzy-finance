@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
 import { addDays, diffDays } from '../dates';
-import { occurrencesBetween, paycheckScheduledDates, validateSchedule } from '../schedule';
+import { billScheduledDates, firstStart, jsonbTextLength, MAX_SCHEDULE_BYTES, occurrencesBetween, paycheckScheduledDates, ruleOn, validateSchedule, withBillStarts } from '../schedule';
 import type { Paycheck, Schedule } from '../types';
 
 const monthly = (anchor: string, extra: Partial<Schedule> = {}): Schedule => ({ repeats: 'monthly', anchor, ...extra });
@@ -297,5 +298,39 @@ describe('a changed schedule keeps its earlier rule (Schedule.previous)', () => 
     // A contract earlier rule is checked with the same pay interval its dates are generated with.
     const contractEarlier = { repeats: 'contract', anchor: '2026-11-06', start: '2026-11-06', end: '2027-01-31' };
     expect(validateSchedule({ ...changed, previous: contractEarlier }, 'biweekly')).toEqual([]);
+  });
+});
+
+describe('changed-schedule readers (review round 4)', () => {
+  const stored = { repeats: 'yearly', anchor: '2026-06-01' } as const;
+  const moved: Schedule = { repeats: 'yearly', anchor: '2027-07-01', start: '2027-07-01', previous: { ...stored, end: '2027-05-31' } };
+
+  it('ruleOn: the newest rule from its start on, the one it replaced before', () => {
+    expect(ruleOn(moved, '2027-07-01')).toBe(moved);
+    expect(ruleOn(moved, '2027-06-30')).toBe(moved.previous);
+    expect(ruleOn(monthly('2027-01-10'), '2020-01-01').anchor).toBe('2027-01-10');
+  });
+
+  it('firstStart: the start of the first rule, not the restart day', () => {
+    expect(firstStart(moved)).toBeUndefined();
+    expect(firstStart({ ...moved, previous: { ...stored, start: '2026-05-01', end: '2027-05-31' } })).toBe('2026-05-01');
+    expect(firstStart(monthly('2027-01-10', { start: '2027-02-01' }))).toBe('2027-02-01');
+  });
+
+  it('withBillStarts: a bill has no dates before its start or anchor, at every level', () => {
+    expect(withBillStarts(moved)).toStrictEqual({ ...moved, previous: { ...stored, start: '2026-06-01', end: '2027-05-31' } });
+    expect(billScheduledDates(moved, '2025-01-01', '2028-12-31')).toEqual(['2026-06-01', '2027-07-01', '2028-07-01']);
+  });
+
+  it('jsonbTextLength counts the schedule as Postgres prints jsonb, and the limit matches the database check', () => {
+    expect(jsonbTextLength({ repeats: 'monthly', anchor: '2027-01-10', dayOfMonth: 10 })).toBe('{"anchor": "2027-01-10", "repeats": "monthly", "dayOfMonth": 10}'.length);
+    expect(jsonbTextLength({ a: [1, 2], b: { c: true }, d: undefined })).toBe('{"a": [1, 2], "b": {"c": true}}'.length);
+    const dir = 'supabase/migrations';
+    const schemaFile = readdirSync(dir).find((name) => name.endsWith('_finance_schema.sql'));
+    expect(schemaFile).toBeDefined();
+    const migration = readFileSync(`${dir}/${schemaFile}`, 'utf8');
+    expect(migration).toContain(`schedule jsonb not null check (jsonb_typeof(schedule) = 'object' and octet_length(schedule::text) <= ${MAX_SCHEDULE_BYTES})`);
+    const huge: Schedule = { ...monthly('2027-01-10'), start: '2027-01-10', previous: { ...monthly('2026-01-10'), end: `${'x'.repeat(4000)}` } };
+    expect(validateSchedule(huge)).toContain('This has been changed too many times to save another change. Add it again as a new item instead.');
   });
 });

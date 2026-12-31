@@ -2,7 +2,7 @@
 import { addDays, addMonthsClamped } from './dates';
 import { roundHalfAway } from './money';
 import { billOccurrences } from './occurrences';
-import { occurrencesBetween } from './schedule';
+import { billScheduledDates } from './schedule';
 import type { Bill, BillRepeats, Cents, FinanceData, IsoDate } from './types';
 
 /** Estimates stop after this many years. */
@@ -59,8 +59,8 @@ export function estimatePayoff(data: FinanceData, bill: Bill, today: IsoDate): P
   if (start === undefined || bill.paused) return { kind: 'unknown' };
   if (start <= 0) return { kind: 'paid_off' };
   const perYear = periodsPerYear(bill.schedule.repeats, bill.schedule.everyMonths);
-  const dates = occurrencesBetween(
-    { ...bill.schedule, start: bill.schedule.start ?? bill.schedule.anchor },
+  const dates = billScheduledDates(
+    bill.schedule,
     today,
     addMonthsClamped(today, PAYOFF_CAP_YEARS * 12),
   );

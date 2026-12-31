@@ -4,6 +4,13 @@ import {
   addDays,
   balanceLeft,
   billOccurrences,
+  billScheduledDates,
+  computeCycle,
+  cycleContaining,
+  isSaveForItBill,
+  jsonbTextLength,
+  MAX_SCHEDULE_BYTES,
+  validateSchedule,
   compare,
   makeSampleData,
   occurrencesBetween,
@@ -187,7 +194,7 @@ describe('paycheck icon and colour', () => {
 
 describe('editing a stored item shows the NEXT date, never a past one, and saving untouched changes nothing', () => {
   const lands = (kind: 'bill' | 'paycheck', schedule: Schedule, from: string, to: string, interval?: ContractInterval): string[] =>
-    occurrencesBetween(kind === 'bill' ? { ...schedule, start: schedule.start ?? schedule.anchor } : schedule, from, to, interval);
+    kind === 'bill' ? billScheduledDates(schedule, from, to) : occurrencesBetween(schedule, from, to, interval);
   const billWith = (schedule: Schedule, extra: Partial<Bill> = {}): { bill: Bill; d: FinanceData } => {
     const d = data();
     const bill: Bill = { ...(d.bills[0] as Bill), billType: 'fixed', schedule: schedule as Bill['schedule'], ...extra };
@@ -229,7 +236,8 @@ describe('editing a stored item shows the NEXT date, never a past one, and savin
     const moved = savedSchedule(withAnchor(draftFromBill(bill, d, TODAY), '2027-05-17'));
     expect(moved).toStrictEqual({
       repeats: 'monthly', anchor: '2027-05-17', dayOfMonth: 17, start: '2027-05-17',
-      previous: { repeats: 'monthly', anchor: '2026-09-17', start: '2026-09-17', end: '2027-02-16' },
+      // The old rule keeps the person's own start (none): a bill never has dates before its anchor anyway.
+      previous: { repeats: 'monthly', anchor: '2026-09-17', end: '2027-02-16' },
     });
     expect(lands('bill', moved, TODAY, '2027-06-30')).toEqual(['2027-05-17', '2027-06-17']);
     expect(lands('bill', moved, '2026-01-01', '2027-01-17')).toEqual(lands('bill', bill.schedule, '2026-01-01', '2027-01-17'));
@@ -253,9 +261,13 @@ describe('editing a stored item shows the NEXT date, never a past one, and savin
     const saved = savedSchedule({ ...draft, end: '2028-06-30' });
     expect(saved).toStrictEqual({ repeats: 'monthly', anchor: '2026-03-31', dayOfMonth: 31, start: '2026-03-31', end: '2028-06-30' });
     expect(lands('bill', saved, '2026-01-01', '2027-03-31')).toEqual(lands('bill', bill.schedule, '2026-01-01', '2027-03-31'));
-    // A new month day keeps the phase too (not a restart that would drop the past).
+    // A new month day is a new rule: it restarts on the date shown and keeps the 31st for the past. Kept on the stored
+    // anchor it would re-date every past day (and drop what was marked paid on them).
     const newDay = savedSchedule({ ...draft, dayOfMonth: '20' });
-    expect([newDay.anchor, newDay.start, newDay.dayOfMonth]).toEqual(['2026-03-31', '2026-03-31', 20]);
+    expect([newDay.anchor, newDay.start, newDay.dayOfMonth]).toEqual(['2027-01-31', '2027-01-31', 20]);
+    expect(newDay.previous).toStrictEqual({ repeats: 'monthly', anchor: '2026-03-31', start: '2026-03-31', end: '2027-01-30' });
+    expect(lands('bill', newDay, '2026-01-01', '2027-01-30')).toEqual(lands('bill', bill.schedule, '2026-01-01', '2027-01-30'));
+    expect(lands('bill', newDay, '2027-01-31', '2027-03-31')).toEqual(['2027-02-20', '2027-03-20']);
   });
 
   it('a new repeat rule restarts from the date shown when the old anchor would not land on it', () => {
@@ -444,11 +456,78 @@ describe('moving the next date keeps the past: paid and received dates, balance 
     expect(pays(after, TODAY, '2027-02-28').map((o) => o.scheduledDate)).toEqual(['2027-02-12', '2027-02-26']);
   });
 
-  it('the review shows where the saved schedule lands next when only the month day changes (the 20th comes before Feb 17)', () => {
+  it('the review shows where the saved schedule lands next when only the month day changes (Jan already had its bill)', () => {
     const { bill, d } = payoffSetup();
     const draft = { ...draftFromBill(bill, d, TODAY), dayOfMonth: '20' };
     expect(draft.anchor).toBe('2027-02-17');
-    expect(reviewRows(draft, d, TODAY).find((r) => r.label === 'Next date')?.value).toBe('Wed Jan 20, 2027');
+    expect(reviewRows(draft, d, TODAY).find((r) => r.label === 'Next date')?.value).toBe('Sat Feb 20, 2027');
+    expect(stepProblems(draft, 'dates')).toEqual([]);
+    const saved = saveBill(d, draft);
+    expect(view(billOccurrences(saved.d, '2026-08-01', addDays(TODAY, -1), TODAY))).toEqual(view(billOccurrences(d, '2026-08-01', addDays(TODAY, -1), TODAY)));
+    expect(balanceLeft(saved.d, saved.bill, TODAY)).toBe(470000);
     expect(reviewRows(draftFromBill(bill, d, TODAY), d, TODAY).find((r) => r.label === 'Next date')?.value).toMatch(/Feb 17/);
+  });
+
+  // Review round 4 (finding 2): a next date before today ended the old rule there and dropped the Dec 17 payment.
+  it.each(['2026-12-01', '2026-11-20'])('a next date moved to the past (%s) is refused, so no paid date is dropped', (past) => {
+    const { bill, d } = payoffSetup();
+    const draft = withAnchor(draftFromBill(bill, d, TODAY), past);
+    expect(stepProblems(draft, 'due')).toEqual(['Pick today or a later day for the next date. Past dates stay as they were.']);
+    expect(allProblems(draft, false).map((p) => p.step)).toContain('due');
+    // Today itself is fine.
+    expect(stepProblems(withAnchor(draftFromBill(bill, d, TODAY), TODAY), 'due')).toEqual([]);
+  });
+
+  it('a bill paid early (Feb 17 marked before it came) stays paid when the next date moves past it', () => {
+    const { bill, d: base } = payoffSetup();
+    const d = { ...base, records: [...base.records, paid('bill', bill.id, '2027-02-17')] };
+    const after = saveBill(d, withAnchor(draftFromBill(bill, d, TODAY), '2027-03-20'));
+    expect(after.bill.schedule.previous?.end).toBe('2027-02-17');
+    const all = (x: FinanceData) => view(billOccurrences(x, '2026-08-01', '2027-02-28', TODAY));
+    expect(all(after.d)).toEqual(all(d));
+    expect(all(after.d).filter((o) => o.status === 'Paid').map((o) => o.date)).toEqual(['2026-10-17', '2026-11-17', '2026-12-17', '2027-02-17']);
+    expect(balanceLeft(after.d, after.bill, TODAY)).toBe(balanceLeft(d, bill, TODAY));
+    // A new date before that early payment would leave it off the schedule: refused, with the day named.
+    const before = withAnchor(draftFromBill(bill, d, TODAY), '2027-02-10');
+    expect(stepProblems(before, 'due')).toEqual([]);
+    expect(stepProblems(before, 'dates')).toEqual([
+      'Your Feb 17 bill is already marked, and this change would drop it. Pick a next date after Feb 17, or undo that mark first.',
+    ]);
+  });
+
+  it('a save-for-it yearly bill moved from Jun 1 to Jul 1 keeps saving this cycle (review round 4, finding 1)', () => {
+    const base = data();
+    const bill: Bill = { id: 'bill-fake-yearly', name: 'Fake yearly', amountCents: 90000, billType: 'fixed', saveForIt: true, schedule: { repeats: 'yearly', anchor: '2026-06-01' } };
+    const d = { ...base, bills: [bill], records: [] };
+    expect(isSaveForItBill(bill)).toBe(true);
+    const reserve = (x: FinanceData) => computeCycle(x, cycleContaining(x, TODAY), TODAY).reserves.map((line) => [line.key, line.countedCents]);
+    const draft = draftFromBill(bill, d, TODAY);
+    expect(draft.anchor).toBe('2027-06-01');
+    const after = saveBill(d, withAnchor(draft, '2027-07-01'));
+    expect(after.bill.schedule.start).toBe('2027-07-01');
+    expect(reserve(after.d)).toEqual(reserve(d));
+    expect(reserve(after.d)).toHaveLength(1);
+  });
+
+  // Review round 4 (findings 4 and 5): the save path checks the whole stored schedule, previous rules and its size.
+  it('a schedule moved many times is refused before it outgrows the database limit, with a plain reason', () => {
+    const base = data();
+    let bill: Bill = { id: 'bill-fake-moves', name: 'Fake moves', amountCents: 1000, billType: 'fixed', schedule: { repeats: 'monthly', anchor: '2025-01-05', dayOfMonth: 5 } };
+    let refused: string[] = [];
+    let moves = 0;
+    for (; moves < 80; moves += 1) {
+      const d = { ...base, bills: [bill], records: [] };
+      const today = addDays(bill.schedule.anchor, 1);
+      const draft = draftFromBill(bill, d, today);
+      const moved = withAnchor(draft, addDays(draft.anchor, 1));
+      refused = stepProblems(moved, 'dates');
+      if (refused.length > 0) break;
+      const schedule = savedSchedule(moved);
+      expect(jsonbTextLength(schedule)).toBeLessThanOrEqual(MAX_SCHEDULE_BYTES);
+      expect(validateSchedule(schedule)).toEqual([]);
+      bill = { ...bill, schedule: schedule as Bill['schedule'] };
+    }
+    expect(moves).toBeGreaterThan(20);
+    expect(refused).toEqual(['This has been changed too many times to save another change. Add it again as a new item instead.']);
   });
 });

@@ -24,13 +24,33 @@
        so a phase change (the 17th becoming the 18th) cannot keep the old dates, and records alone cannot pin them (a
        record is only seen when its date is on the rule). Fix: `Schedule.previous` (DOMAIN-RULES section 2): the
        restart stores the new rule from the new date (`start`) and keeps the stored rule as `previous`, ended the day
-       before the date shown as next; `occurrencesBetween` takes dates before `start` from it. Past dates and their
-       paid / received / skipped records stay, and nothing on either rule comes due between the old next date and the
-       new one. It lives in the `schedule` jsonb (no schema change); a level that would add no date is dropped, so
+       before the date shown as next; `occurrencesBetween` takes dates before `start` from it. Past dates before the
+       date shown keep their dates and records, and nothing on either rule comes due between the old next date and the
+       new one (round 4 found two holes in this: a next date moved into the past, and a bill paid early). It lives in the `schedule` jsonb (no schema change); a level that would add no date is dropped, so
        moving twice before the first new date does not nest; a contract's earlier rule is stored as its interval. Same
        class, same fix: changing the repeat rule (monthly to weekly, to one time, a paycheck to irregular) also kept no
        past before. The review's "Next date" now shows where the saved schedule really lands (a new month day can
        move it).
+     - Round 4 (third HOLD, at 389bbfe): (a) the reserve read `schedule.start`, which on a changed schedule is the
+       restart day, so a save-for-it yearly bill moved from 2026-06-01 to 2027-07-01 lost its reserve in every cycle
+       before the new date (3452 cents in the 2027-01-15 cycle, then nothing). The reserve now runs from the first
+       rule's own start (`firstStart`), its rate and eligibility come from the rule in force on the cycle's last day,
+       and a landing date is "covered by savings" only if the rule in force then saves for it (`ruleOn`). (b) The
+       "due" step accepted a past next date: moving to 2026-12-01 ended the old rule there and dropped the Dec 17
+       payment (balance left 470000 to 480000 cents). A moved next date before today is now refused; the old rule is
+       extended through the last marked date before the new one (a bill paid early stays paid); and any save whose
+       schedule would leave a marked date off it is refused with the day named (`savedProblems`). (c) Docs and the
+       PR body said past records stay "exactly where they were"; reworded to what the code guarantees. (d) The
+       `previous` chain grows by one rule per move after a date has passed, and the database refuses a schedule over
+       4000 bytes (`octet_length(schedule::text)`): `validateSchedule` now refuses it first with a plain sentence
+       (`MAX_SCHEDULE_BYTES`, drift-tested against the migration); compacting old rules is a follow-up. (e) The save
+       path never ran `validateSchedule` on the stored schedule (only the built one in "due"); `savedProblems` runs it
+       on the full saved schedule, every `previous` included, at the "dates" step (and "due" for one-time items).
+       Same class, swept: a new month day, count or contract interval on the kept path re-dated every past day and
+       orphaned paid records, so any rule change is now a restart (only a start or end change keeps the anchor); the
+       "future anchor is the next date" shortcut ignored a later start or another month day; `earlierRule` forced a
+       bill's start to its anchor, losing "no start of its own" (`withBillStarts` applies the anchor bound at every
+       level instead). Readers with no change: payoff and summary read the current rule for future dates only.
      Same-class fixes: a twice-a-month schedule with no stored days prefills the domain's 1st and 15th, and a new date
      never rewrites those two days; an every-few-months schedule with no stored count prefills 1 (the domain default),
      not the blank form's 3; a 31st bill shown on Feb 28 still carries its day along when the date moves; the edit
@@ -57,6 +77,11 @@
   with balance left, paid records and account projections before and after, for bills AND paychecks (no start fallback).
 - Failure Mode: a test pinned the bug as intended (round 2 asserted the past start was dropped on a move); a test that
   asserts data is dropped needs a stated reason the data is not wanted.
+- Failure Mode: a field whose meaning changes in a new shape (`start` became the restart day once `previous`
+  existed) breaks every old reader silently; when a field is repurposed, grep every reader and give the old meaning a
+  named accessor (`firstStart`, `ruleOn`).
+- Failure Mode: "the past stays" needs an input guard too: a date field that accepts any day can move the cut into the
+  past; refuse it at the step and re-check marked records against the saved schedule.
 - Failure Mode: "same dates" proved over a window is not "same record": round 1 kept the dates but rewrote the stored
   schedule and showed a derived past start; test the untouched save byte for byte (`toStrictEqual`).
 - Status: built, unit tests green (draft logic mutation-checked: five mutations, each fails a test). Not merged, not

@@ -42,8 +42,10 @@ export interface Schedule<R extends string = string> {
   end?: IsoDate;
   /**
    * The rule this schedule replaced when its date or rule was changed (it restarted on `start`): dates before
-   * `start` come from `previous` (bounded by its own `start`/`end`), so the past and its records stay put.
-   * Present only with a `start`; a bill's `previous` always carries its own `start`. DOMAIN-RULES section 2.
+   * `start` come from `previous` (bounded by its own `start`/`end`). Present only with a `start`, which is then the
+   * restart day, not the bill's own start: the bill's own start (or none) is the `start` of the first rule in the
+   * chain (`firstStart`), and a bill without one still has no dates before that rule's anchor (`withBillStarts`).
+   * DOMAIN-RULES section 2.
    */
   previous?: Schedule;
 }

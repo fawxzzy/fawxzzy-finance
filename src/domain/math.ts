@@ -3,8 +3,9 @@ import { addDays, addMonthsClamped, compare, diffDays } from './dates';
 import { cycleContainsDate, cycleContaining, primaryPaycheck } from './cycles';
 import { scaleCents, sumCents } from './money';
 import { billOccurrences, isOwed, paycheckOccurrences } from './occurrences';
+import { firstStart, ruleOn } from './schedule';
 import { spendBetween } from './spending';
-import type { Bill, Cents, Cycle, FinanceData, IsoDate, Occurrence, OccurrenceStatus } from './types';
+import type { Bill, Cents, Cycle, FinanceData, IsoDate, Occurrence, OccurrenceStatus, Schedule } from './types';
 
 /** How far back an Unconfirmed bill still rolls into the current cycle as overdue. */
 export const OVERDUE_LOOKBACK_MONTHS = 12;
@@ -80,15 +81,20 @@ export function isCardPayment(data: FinanceData, bill: Bill): boolean {
   return data.accounts.some((account) => account.id === bill.paysAccountId && account.type === 'credit_card');
 }
 
+const savesFor = (rule: Schedule): boolean => rule.repeats === 'yearly' || rule.repeats === 'every_n_months';
+
 export function isSaveForItBill(bill: Bill): boolean {
-  return (
-    bill.saveForIt === true && (bill.schedule.repeats === 'yearly' || bill.schedule.repeats === 'every_n_months')
-  );
+  return bill.saveForIt === true && savesFor(bill.schedule);
+}
+
+/** Save for it on `date`: the rule in force then (a changed schedule keeps its earlier rule for the past) saves for it. */
+function savesForItOn(bill: Bill, date: IsoDate): boolean {
+  return bill.saveForIt === true && savesFor(ruleOn(bill.schedule, date));
 }
 
 function billLine(data: FinanceData, bill: Bill, occurrence: Occurrence, savingsCover: boolean): CycleLine {
   const card = isCardPayment(data, bill);
-  const covered = savingsCover && isSaveForItBill(bill);
+  const covered = savingsCover && savesForItOn(bill, occurrence.scheduledDate);
   const skipped = occurrence.status === 'Skipped';
   const note = card ? NOT_COUNTED_AGAIN : covered ? COVERED_BY_SAVINGS : undefined;
   return {
@@ -134,14 +140,20 @@ function reserveLines(data: FinanceData, cycle: Cycle): CycleLine[] {
   const days = diffDays(cycle.end, cycle.start);
   const lines: CycleLine[] = [];
   for (const bill of data.bills) {
-    if (bill.paused || !isSaveForItBill(bill)) continue;
-    const { start, end } = bill.schedule;
+    // The rule in force by the cycle's last day decides (cycles are [start, end)): a bill turned yearly saves from the
+    // cycle its yearly date falls in, a yearly bill turned monthly stops saving there.
+    const lastDay = addDays(cycle.end, -1);
+    if (bill.paused || !savesForItOn(bill, lastDay)) continue;
+    // A changed schedule's `start` is only the day it restarted: the reserve runs from the bill's own first start.
+    const start = firstStart(bill.schedule);
+    const end = bill.schedule.end;
     if (start !== undefined && compare(cycle.end, start) <= 0) continue;
     if (end !== undefined && compare(cycle.start, end) > 0) continue;
+    const rule = ruleOn(bill.schedule, lastDay);
     const reserve =
-      bill.schedule.repeats === 'yearly'
+      rule.repeats === 'yearly'
         ? scaleCents(bill.amountCents, days, YEAR_DAYS)
-        : scaleCents(bill.amountCents, days * 100, MONTH_DAYS_TIMES_100 * Math.max(1, bill.schedule.everyMonths ?? 1));
+        : scaleCents(bill.amountCents, days * 100, MONTH_DAYS_TIMES_100 * Math.max(1, rule.everyMonths ?? 1));
     lines.push({
       key: `reserve:${bill.id}:${cycle.start}`,
       name: bill.name,

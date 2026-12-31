@@ -4,7 +4,7 @@ import {
   compare,
   addDays,
   formatShort,
-  occurrencesBetween,
+  billScheduledDates,
   paycheckOccurrences,
   parseIso,
   weekday,
@@ -145,8 +145,7 @@ function windowEnd(schedule: Schedule, today: IsoDate): IsoDate {
 
 function billNextDate(bill: Bill, today: IsoDate): IsoDate | undefined {
   if (bill.paused) return undefined;
-  const schedule = { ...bill.schedule, start: bill.schedule.start ?? bill.schedule.anchor };
-  return occurrencesBetween(schedule, today, windowEnd(schedule, today))[0];
+  return billScheduledDates(bill.schedule, today, windowEnd(bill.schedule, today))[0];
 }
 
 function paycheckNextDate(data: FinanceData, paycheck: Paycheck, today: IsoDate): IsoDate | undefined {
