@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { makeSampleData, type FinanceData } from '../../domain';
-import { NEW_ACCOUNT, allProblems, blankDraft, draftFromBill, draftFromPaycheck, planSave, stepProblems, stepsFor, withBillType, type Draft } from './draft';
+import { SAMPLE_PRESETS, compare, makeSampleData, occurrencesBetween, type ContractInterval, type FinanceData, type Paycheck, type Schedule } from '../../domain';
+import {
+  NEW_ACCOUNT,
+  allProblems,
+  blankDraft,
+  buildSchedule,
+  draftFromBill,
+  draftFromPaycheck,
+  planSave,
+  rollAnchorForward,
+  stepProblems,
+  stepsFor,
+  withBillType,
+  type Draft,
+} from './draft';
 
 const TODAY = '2027-01-18';
 const data = (): FinanceData => makeSampleData(TODAY, 'busy');
@@ -149,5 +162,62 @@ describe('paycheck icon and colour', () => {
     const cleared = planSave({ ...draft, icon: '', color: '' }, d, newId).paycheck;
     expect(cleared).not.toHaveProperty('icon');
     expect(cleared).not.toHaveProperty('color');
+  });
+});
+
+describe('editing a stored item prefills the NEXT date, never a past one', () => {
+  const sameDates = (kind: 'bill' | 'paycheck', before: Schedule, after: Schedule, from: string, to: string, interval?: ContractInterval): void => {
+    const lands = (schedule: Schedule): string[] =>
+      occurrencesBetween(kind === 'bill' ? { ...schedule, start: schedule.start ?? schedule.anchor } : schedule, from, to, interval);
+    expect(lands(after)).toEqual(lands(before));
+  };
+
+  it('every sample preset: the prefilled date is on or after today and the item lands on exactly the same dates', () => {
+    for (const preset of SAMPLE_PRESETS) {
+      const d = makeSampleData(TODAY, preset);
+      for (const stored of d.bills) {
+        const draft = draftFromBill(stored, d, TODAY);
+        if (stored.schedule.repeats !== 'one_time') expect(compare(draft.anchor, TODAY), `${preset} ${stored.name}`).toBeGreaterThanOrEqual(0);
+        sameDates('bill', stored.schedule, buildSchedule(draft), '2024-01-01', '2030-12-31');
+      }
+      for (const stored of d.paychecks) {
+        const draft = draftFromPaycheck(stored, d, TODAY);
+        if (stored.schedule.repeats !== 'one_time' && stored.schedule.repeats !== 'irregular') {
+          expect(compare(draft.anchor, TODAY), `${preset} ${stored.name}`).toBeGreaterThanOrEqual(0);
+        }
+        sameDates('paycheck', stored.schedule, buildSchedule(draft), '2024-01-01', '2030-12-31', stored.contractInterval);
+      }
+    }
+  });
+
+  it('a bill keeps its old first date as its start, so nothing appears before it', () => {
+    const rolled = rollAnchorForward({ repeats: 'monthly', anchor: '2026-03-31' }, 'bill', TODAY);
+    expect(rolled).toEqual({ repeats: 'monthly', anchor: '2027-01-31', start: '2026-03-31', dayOfMonth: 31 });
+    sameDates('bill', { repeats: 'monthly', anchor: '2026-03-31' }, rolled, '2025-01-01', '2030-12-31');
+  });
+
+  it('a clamp that would change the dates is skipped: Feb 29 every year, the 31st landing on a short month', () => {
+    const leap = rollAnchorForward({ repeats: 'yearly', anchor: '2024-02-29' }, 'bill', TODAY);
+    expect(leap.anchor).toBe('2028-02-29');
+    sameDates('bill', { repeats: 'yearly', anchor: '2024-02-29' }, leap, '2024-01-01', '2040-12-31');
+    const contract = { repeats: 'contract' as const, anchor: '2026-08-31', end: '2027-12-31' };
+    const rolled = rollAnchorForward(contract, 'paycheck', '2027-02-10', 'monthly');
+    expect(rolled.anchor).toBe('2027-03-31');
+    sameDates('paycheck', contract, rolled, '2026-01-01', '2028-12-31', 'monthly');
+  });
+
+  it('a date already ahead, a one-time item and an irregular paycheck keep their stored date', () => {
+    expect(rollAnchorForward({ repeats: 'monthly', anchor: '2027-02-03' }, 'bill', TODAY).anchor).toBe('2027-02-03');
+    expect(rollAnchorForward({ repeats: 'one_time', anchor: '2026-05-01' }, 'bill', TODAY).anchor).toBe('2026-05-01');
+    expect(rollAnchorForward({ repeats: 'irregular', anchor: '2026-05-01' }, 'paycheck', TODAY).anchor).toBe('2026-05-01');
+  });
+
+  it('a twice-a-month schedule with no stored days prefills the domain defaults, the 1st and the 15th', () => {
+    const d = data();
+    const first = d.paychecks[0] as Paycheck;
+    const stored: Paycheck = { ...first, schedule: { repeats: 'semimonthly', anchor: '2026-12-09' } };
+    const draft = draftFromPaycheck(stored, { ...d, paychecks: [stored] }, TODAY);
+    expect([draft.dayOfMonth, draft.secondDayOfMonth]).toEqual(['1', '15']);
+    sameDates('paycheck', stored.schedule, buildSchedule(draft), '2026-01-01', '2028-12-31');
   });
 });

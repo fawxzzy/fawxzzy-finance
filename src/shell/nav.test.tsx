@@ -76,7 +76,13 @@ describe('shell (rendered)', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(document.documentElement.getAttribute('data-fx-menu')).toBe('open');
     const panel = document.getElementById('main-menu');
-    expect(panel?.querySelectorAll('.fx-menu-item')).toHaveLength(MENU_ITEMS.length);
+    // The add action is the panel's first row, then one row per screen; the header holds only the toggle.
+    expect(panel?.querySelectorAll('.fx-menu-item')).toHaveLength(MENU_ITEMS.length + 1);
+    const first = panel?.querySelector('.fx-menu-item');
+    expect(first?.textContent).toBe('Add a bill or paycheck');
+    expect(first?.getAttribute('href')).toMatch(/^\/bills\/new/);
+    expect(document.querySelector('.fx-menu-quick')).toBeNull();
+    expect(toggle.parentElement?.querySelectorAll('a')).toHaveLength(0);
     expect(panel?.querySelector('[aria-current="page"]')?.textContent).toBe('Calendar');
     act(() => fireEvent.keyDown(document, { key: 'Escape' }));
     expect(toggle.getAttribute('aria-expanded')).toBe('false');

@@ -45,11 +45,11 @@ describe('inline links are 44px tap targets', () => {
     expect(rule).toMatch(/min-height:\s*var\(--fx-touch-target-min\)/);
     expect(rule).toMatch(/display:\s*inline-flex/);
   });
-  it('every <Link> is a button, a row, a dock tab, a .text-link, the install legal link (.fx-link, 44px by install.css, checked in src/install/InstallScreen.test.tsx), or a kit menu row/quick button (.fx-menu-item / .fx-menu-quick-link, 44px by @fawxzzy/app-kit/menu.css)', () => {
+  it('every <Link> is a button, a row, a dock tab, a .text-link, the install legal link (.fx-link, 44px by install.css, checked in src/install/InstallScreen.test.tsx), or a kit menu row (.fx-menu-item, 44px by @fawxzzy/app-kit/menu.css)', () => {
     const bad: string[] = [];
     for (const file of files) {
       if (file.path === 'shell/router.tsx') continue; // router.tsx defines Link itself
-      for (const tag of file.text.matchAll(/<(?:Link|a)\b[^>]*>/g)) if (!/className="[^"]*\b(btn|text-link|row|bl-link|dock-link|fx-link|fx-menu-item|fx-menu-quick-link)\b/.test(tag[0])) bad.push(`${file.path}: ${tag[0]}`);
+      for (const tag of file.text.matchAll(/<(?:Link|a)\b[^>]*>/g)) if (!/className="[^"]*\b(btn|text-link|row|bl-link|dock-link|fx-link|fx-menu-item)\b/.test(tag[0])) bad.push(`${file.path}: ${tag[0]}`);
     }
     expect(bad).toEqual([]);
   });

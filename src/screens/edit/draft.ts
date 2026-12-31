@@ -2,8 +2,10 @@
 // checked), the steps for each kind of item, the plain-sentence problems of each step, and the stored
 // records a finished draft turns into. Money typed in dollars becomes integer cents here and nowhere else.
 import {
+  addDays,
   compare,
   isValidIsoDate,
+  occurrencesBetween,
   isStoredBillColor,
   isBillIcon,
   isValidLast4,
@@ -154,11 +156,60 @@ export function blankDraft(kind: EditKind, today: IsoDate, data: FinanceData): D
   };
 }
 
-function scheduleFields(schedule: Schedule, today: IsoDate): Pick<Draft, 'anchor' | 'dayOfMonth' | 'secondDayOfMonth' | 'everyMonths' | 'start' | 'end'> {
+const ROLLS_FORWARD: ReadonlySet<string> = new Set(['daily', 'weekly', 'biweekly', 'semimonthly', 'monthly', 'every_n_months', 'yearly', 'contract']);
+
+/** The dates a stored schedule really lands on: a bill never exists before its start (or, without one, its anchor). */
+function landsOn(schedule: Schedule, kind: EditKind, from: IsoDate, to: IsoDate, contractInterval?: ContractInterval): IsoDate[] {
+  const effective = kind === 'bill' ? { ...schedule, start: schedule.start ?? schedule.anchor } : schedule;
+  return occurrencesBetween(effective, from, to, contractInterval);
+}
+
+/**
+ * The form asks for the NEXT due date (or a payday it counts from), but the stored anchor is often the first
+ * one, long past. A repeating schedule whose anchor is before today is re-anchored on its first date on or after
+ * today, and a bill keeps its old anchor as its start, so the dates it lands on are exactly the same. A candidate
+ * that would change any date (a month-end or Feb 29 clamp) is skipped; when none fits, the stored anchor stays.
+ */
+export function rollAnchorForward(schedule: Schedule, kind: EditKind, today: IsoDate, contractInterval?: ContractInterval): Schedule {
+  if (!isValidIsoDate(schedule.anchor) || compare(schedule.anchor, today) >= 0 || !ROLLS_FORWARD.has(schedule.repeats)) return schedule;
+  const months = schedule.repeats === 'every_n_months' ? Math.max(1, schedule.everyMonths ?? 1) : 12;
+  const horizon = addDays(today, Math.min(366 * 50, Math.max(1500, months * 32 + 32)));
+  const lo = addDays(compare(schedule.start ?? schedule.anchor, schedule.anchor) < 0 ? (schedule.start as IsoDate) : schedule.anchor, -800);
+  const hi = addDays(horizon, 800);
+  let before: IsoDate[];
+  let candidates: IsoDate[];
+  try {
+    before = landsOn(schedule, kind, lo, hi, contractInterval);
+    candidates = landsOn(schedule, kind, today, horizon, contractInterval).slice(0, 60);
+  } catch {
+    return schedule; // an anchor centuries back: too wide to prove, so it is left as stored
+  }
+  const keepStart = kind === 'bill' && schedule.start === undefined ? { start: schedule.anchor } : {};
+  for (const anchor of candidates) {
+    const rolled: Schedule = { ...schedule, ...keepStart, anchor };
+    // A month day that came from the old anchor stays explicit, so the clamp of a short month cannot move it.
+    if ((schedule.repeats === 'monthly' || schedule.repeats === 'every_n_months') && schedule.dayOfMonth === undefined) {
+      rolled.dayOfMonth = parseIso(schedule.anchor).day;
+    }
+    const after = landsOn(rolled, kind, lo, hi, contractInterval);
+    if (after.length === before.length && after.every((date, index) => date === before[index])) return rolled;
+  }
+  return schedule;
+}
+
+function scheduleFields(
+  stored: Schedule,
+  today: IsoDate,
+  kind: EditKind,
+  contractInterval?: ContractInterval,
+): Pick<Draft, 'anchor' | 'dayOfMonth' | 'secondDayOfMonth' | 'everyMonths' | 'start' | 'end'> {
+  const schedule = rollAnchorForward(stored, kind, today, contractInterval);
   const anchor = schedule.anchor || today;
+  // The domain's own defaults: a month day comes from the anchor, the twice-a-month days are the 1st and 15th.
+  const firstDay = schedule.repeats === 'semimonthly' ? '1' : dayOf(anchor) || '1';
   return {
     anchor,
-    dayOfMonth: String(schedule.dayOfMonth ?? (dayOf(anchor) || '1')),
+    dayOfMonth: String(schedule.dayOfMonth ?? firstDay),
     secondDayOfMonth: String(schedule.secondDayOfMonth ?? 15),
     everyMonths: String(schedule.everyMonths ?? 3),
     start: schedule.start ?? '',
@@ -175,7 +226,7 @@ export function draftFromBill(bill: Bill, data: FinanceData, today: IsoDate): Dr
     billType: billTypeOf(bill),
     amount: centsToInput(bill.amountCents),
     repeats: bill.schedule.repeats,
-    ...scheduleFields(bill.schedule, today),
+    ...scheduleFields(bill.schedule, today, 'bill'),
     accountId: bill.accountId ?? '',
     category: bill.category ?? '',
     icon: bill.icon ?? '',
@@ -198,7 +249,7 @@ export function draftFromPaycheck(paycheck: Paycheck, data: FinanceData, today: 
     name: paycheck.name,
     amount: centsToInput(paycheck.amountCents),
     repeats: paycheck.schedule.repeats,
-    ...scheduleFields(paycheck.schedule, today),
+    ...scheduleFields(paycheck.schedule, today, 'paycheck', paycheck.contractInterval),
     contractInterval: paycheck.contractInterval ?? '',
     accountId: paycheck.depositAccountId ?? '',
     holidayRule: paycheck.holidayRule,

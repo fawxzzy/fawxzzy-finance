@@ -498,12 +498,6 @@
   box-shadow: 0 0 8px rgb(var(--fx-glow) / 0.8);
   animation: fin-vault-led var(--fx-motion-emphasis) var(--fx-ease-fade) 120ms backwards;
 }
-:root[data-fx-design="vault"] .fx-menu-quick > * {
-  border-radius: var(--fx-shape-control);
-  border-color: rgb(var(--fx-stroke) / 0.6);
-  background: var(--fx-card-bg);
-  box-shadow: var(--fx-elev-card);
-}
 :root[data-fx-design="vault"] .fx-menu-toggle[data-state='open'] {
   border-radius: var(--fx-shape-control);
   background: rgb(var(--fx-accent) / 0.12);

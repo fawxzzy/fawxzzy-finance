@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CycleLine, OccurrenceStatus } from '../../domain';
-import { cycleTiming, cycleTitle, describeLine, rowKind } from './describe';
+import { cycleTiming, cycleTitle, describeLine, rowKind, rowSubParts } from './describe';
 import { SWIPE_COMMIT_PX, SWIPE_MAX_PX, swipeCommits, swipeIntent, swipeOffset } from './swipe';
 
 const line = (key: string, status: OccurrenceStatus | undefined, extra: Partial<CycleLine> = {}): CycleLine => ({
@@ -68,5 +68,28 @@ describe('swipe geometry', () => {
     expect(swipeOffset(-900)).toBe(-SWIPE_MAX_PX);
     expect(swipeCommits(-(SWIPE_COMMIT_PX - 1))).toBe(false);
     expect(swipeCommits(-SWIPE_COMMIT_PX)).toBe(true);
+  });
+});
+
+describe('rowSubParts: the row subtitle never starts or ends with a separator', () => {
+  const join = (parts: Parameters<typeof rowSubParts>[0]) => rowSubParts(parts).join(' · ');
+  it('a set-aside reserve (no date, a note) reads just the note', () => {
+    expect(join({ dateText: '', movedFromText: '', paidOnText: '', note: 'saving for it' })).toBe('saving for it');
+  });
+  it('date, moved from, paid on and note join in order with one separator each', () => {
+    expect(join({ dateText: 'Fri Jan 22', movedFromText: 'Thu Jan 21', paidOnText: 'Jan 23', note: 'card' })).toBe(
+      'Fri Jan 22 · moved from Thu Jan 21 · on Jan 23 · card',
+    );
+  });
+  it('an empty row has no parts, and blank parts are dropped', () => {
+    expect(rowSubParts({ dateText: '', movedFromText: '', paidOnText: '', note: undefined })).toEqual([]);
+    expect(join({ dateText: '', movedFromText: 'Thu Jan 21', paidOnText: '', note: '  ' })).toBe('moved from Thu Jan 21');
+  });
+  it('no joined subtitle starts or ends with the dot, for every combination', () => {
+    const options = ['', 'x'];
+    for (const dateText of options) for (const movedFromText of options) for (const paidOnText of options) for (const note of [...options, undefined]) {
+      const text = join({ dateText, movedFromText, paidOnText, note });
+      expect(text.startsWith('·') || text.startsWith(' ') || text.endsWith('·') || text.endsWith(' ')).toBe(false);
+    }
   });
 });

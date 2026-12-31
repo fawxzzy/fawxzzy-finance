@@ -1,7 +1,7 @@
 import { formatCents, formatShort, formatWithWeekday, hasLook, type CycleLine, type OccurrenceRecord, type Styled } from '../../domain';
 import { BillBadge } from '../../ui/BillIcon';
 import { CheckIcon } from '../../ui/icons';
-import { describeLine } from './describe';
+import { describeLine, rowSubParts } from './describe';
 import { SwipeRow } from './SwipeRow';
 
 export function LineRow({
@@ -24,7 +24,13 @@ export function LineRow({
 }) {
   const facts = describeLine(line);
   const dateText = line.date ? `${facts.datePrefix}${formatWithWeekday(line.date)}` : '';
-  const paidOn = facts.confirmed && record?.actualDate && record.actualDate !== line.date ? ` · on ${formatShort(record.actualDate)}` : '';
+  const paidOn = facts.confirmed && record?.actualDate && record.actualDate !== line.date ? formatShort(record.actualDate) : '';
+  const sub = rowSubParts({
+    dateText,
+    movedFromText: line.movedFrom ? formatWithWeekday(line.movedFrom) : '',
+    paidOnText: paidOn,
+    note: line.note,
+  });
   const verb = facts.kind === 'paycheck' ? 'received' : 'paid';
   const label = [
     line.name,
@@ -53,12 +59,7 @@ export function LineRow({
             </span>
           ))}
         </span>
-        <span className="row-sub">
-          {dateText ? <span>{dateText}</span> : null}
-          {line.movedFrom ? <span> · moved from {formatWithWeekday(line.movedFrom)}</span> : null}
-          {paidOn ? <span>{paidOn}</span> : null}
-          {line.note ? <span> · {line.note}</span> : null}
-        </span>
+        <span className="row-sub">{sub.join(' · ')}</span>
       </span>
       <span className={`row-amount ${facts.confirmed ? 'is-confirmed' : 'is-expected'}`}>
         <span className={`amount${facts.struck ? ' struck' : ''}`}>
