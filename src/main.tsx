@@ -17,6 +17,11 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
 initTheme();
+// Design previews (?design=<name>) exist only in dev/test builds; this condition is fixed at build time, so production
+// drops the module and its stylesheets and always shows the current look.
+if (import.meta.env.DEV || import.meta.env.VITE_TEST_MODE === '1') {
+  void import('./shell/design').then(({ initDesign }) => initDesign()).catch((error: unknown) => console.warn('[design] not applied', error));
+}
 
 // Created before the (async) boot so a beforeinstallprompt that fires early is captured; the exemption is decided
 // once here, from the build flags and the first URL, never again per render.

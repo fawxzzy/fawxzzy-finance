@@ -1,0 +1,6 @@
+/*
+ * Finance overlay for the "ledger" design (dev/test previews only; loaded by src/shell/design.ts with
+ * @fawxzzy/app-kit/themes/ledger.css). Shared looks belong in the kit theme file as tokens; put here only rules for
+ * Finance-only classes, each under :root[data-fx-design="ledger"], and only local tokens such as --fin-cal-mark-radius
+ * or --cal-*. Empty stub: the design looks like the default until its worker fills the kit file.
+ */

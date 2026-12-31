@@ -9,7 +9,7 @@
 }
 .sp-left-value {
   font-size: var(--fx-text-xl);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--fx-numeric);
 }
 .sp-left.is-over .sp-left-value {
   color: rgb(var(--fin-amber));
@@ -47,7 +47,7 @@
   margin: var(--fx-space-2) 0 var(--fx-space-3);
   padding: var(--fx-space-3);
   border: var(--fx-stroke-normal) solid rgb(var(--fx-stroke));
-  border-radius: var(--fx-radius-panel);
+  border-radius: var(--fx-shape-card);
   background: rgb(var(--fx-panel));
 }
 .sp-toggle input {
@@ -92,8 +92,8 @@
   min-height: var(--fx-touch-target-preferred);
   padding: var(--fx-space-2) var(--fx-space-3);
   border: var(--fx-stroke-hairline) solid rgb(var(--fx-stroke) / 0.6);
-  border-radius: var(--fx-radius-panel);
-  background: rgb(var(--fin-row-bg));
+  border-radius: var(--fx-shape-card);
+  background: var(--fx-card-bg);
 }
 .sp-delete {
   flex: none;

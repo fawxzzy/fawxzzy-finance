@@ -25,7 +25,7 @@
     "playbook-runtime:install-official-fallback": "node scripts/playbook-runtime.mjs --install-official-fallback"
   },
   "dependencies": {
-    "@fawxzzy/app-kit": "file:.preview/app-kit-preview-2c22893.tgz",
+    "@fawxzzy/app-kit": "file:.preview/app-kit-preview-9bf2caa.tgz",
     "@supabase/postgrest-js": "2.110.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

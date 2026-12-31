@@ -56,8 +56,8 @@
   display: flex;
   align-items: stretch;
   border: var(--fx-stroke-hairline) solid rgb(var(--fx-stroke) / 0.6);
-  border-radius: var(--fx-radius-panel);
-  background: rgb(var(--fin-row-bg));
+  border-radius: var(--fx-shape-card);
+  background: var(--fx-card-bg);
 }
 .bl-item.is-muted .row-name,
 .bl-item.is-muted .amount {

@@ -18,7 +18,7 @@ function files(dir: string): string[] {
 }
 function bundleText(dir: string): string {
   return files(dir)
-    .filter((file) => file.endsWith('.js'))
+    .filter((file) => file.endsWith('.js') || file.endsWith('.css'))
     .map((file) => readFileSync(file, 'utf8'))
     .join('\n');
 }
@@ -43,8 +43,12 @@ describe('test mode in the build', () => {
       // The account-state switcher (fake signed-in views) is test mode too: no made-up email or state ids in production.
       for (const text of ['person@example.test', 'sign-in-refused', 'import-offer-problem', 'Account state']) expect(prod, text).not.toContain(text);
       expect(prod.length).toBeGreaterThan(10_000); // it really built the app
+      // Design previews (?design=) are dev/test only: no switch code and no design stylesheet ships in production.
+      for (const text of ['data-fx-design', 'fin.design']) expect(prod, text).not.toContain(text);
       const flagged = await buildTo('flagged', '1');
       expect(flagged).toContain('__finance');
+      expect(flagged).toContain('fin.design');
+      expect(flagged).toMatch(/data-fx-design=["']?ledger/); // minifiers may drop the quotes
       expect(flagged).toContain('import-offer-problem');
     } finally {
       process.env.NODE_ENV = savedNodeEnv;
