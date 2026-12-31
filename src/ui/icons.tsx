@@ -64,3 +64,27 @@ export const CheckIcon = () => (
     <path d="m5 12 5 5 9-10" />
   </Icon>
 );
+export const SpendingIcon = () => (
+  <Icon>
+    <path d="M3 7a2 2 0 0 1 2-2h13v4" />
+    <path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z" />
+    <circle cx="16" cy="14.5" r="1.2" />
+  </Icon>
+);
+export const AccountsIcon = () => (
+  <Icon>
+    <path d="M3 10 12 4l9 6" />
+    <path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18" />
+  </Icon>
+);
+export const SetAsideIcon = () => (
+  <Icon>
+    <path d="M7 4h10M8 4v3a6 6 0 0 0-3 5.2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.8A6 6 0 0 0 16 7V4" />
+    <path d="M9 14h6" />
+  </Icon>
+);
+export const PlusIcon = () => (
+  <Icon>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);

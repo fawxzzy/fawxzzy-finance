@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { holdScrollLock } from '@fawxzzy/app-kit/layout';
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]';
 
-/** A bottom sheet dialog: Escape and the backdrop close it, Tab stays inside, focus returns on close. */
+/** A bottom sheet dialog: Escape and the backdrop close it, Tab stays inside, focus returns on close. It slides up
+ * (app.css, off under reduced motion) and the screen behind stops scrolling (the shared app-kit holdScrollLock). */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -11,7 +13,11 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const first = panel.current?.querySelector<HTMLElement>('input, select, textarea, button');
     first?.focus();
-    return () => opener?.focus();
+    const release = holdScrollLock();
+    return () => {
+      release();
+      opener?.focus();
+    };
   }, []);
 
   return (

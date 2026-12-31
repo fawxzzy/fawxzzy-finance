@@ -1,9 +1,13 @@
-import { initTheme } from '@fawxzzy/app-kit/theme';
+import { applyDesign, initTheme } from '@fawxzzy/app-kit/theme';
 import '@fawxzzy/app-kit/theme/tokens.css';
 import '@fawxzzy/app-kit/layout/layout.css';
+import '@fawxzzy/app-kit/menu/menu.css';
+import '@fawxzzy/app-kit/fonts/fonts.css';
+import '@fawxzzy/app-kit/themes/vault.css';
 import './styles/brand.css';
 import './styles/app.css';
 import './styles/install.css';
+import './styles/designs/vault.css';
 import { createBoot, createLocalBoot } from './shell/bootstrap';
 import { dismissAfterFirstPaint, dismissBootSplash } from './boot/splash';
 import { mountFinance } from './boot/mount';
@@ -15,6 +19,9 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
 initTheme();
+// Vault is the one design (kit theme file + this app's overlay in src/styles/designs/vault.css). Imported statically and set
+// before first paint so there is no flash of the base tokens; dark is the default mode (initTheme), Paper daylight is light.
+applyDesign('vault');
 
 // Created before the (async) boot so a beforeinstallprompt that fires early is captured; the exemption is decided
 // once here, from the build flags and the first URL, never again per render.

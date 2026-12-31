@@ -2,7 +2,7 @@
 // changed before saving. Everything is saved through the store (and so the repository interface).
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { FinanceData, IsoDate } from '../domain';
-import { Link, matchPath, navigate, usePath } from '../shell/router';
+import { matchPath, navigate, usePath } from '../shell/router';
 import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { InlineNotice, Notice } from '../ui/Notice';
 import {
@@ -174,9 +174,6 @@ export function EditScreen() {
       <div className="placeholder">
         <h2 className="group-title">Not found</h2>
         <p>That bill or paycheck is not here any more.</p>
-        <Link to="/bills" className="btn btn-primary">
-          Back to Bills
-        </Link>
       </div>
     );
   }

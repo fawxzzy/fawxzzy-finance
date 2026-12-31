@@ -1,0 +1,669 @@
+/*
+ * Finance overlay for the "vault" design (i42: the strongbox in paper's colour). Machined slabs lit from the top left;
+ * tokens (palette, elevations incl. --fx-elev-sunken, menu chip and current-row tokens) come from
+ * @fawxzzy/app-kit/themes/vault.css, whose header holds the palette and where each colour may sit. This file holds only
+ * what tokens cannot say for Finance classes. Colour rules borrowed from paper, enforced here:
+ *   - lime is never text: quiet buttons, links and the current tab are ink with a lime mark under them (a thin LED
+ *     underline at night, paper's highlighter stroke by day); lime fills always carry ink text (--fx-on-accent);
+ *   - by day every lime mark (dots, payday, picked edges, the open menu button) carries an ink edge;
+ *   - gold is the coin: the Cycle hero's coin badge and its rim light, nowhere else, never text.
+ */
+
+:root[data-fx-design="vault"] {
+  --fin-vault-gold: 201 144 12;
+  --fin-vault-coin-ring: 154 108 6;
+  --fin-vault-halo: 0 0 0 5px rgb(var(--fx-accent) / 0.2);
+  --fin-vault-hl-thick: 2px;
+  --fin-vault-hl-offset: 4px;
+  --fin-vault-tint: rgb(var(--fx-accent) / 0.12);
+  --fin-cal-mark-radius: 1px;
+  --cal-green: #2fb08a;
+  --cal-amber: #e39a2c;
+}
+:root[data-fx-design="vault"][data-theme="light"] {
+  --fin-vault-halo: 0 0 0 5px rgb(var(--fx-accent) / 0.55);
+  --fin-vault-hl-thick: 0.5em;
+  --fin-vault-hl-offset: -0.34em;
+  --fin-vault-tint: rgb(var(--fx-accent) / 0.32);
+  --fin-vault-key: var(--fin-vault-tint);
+  --cal-green: rgb(var(--fx-success));
+  --cal-amber: rgb(var(--fx-warning));
+}
+@media (prefers-color-scheme: light) {
+  :root[data-fx-design="vault"]:not([data-theme]) {
+    --fin-vault-halo: 0 0 0 5px rgb(var(--fx-accent) / 0.55);
+    --fin-vault-hl-thick: 0.5em;
+    --fin-vault-hl-offset: -0.34em;
+    --fin-vault-tint: rgb(var(--fx-accent) / 0.32);
+    --fin-vault-key: var(--fin-vault-tint);
+    --cal-green: rgb(var(--fx-success));
+    --cal-amber: rgb(var(--fx-warning));
+  }
+}
+
+/* Page: graphite with one soft top-left light falloff (no texture behind text). */
+:root[data-fx-design="vault"] .fx-app {
+  background: radial-gradient(140% 70% at 0% 0%, rgb(var(--fx-text) / 0.035), transparent 62%), rgb(var(--fx-canvas));
+}
+:root[data-fx-design="vault"] .fx-header {
+  background: linear-gradient(180deg, rgb(var(--fx-panel-strong)), rgb(var(--fx-panel)));
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.35), 0 10px 20px -16px rgb(0 0 0 / 0.9);
+}
+:root[data-fx-design="vault"] .app-title,
+:root[data-fx-design="vault"] .sheet-title,
+:root[data-fx-design="vault"] .ed-title,
+:root[data-fx-design="vault"] .bl-title {
+  font-family: var(--fx-font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+:root[data-fx-design="vault"] .app-name,
+:root[data-fx-design="vault"] .group-title,
+:root[data-fx-design="vault"] .caption,
+:root[data-fx-design="vault"] .sum-caption,
+:root[data-fx-design="vault"] .main-number-label,
+:root[data-fx-design="vault"] .ed-progress,
+:root[data-fx-design="vault"] .cal-grid th {
+  font-family: var(--fx-font-mono);
+  font-weight: 500;
+}
+:root[data-fx-design="vault"] .app-name {
+  font-size: var(--fx-text-2xs);
+  text-transform: uppercase;
+}
+
+/* Every money figure is Archivo, tabular. */
+:root[data-fx-design="vault"] .amount,
+:root[data-fx-design="vault"] .main-number-value,
+:root[data-fx-design="vault"] .left-over-value,
+:root[data-fx-design="vault"] .totals-row dd,
+:root[data-fx-design="vault"] .sum-row dd,
+:root[data-fx-design="vault"] .sum-left-value,
+:root[data-fx-design="vault"] .sum-split-amount,
+:root[data-fx-design="vault"] .sp-left-value,
+:root[data-fx-design="vault"] .sa-total-value,
+:root[data-fx-design="vault"] .cycle-range,
+:root[data-fx-design="vault"] .sum-range,
+:root[data-fx-design="vault"] .cal-title {
+  font-family: var(--fx-font-numeric);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Group title: an engraved serial label with a machined groove running to the edge. */
+:root[data-fx-design="vault"] .group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--fx-space-3);
+  font-size: var(--fx-text-2xs);
+  line-height: 1.6;
+}
+:root[data-fx-design="vault"] .group-title::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  box-shadow: var(--fx-elev-sunken);
+}
+
+/* Focus: an LED ring coming on. */
+:root[data-fx-design="vault"] a:focus-visible,
+:root[data-fx-design="vault"] button:focus-visible,
+:root[data-fx-design="vault"] input:focus-visible,
+:root[data-fx-design="vault"] select:focus-visible,
+:root[data-fx-design="vault"] textarea:focus-visible,
+:root[data-fx-design="vault"] .ed-choice:focus-within {
+  outline: 2px solid rgb(var(--fx-accent));
+  outline-offset: 3px;
+  box-shadow: var(--fin-vault-halo);
+}
+
+/* Buttons: raised slabs; the primary is the lit slab. */
+:root[data-fx-design="vault"] .btn {
+  border-color: rgb(var(--fx-stroke) / 0.55);
+  background: var(--fx-card-bg);
+  box-shadow: var(--fx-elev-card);
+  font-weight: 600;
+  transition: transform var(--fx-motion-press) var(--fx-ease-out), box-shadow var(--fx-motion-press) var(--fx-ease-out), background-color var(--fx-motion-press) var(--fx-ease-out);
+}
+:root[data-fx-design="vault"] .btn-primary {
+  border-color: rgb(var(--fx-accent));
+  background: linear-gradient(180deg, rgb(var(--fx-glow)), rgb(var(--fx-accent)) 55%, rgb(var(--fx-accent-strong)));
+  box-shadow: var(--fx-elev-raised);
+  color: rgb(var(--fx-on-accent));
+  font-weight: 700;
+}
+:root[data-fx-design="vault"] .btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+/* Lime is never text: quiet buttons and links are ink with a lime mark under the words. */
+:root[data-fx-design="vault"] .btn.btn-quiet,
+:root[data-fx-design="vault"] .text-link,
+:root[data-fx-design="vault"] .dock-link[aria-current='page'] {
+  color: rgb(var(--fx-text));
+}
+:root[data-fx-design="vault"] .btn.btn-quiet,
+:root[data-fx-design="vault"] .text-link {
+  text-decoration-line: underline;
+  text-decoration-color: rgb(var(--fx-accent));
+  text-decoration-thickness: var(--fin-vault-hl-thick);
+  text-underline-offset: var(--fin-vault-hl-offset);
+  text-decoration-skip-ink: none;
+}
+/* Back link: a tinted key (icon + word); WebKit does not paint text decoration on flex links. */
+:root[data-fx-design="vault"] .btn.btn-quiet.back-link {
+  padding: 0 14px 0 8px;
+  border-radius: var(--fx-shape-control);
+  background-color: var(--fin-vault-key, rgb(var(--fx-text) / 0.09));
+  text-decoration: none;
+}
+:root[data-fx-design="vault"] .btn:active:not(:disabled),
+:root[data-fx-design="vault"] .row:active,
+:root[data-fx-design="vault"] .bl-link:active {
+  transform: translateY(1px) scale(var(--fx-press-scale));
+}
+:root[data-fx-design="vault"] .btn:not(.btn-quiet):not(.btn-primary):active:not(:disabled) {
+  box-shadow: var(--fx-elev-sunken);
+}
+:root[data-fx-design="vault"] .btn-primary:active:not(:disabled) {
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(var(--fx-accent-strong));
+}
+
+/* Test-mode banner: a stroke-coloured dashed edge, not the info blue. */
+:root[data-fx-design="vault"] .test-banner {
+  border-color: rgb(var(--fx-stroke) / 0.7);
+}
+/* Native search clear button: ink glyph (the engine draws it blue otherwise). */
+:root[data-fx-design="vault"] input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: rgb(var(--fx-text));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 2l10 10M12 2L2 12' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 2l10 10M12 2L2 12' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Inputs: sunken wells. */
+:root[data-fx-design="vault"] .input {
+  border: 1px solid rgb(var(--fx-stroke) / 0.5);
+  background: rgb(var(--fx-canvas));
+  box-shadow: var(--fx-elev-sunken);
+}
+
+/* Notices and the test banner: slabs with a lit status edge. */
+:root[data-fx-design="vault"] .notice {
+  border-color: rgb(var(--fx-stroke) / 0.55);
+  background: var(--fx-card-bg);
+  box-shadow: var(--fx-elev-card);
+}
+:root[data-fx-design="vault"] .test-banner {
+  border: 1px dashed rgb(var(--fx-info) / 0.7);
+  border-radius: var(--fx-shape-control);
+  background: rgb(var(--fx-panel));
+}
+
+/* Cycle hero: the strongbox door. Gold rim light from the top left, huge tabular figure. */
+:root[data-fx-design="vault"] .main-number {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fx-space-1);
+  margin-top: var(--fx-space-3);
+  padding: var(--fx-space-5) var(--fx-space-5) var(--fx-space-4);
+  border: 1px solid rgb(var(--fin-vault-gold) / 0.45);
+  background: radial-gradient(120% 90% at 0% 0%, rgb(var(--fin-vault-gold) / 0.12), transparent 55%), var(--fx-card-bg);
+  box-shadow: inset 1px 1px 0 rgb(var(--fin-vault-gold) / 0.55), var(--fx-elev-card);
+  animation: fin-vault-rise var(--fx-motion-emphasis) var(--fx-ease-out) backwards;
+}
+:root[data-fx-design="vault"] .main-number-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fx-space-2);
+  font-size: var(--fx-text-2xs);
+  letter-spacing: var(--fx-tracking-heading);
+  text-transform: uppercase;
+}
+/* The coin: gold's one fill, with a darker ring (gold is never text). */
+:root[data-fx-design="vault"] .main-number-label::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgb(236 186 72), rgb(var(--fin-vault-gold)) 60%);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--fin-vault-coin-ring)), 0 1px 1px rgb(0 0 0 / 0.3);
+}
+:root[data-fx-design="vault"] .main-number-value {
+  color: rgb(var(--fx-text));
+  font-size: clamp(2.75rem, 14vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+/* Rows: raised slabs that settle in one after another. */
+:root[data-fx-design="vault"] .row-name {
+  font-weight: 600;
+}
+:root[data-fx-design="vault"] .row-amount .amount {
+  font-size: var(--fx-text-lg);
+}
+:root[data-fx-design="vault"] .caption {
+  font-size: var(--fx-text-3xs);
+}
+:root[data-fx-design="vault"] .tag {
+  padding: 2px var(--fx-space-2);
+  font-family: var(--fx-font-mono);
+  font-weight: 500;
+  font-size: var(--fx-text-3xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+/* Status as an LED: a lit dot before the confirmed caption. */
+:root[data-fx-design="vault"] .is-confirmed .caption::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  vertical-align: 1px;
+}
+:root[data-fx-design="vault"] .rows > .row-item,
+:root[data-fx-design="vault"] .bl-list > li {
+  animation: fin-vault-rise var(--fx-motion-panel) var(--fx-ease-out) backwards;
+}
+:root[data-fx-design="vault"] .rows > .row-item:nth-child(2),
+:root[data-fx-design="vault"] .bl-list > li:nth-child(2) { animation-delay: 40ms; }
+:root[data-fx-design="vault"] .rows > .row-item:nth-child(3),
+:root[data-fx-design="vault"] .bl-list > li:nth-child(3) { animation-delay: 80ms; }
+:root[data-fx-design="vault"] .rows > .row-item:nth-child(4),
+:root[data-fx-design="vault"] .bl-list > li:nth-child(4) { animation-delay: 120ms; }
+:root[data-fx-design="vault"] .rows > .row-item:nth-child(n + 5),
+:root[data-fx-design="vault"] .bl-list > li:nth-child(n + 5) { animation-delay: 160ms; }
+:root[data-fx-design="vault"] .row:active,
+:root[data-fx-design="vault"] .bl-link:active {
+  background: var(--fx-card-bg);
+  box-shadow: var(--fx-elev-sunken);
+}
+:root[data-fx-design="vault"] .bl-item {
+  border: var(--fx-card-border);
+  box-shadow: var(--fx-elev-card);
+}
+/* Row overflow button: a recessed tonal key inset from the slab edge, not a second raised slab on the border. */
+:root[data-fx-design="vault"] .bl-more {
+  margin-right: 6px;
+  border-color: transparent;
+  background: rgb(var(--fx-text) / 0.05);
+  box-shadow: none;
+}
+:root[data-fx-design="vault"] .bl-link {
+  min-height: var(--fx-row-h);
+  padding: var(--fx-row-pad-y) var(--fx-space-2) var(--fx-row-pad-y) var(--fx-row-pad-x);
+  border-radius: var(--fx-shape-card);
+}
+
+/* Totals and the other hero figures: slabs, white figures (gold is the Cycle hero's alone). */
+:root[data-fx-design="vault"] .left-over,
+:root[data-fx-design="vault"] .sum-left,
+:root[data-fx-design="vault"] .sp-left,
+:root[data-fx-design="vault"] .totals-list,
+:root[data-fx-design="vault"] .sa-total,
+:root[data-fx-design="vault"] .first-run,
+:root[data-fx-design="vault"] .placeholder,
+:root[data-fx-design="vault"] .acc-card,
+:root[data-fx-design="vault"] .set-import {
+  border: var(--fx-card-border);
+  background: var(--fx-card-bg);
+  box-shadow: var(--fx-elev-card);
+}
+:root[data-fx-design="vault"] .left-over,
+:root[data-fx-design="vault"] .sum-left,
+:root[data-fx-design="vault"] .sp-left {
+  padding: var(--fx-space-4) var(--fx-space-5);
+}
+:root[data-fx-design="vault"] .totals-list {
+  padding: var(--fx-space-3) var(--fx-space-4);
+  border-radius: var(--fx-shape-card);
+}
+:root[data-fx-design="vault"] .sp-left,
+:root[data-fx-design="vault"] .left-over,
+:root[data-fx-design="vault"] .sum-left {
+  border-radius: var(--fx-shape-card);
+}
+:root[data-fx-design="vault"] .sp-left-value {
+  font-family: var(--fx-font-numeric);
+  font-weight: 800;
+}
+/* Forms breathe: a gap after the intro note and between fields. */
+:root[data-fx-design="vault"] .group-note + form {
+  margin-top: var(--fx-space-4);
+}
+:root[data-fx-design="vault"] .field {
+  margin-bottom: var(--fx-space-5);
+}
+:root[data-fx-design="vault"] .left-over-value,
+:root[data-fx-design="vault"] .sum-left-value {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+:root[data-fx-design="vault"] .left-over.is-short,
+:root[data-fx-design="vault"] .sum-left.is-short {
+  border-color: rgb(var(--fin-amber));
+  box-shadow: inset 3px 0 0 rgb(var(--fin-amber)), var(--fx-elev-card);
+}
+:root[data-fx-design="vault"] .totals-row {
+  padding: 2px 0;
+}
+
+/* Sheet: a heavy slab that rises; a milled grip at the top (decorative). */
+:root[data-fx-design="vault"] .sheet {
+  position: relative;
+  border-top: 1px solid rgb(var(--fx-stroke) / 0.7);
+  background: linear-gradient(180deg, rgb(var(--fx-panel-strong)), rgb(var(--fx-panel)) 60%);
+  padding-top: var(--fx-space-8);
+}
+:root[data-fx-design="vault"] .sheet::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 44px;
+  height: 5px;
+  border-radius: 5px;
+  background: rgb(var(--fx-canvas));
+  box-shadow: var(--fx-elev-sunken);
+  transform: translateX(-50%);
+}
+
+/* Add-bill flow: choice cards are slabs; the picked one is lit. Progress is a sunken track with a lit fill. */
+:root[data-fx-design="vault"] .ed-choice,
+:root[data-fx-design="vault"] .set-theme-option,
+:root[data-fx-design="vault"] .sp-toggle {
+  border: var(--fx-card-border);
+  background: var(--fx-card-bg);
+  box-shadow: var(--fx-elev-card);
+  transition: box-shadow var(--fx-motion-press) var(--fx-ease-out), border-color var(--fx-motion-press) var(--fx-ease-out);
+}
+:root[data-fx-design="vault"] .ed-choice.is-picked,
+:root[data-fx-design="vault"] .set-theme-option.is-on {
+  border-color: rgb(var(--fx-accent));
+  box-shadow: inset 3px 0 0 rgb(var(--fx-accent)), 0 0 16px -6px rgb(var(--fx-glow) / 0.5), var(--fx-elev-card);
+}
+:root[data-fx-design="vault"] .ed-bar,
+:root[data-fx-design="vault"] .sum-bar {
+  /* A track must read against the page: lifted tone plus a hairline, not the canvas tone. */
+  background: rgb(var(--fx-text) / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(var(--fx-text) / 0.12), var(--fx-elev-sunken);
+}
+:root[data-fx-design="vault"] .ed-bar-fill,
+:root[data-fx-design="vault"] .sum-bar-fill {
+  border-radius: inherit;
+  box-shadow: 0 0 8px rgb(var(--fx-glow) / 0.55);
+}
+:root[data-fx-design="vault"] .ed-review-row {
+  border: var(--fx-card-border);
+  border-radius: var(--fx-shape-control);
+  background: var(--fx-card-bg);
+}
+:root[data-fx-design="vault"] .ed-chip[aria-pressed='true'],
+:root[data-fx-design="vault"] .ed-look[aria-pressed='true'],
+:root[data-fx-design="vault"] .sum-period.is-on,
+:root[data-fx-design="vault"] .sp-chip[aria-pressed='true'] {
+  background: linear-gradient(180deg, rgb(var(--fx-glow)), rgb(var(--fx-accent)) 55%, rgb(var(--fx-accent-strong)));
+  box-shadow: var(--fx-elev-raised);
+}
+
+/* Calendar: days are milled keys in a sunken well; today is a lit LED ring. */
+/* Spacing only where 7 x 44px keys still fit (the base sheet drops it on narrow phones). */
+@media (min-width: 360px) {
+  :root[data-fx-design="vault"] .cal-grid {
+    border-spacing: 3px;
+  }
+}
+/* Narrow phones: the base sheet bleeds the grid into the gutter for 44px keys, so the well must not show there. */
+@media (max-width: 359px) {
+  :root[data-fx-design="vault"] .calendar-screen .cal-grid,
+  :root[data-fx-design="vault"] main .cal-grid {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+:root[data-fx-design="vault"] .cal-grid {
+  border-radius: var(--fx-shape-card);
+  background: rgb(var(--fx-canvas));
+  box-shadow: var(--fx-elev-sunken);
+}
+:root[data-fx-design="vault"] .cal-day {
+  border-color: rgb(var(--fx-stroke) / 0.45);
+  box-shadow: var(--fx-elev-card);
+}
+:root[data-fx-design="vault"] .cal-day.is-outside {
+  border-color: transparent;
+  box-shadow: none;
+}
+:root[data-fx-design="vault"] .cal-day.is-selected {
+  border-color: rgb(var(--fx-accent));
+  box-shadow: 0 0 12px -4px rgb(var(--fx-glow) / 0.6), var(--fx-elev-card);
+}
+:root[data-fx-design="vault"] .cal-day.is-today .cal-num {
+  box-shadow: 0 0 8px rgb(var(--fx-glow) / 0.6);
+}
+:root[data-fx-design="vault"] .cal-num {
+  font-family: var(--fx-font-numeric);
+  font-weight: 600;
+}
+
+/* Header drop-down menu (kit classes): a graphite slab; icons on tonal chips; the current row has a lime LED. */
+:root[data-fx-design="vault"] .fx-menu-panel {
+  padding: 8px 0;
+  border-color: rgb(var(--fx-stroke) / 0.7);
+  background: linear-gradient(162deg, rgb(var(--fx-panel-strong)), rgb(var(--fx-panel)));
+}
+:root[data-fx-design="vault"] .fx-menu-item {
+  gap: 12px;
+  padding: 0 14px 0 8px;
+  font-weight: 600;
+}
+/* Chip size, radius, fill and the current row's colours are kit tokens (vault.css); only the machined edge is here. */
+:root[data-fx-design="vault"] .fx-menu-icon {
+  display: inline-grid;
+  place-items: center;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.05);
+}
+/* The kit moves focus into the menu on open; WebKit paints that as focus-visible. Ring only, no halo, inset so it
+   sits on the item instead of doubling the current-row edge. */
+:root[data-fx-design="vault"] .fx-menu-item:focus-visible {
+  outline-offset: -2px;
+  box-shadow: none;
+}
+:root[data-fx-design="vault"] .fx-menu-item[aria-current='page'] {
+  box-shadow: inset 0 0 0 1px rgb(var(--fx-accent) / 0.35);
+}
+:root[data-fx-design="vault"] .fx-menu-item[aria-current='page'] .fx-menu-icon {
+  color: rgb(var(--fx-text));
+}
+:root[data-fx-design="vault"] .fx-menu-item[aria-current='page']::before {
+  left: auto;
+  right: 14px;
+  top: 50%;
+  bottom: auto;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  box-shadow: 0 0 8px rgb(var(--fx-glow) / 0.8);
+  animation: fin-vault-led var(--fx-motion-emphasis) var(--fx-ease-fade) 120ms backwards;
+}
+:root[data-fx-design="vault"] .fx-menu-quick > * {
+  border-radius: var(--fx-shape-control);
+  border-color: rgb(var(--fx-stroke) / 0.6);
+  background: var(--fx-card-bg);
+  box-shadow: var(--fx-elev-card);
+}
+:root[data-fx-design="vault"] .fx-menu-toggle[data-state='open'] {
+  border-radius: var(--fx-shape-control);
+  background: rgb(var(--fx-accent) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--fx-accent) / 0.4);
+}
+
+/* Bottom tabs variant (?nav=tabs): the current tab's marker is an LED dot. */
+:root[data-fx-design="vault"] .dock-link[aria-current='page']::before {
+  top: 4px;
+  width: 6px;
+  height: 6px;
+  box-shadow: 0 0 8px rgb(var(--fx-glow) / 0.8);
+}
+
+/* Light mode: paper's daylight. No glow (light does not bloom on paper); every lime mark gets an ink edge; focus is
+   an ink pen ring; gold stays the coin. */
+:root[data-fx-design="vault"][data-theme="light"] .btn-primary,
+:root[data-fx-design="vault"][data-theme="light"] .ed-chip[aria-pressed='true'],
+:root[data-fx-design="vault"][data-theme="light"] .ed-look[aria-pressed='true'],
+:root[data-fx-design="vault"][data-theme="light"] .sum-period.is-on,
+:root[data-fx-design="vault"][data-theme="light"] .sp-chip[aria-pressed='true'] {
+  border-color: rgb(var(--fx-text));
+  background: linear-gradient(180deg, rgb(var(--fx-accent)), rgb(var(--fx-accent-strong)));
+  color: rgb(var(--fx-on-accent));
+}
+:root[data-fx-design="vault"][data-theme="light"] a:focus-visible,
+:root[data-fx-design="vault"][data-theme="light"] button:focus-visible,
+:root[data-fx-design="vault"][data-theme="light"] input:focus-visible,
+:root[data-fx-design="vault"][data-theme="light"] select:focus-visible,
+:root[data-fx-design="vault"][data-theme="light"] textarea:focus-visible,
+:root[data-fx-design="vault"][data-theme="light"] .ed-choice:focus-within,
+:root[data-fx-design="vault"][data-theme="light"] .sp-toggle:focus-within {
+  outline: 2.5px solid rgb(var(--fx-text));
+  outline-offset: 2px;
+}
+:root[data-fx-design="vault"][data-theme="light"] .ed-choice.is-picked,
+:root[data-fx-design="vault"][data-theme="light"] .set-theme-option.is-on {
+  border-color: rgb(var(--fx-text));
+  background: var(--fin-vault-tint);
+  box-shadow: inset 0 0 0 1px rgb(var(--fx-text)), var(--fx-elev-card);
+}
+:root[data-fx-design="vault"][data-theme="light"] .set-import,
+:root[data-fx-design="vault"][data-theme="light"] .cal-day.is-selected {
+  border-color: rgb(var(--fx-text));
+  box-shadow: var(--fx-elev-card);
+}
+:root[data-fx-design="vault"][data-theme="light"] .cal-day.is-payday {
+  border-color: rgb(140 137 128);
+}
+:root[data-fx-design="vault"][data-theme="light"] .cal-day.is-today .cal-num,
+:root[data-fx-design="vault"][data-theme="light"] .cal-payday,
+:root[data-fx-design="vault"][data-theme="light"] .cal-dot,
+:root[data-fx-design="vault"][data-theme="light"] .row-swatch,
+:root[data-fx-design="vault"][data-theme="light"] .bill-badge-dot,
+:root[data-fx-design="vault"][data-theme="light"] .dock-link[aria-current='page']::before {
+  box-shadow: 0 0 0 1px rgb(var(--fx-text) / 0.6);
+}
+:root[data-fx-design="vault"][data-theme="light"] .ed-bar-fill,
+:root[data-fx-design="vault"][data-theme="light"] .sum-bar-fill {
+  box-shadow: inset 0 0 0 1px rgb(var(--fx-text) / 0.5);
+}
+:root[data-fx-design="vault"][data-theme="light"] .fx-menu-toggle[data-state='open'] {
+  background: rgb(var(--fx-accent));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--fx-text));
+  color: rgb(var(--fx-on-accent));
+}
+:root[data-fx-design="vault"][data-theme="light"] .fx-menu-item[aria-current='page'] {
+  box-shadow: inset 0 0 0 1px rgb(var(--fx-text) / 0.35);
+}
+:root[data-fx-design="vault"][data-theme="light"] .fx-menu-item[aria-current='page']::before {
+  box-shadow: 0 0 0 1px rgb(var(--fx-text) / 0.6);
+}
+:root[data-fx-design="vault"][data-theme="light"] .main-number {
+  border-color: rgb(var(--fin-vault-coin-ring) / 0.45);
+  background: radial-gradient(120% 90% at 0% 0%, rgb(var(--fin-vault-gold) / 0.1), transparent 55%), var(--fx-card-bg);
+  box-shadow: inset 1px 1px 0 rgb(var(--fin-vault-gold) / 0.4), var(--fx-elev-card);
+}
+@media (prefers-color-scheme: light) {
+  :root[data-fx-design="vault"]:not([data-theme]) .btn-primary,
+  :root[data-fx-design="vault"]:not([data-theme]) .ed-chip[aria-pressed='true'],
+  :root[data-fx-design="vault"]:not([data-theme]) .ed-look[aria-pressed='true'],
+  :root[data-fx-design="vault"]:not([data-theme]) .sum-period.is-on,
+  :root[data-fx-design="vault"]:not([data-theme]) .sp-chip[aria-pressed='true'] {
+    border-color: rgb(var(--fx-text));
+    background: linear-gradient(180deg, rgb(var(--fx-accent)), rgb(var(--fx-accent-strong)));
+    color: rgb(var(--fx-on-accent));
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) a:focus-visible,
+  :root[data-fx-design="vault"]:not([data-theme]) button:focus-visible,
+  :root[data-fx-design="vault"]:not([data-theme]) input:focus-visible,
+  :root[data-fx-design="vault"]:not([data-theme]) select:focus-visible,
+  :root[data-fx-design="vault"]:not([data-theme]) textarea:focus-visible,
+  :root[data-fx-design="vault"]:not([data-theme]) .ed-choice:focus-within,
+  :root[data-fx-design="vault"]:not([data-theme]) .sp-toggle:focus-within {
+    outline: 2.5px solid rgb(var(--fx-text));
+    outline-offset: 2px;
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .ed-choice.is-picked,
+  :root[data-fx-design="vault"]:not([data-theme]) .set-theme-option.is-on {
+    border-color: rgb(var(--fx-text));
+    background: var(--fin-vault-tint);
+    box-shadow: inset 0 0 0 1px rgb(var(--fx-text)), var(--fx-elev-card);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .set-import,
+  :root[data-fx-design="vault"]:not([data-theme]) .cal-day.is-selected {
+    border-color: rgb(var(--fx-text));
+    box-shadow: var(--fx-elev-card);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .cal-day.is-payday {
+    border-color: rgb(140 137 128);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .cal-day.is-today .cal-num,
+  :root[data-fx-design="vault"]:not([data-theme]) .cal-payday,
+  :root[data-fx-design="vault"]:not([data-theme]) .cal-dot,
+  :root[data-fx-design="vault"]:not([data-theme]) .row-swatch,
+  :root[data-fx-design="vault"]:not([data-theme]) .bill-badge-dot,
+  :root[data-fx-design="vault"]:not([data-theme]) .dock-link[aria-current='page']::before {
+    box-shadow: 0 0 0 1px rgb(var(--fx-text) / 0.6);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .ed-bar-fill,
+  :root[data-fx-design="vault"]:not([data-theme]) .sum-bar-fill {
+    box-shadow: inset 0 0 0 1px rgb(var(--fx-text) / 0.5);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .fx-menu-toggle[data-state='open'] {
+    background: rgb(var(--fx-accent));
+    box-shadow: inset 0 0 0 1.5px rgb(var(--fx-text));
+    color: rgb(var(--fx-on-accent));
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .fx-menu-item[aria-current='page'] {
+    box-shadow: inset 0 0 0 1px rgb(var(--fx-text) / 0.35);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .fx-menu-item[aria-current='page']::before {
+    box-shadow: 0 0 0 1px rgb(var(--fx-text) / 0.6);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .main-number {
+    border-color: rgb(var(--fin-vault-coin-ring) / 0.45);
+    background: radial-gradient(120% 90% at 0% 0%, rgb(var(--fin-vault-gold) / 0.1), transparent 55%), var(--fx-card-bg);
+    box-shadow: inset 1px 1px 0 rgb(var(--fin-vault-gold) / 0.4), var(--fx-elev-card);
+  }
+}
+
+@keyframes fin-vault-rise {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+@keyframes fin-vault-led {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-fx-design="vault"] .main-number,
+  :root[data-fx-design="vault"] .rows > .row-item,
+  :root[data-fx-design="vault"] .bl-list > li,
+  :root[data-fx-design="vault"] .fx-menu-item[aria-current='page']::before,
+  :root[data-fx-design="vault"] .btn,
+  :root[data-fx-design="vault"] .ed-choice {
+    animation: none;
+    transition: none;
+  }
+}

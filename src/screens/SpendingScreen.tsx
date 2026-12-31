@@ -3,7 +3,6 @@
 // Reached from the Everyday spending group on the Cycle screen (path /spending, under the Cycle tab).
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { formatCents, formatShort, type IsoDate, type SpendLog } from '../domain';
-import { Link } from '../shell/router';
 import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
 import { centsToInput } from '../shell/money-input';
 import { InlineNotice, Notice } from '../ui/Notice';
@@ -338,11 +337,6 @@ export function SpendingScreen() {
 
   return (
     <div className="spending-screen">
-      <p className="sp-back">
-        <Link to="/" className="btn btn-quiet">
-          Back to the cycle
-        </Link>
-      </p>
       {notice ? <Notice notice={notice} onDismiss={store.dismissNotice} /> : null}
       <Summary view={view} />
       <QuickLog today={today} cycleStart={view.cycle.start} categories={categoryList(data)} onLog={log} />

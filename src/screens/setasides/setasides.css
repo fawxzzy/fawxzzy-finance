@@ -11,14 +11,14 @@
   margin-top: var(--fx-space-2);
   padding: var(--fx-space-3);
   border: var(--fx-stroke-normal) solid rgb(var(--fx-stroke));
-  border-radius: var(--fx-radius-panel);
+  border-radius: var(--fx-shape-card);
   background: rgb(var(--fx-panel));
 }
 .sa-total-value {
   margin-left: auto;
   font-size: var(--fx-text-2xl);
   font-weight: var(--fx-weight-bold);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--fx-numeric);
 }
 .sa-check {
   position: relative;

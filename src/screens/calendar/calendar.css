@@ -8,6 +8,7 @@
   --cal-teal: #0ea5a4;
   --cal-pink: #e254a0;
   --cal-slate: #7a8699;
+  --fin-cal-mark-radius: 2px; /* paycheck diamond; a design overlay may change it */
 }
 
 .cal-nav {
@@ -54,8 +55,8 @@
   min-height: 52px; /* over the 44px touch minimum, with room for the dots */
   padding: 3px 0 4px;
   border: var(--fx-stroke-hairline) solid rgb(var(--fx-stroke) / 0.6);
-  border-radius: var(--fx-radius-control);
-  background: rgb(var(--fin-row-bg));
+  border-radius: var(--fx-shape-control);
+  background: var(--fx-card-bg);
   color: rgb(var(--fx-text));
   font: inherit;
   font-size: var(--fx-text-sm);
@@ -86,7 +87,7 @@
 }
 .cal-num {
   line-height: 22px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--fx-numeric);
 }
 .cal-payday {
   position: absolute;
@@ -99,7 +100,7 @@
   height: 12px;
   background: rgb(var(--fx-accent));
   color: rgb(var(--fx-on-accent));
-  font-size: 9px;
+  font-size: var(--fx-text-3xs);
   font-weight: var(--fx-weight-bold);
   line-height: 1;
   border-radius: var(--fx-radius-round);
@@ -121,7 +122,7 @@
   background: var(--dot);
 }
 .cal-dot-paycheck {
-  border-radius: 2px;
+  border-radius: var(--fin-cal-mark-radius);
   transform: rotate(45deg);
 }
 .cal-dot.is-paid {
@@ -136,7 +137,7 @@
   box-shadow: 0 0 0 2px rgb(var(--fin-amber));
 }
 .cal-more {
-  font-size: 10px;
+  font-size: var(--fx-text-2xs);
   line-height: 1;
   color: rgb(var(--fx-muted));
 }

@@ -20,8 +20,8 @@
   min-height: var(--fx-touch-target-preferred);
   padding: var(--fx-space-2) var(--fx-space-3);
   border: var(--fx-stroke-normal) solid rgb(var(--fx-stroke));
-  border-radius: var(--fx-radius-panel);
-  background: rgb(var(--fin-row-bg));
+  border-radius: var(--fx-shape-card);
+  background: var(--fx-card-bg);
 }
 .set-theme-option.is-on {
   border-color: rgb(var(--fx-accent));
@@ -57,12 +57,12 @@
   margin-top: var(--fx-space-3);
   padding: var(--fx-space-3);
   border: var(--fx-stroke-normal) solid rgb(var(--fx-accent));
-  border-radius: var(--fx-radius-panel);
-  background: rgb(var(--fin-row-bg));
+  border-radius: var(--fx-shape-card);
+  background: var(--fx-card-bg);
 }
 .set-import-title {
   margin: 0 0 var(--fx-space-2);
-  font-size: var(--fx-text-body, 1rem);
+  font-size: var(--fx-text-base);
   font-weight: var(--fx-weight-medium);
 }
 .set-import-actions {

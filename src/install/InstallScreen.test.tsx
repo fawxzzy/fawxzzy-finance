@@ -148,4 +148,14 @@ describe('touch targets (CSS contract; the rendered 44px check is scripts/instal
     expect(rule('.fx-auth .fx-legal a')).toMatch(/min-width:\s*44px/);
     expect(Number(/height:\s*(\d+)px/.exec(rule('.fx-auth .fx-auth-dock {'))?.[1])).toBeGreaterThanOrEqual(44);
   });
+
+  it('sits on the kit tokens: kit font, and every injected colour falls back to a kit token', () => {
+    // The root rule follows the header comment, so read it by regex rather than the block helper.
+    const root = /\n\.fx-auth \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(root).toMatch(/font-family:\s*var\(--fx-font-sans\)/);
+    expect(root).toMatch(/var\(--fx-base, rgb\(var\(--fx-canvas\)\)\)/);
+    expect(css).not.toMatch(/Segoe UI/);
+    expect(css).not.toMatch(/var\(--fx-ac\)/);
+    expect(css).not.toMatch(/var\(--fx-(base|primary|on-primary)\)/);
+  });
 });

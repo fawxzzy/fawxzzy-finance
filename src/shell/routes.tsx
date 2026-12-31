@@ -9,7 +9,7 @@ import { SetAsidesScreen } from '../screens/SetAsidesScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { SpendingScreen } from '../screens/SpendingScreen';
 import { SummaryScreen } from '../screens/SummaryScreen';
-import { BillsIcon, CalendarIcon, CycleIcon, SettingsIcon, SummaryIcon } from '../ui/icons';
+import { AccountsIcon, BillsIcon, CalendarIcon, CycleIcon, SetAsideIcon, SettingsIcon, SpendingIcon, SummaryIcon } from '../ui/icons';
 import { matchPath } from './router';
 
 export interface AppRoute {
@@ -34,6 +34,30 @@ export const NAV_TABS: readonly NavTab[] = [
   { path: '/bills', label: 'Bills', icon: <BillsIcon /> },
   { path: '/settings', label: 'Settings', icon: <SettingsIcon /> },
 ];
+
+/** Rows of the header drop-down menu (nav variant `menu`). Every screen is one tap away; the hairline sits above Settings. */
+export interface MenuItem extends NavTab {
+  /** Draw the hairline separator above this row. */
+  sepBefore?: boolean;
+}
+
+export const MENU_ITEMS: readonly MenuItem[] = [
+  { path: '/', label: 'Cycle', icon: <CycleIcon /> },
+  { path: '/calendar', label: 'Calendar', icon: <CalendarIcon /> },
+  { path: '/summary', label: 'Summary', icon: <SummaryIcon /> },
+  { path: '/bills', label: 'Bills', icon: <BillsIcon /> },
+  { path: '/spending', label: 'Spending', icon: <SpendingIcon /> },
+  { path: '/accounts', label: 'Accounts', icon: <AccountsIcon /> },
+  { path: '/setasides', label: 'Set-asides', icon: <SetAsideIcon /> },
+  { path: '/settings', label: 'Settings', icon: <SettingsIcon />, sepBefore: true },
+];
+
+/** The menu row that is the current page: the route itself when it has a row, else its section. */
+export function currentMenuPath(route: AppRoute | null): string | null {
+  if (!route) return null;
+  if (MENU_ITEMS.some((item) => item.path === route.path)) return route.path;
+  return route.tab;
+}
 
 export const ROUTES: readonly AppRoute[] = [
   { path: '/', title: 'Cycle', Screen: CycleScreen, tab: '/' },
