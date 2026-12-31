@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_PRESETS, compare, makeSampleData, occurrencesBetween, type ContractInterval, type FinanceData, type Paycheck, type Schedule } from '../../domain';
+import { SAMPLE_PRESETS, compare, makeSampleData, occurrencesBetween, type Bill, type ContractInterval, type FinanceData, type Paycheck, type Schedule } from '../../domain';
+import { describeSchedule } from '../bills/model';
+import { reviewRows } from './Review';
 import {
   NEW_ACCOUNT,
   allProblems,
   blankDraft,
-  buildSchedule,
   draftFromBill,
   draftFromPaycheck,
   planSave,
-  rollAnchorForward,
+  savedSchedule,
+  nextScheduledDate,
   stepProblems,
   stepsFor,
+  withAnchor,
   withBillType,
   type Draft,
 } from './draft';
@@ -165,59 +168,135 @@ describe('paycheck icon and colour', () => {
   });
 });
 
-describe('editing a stored item prefills the NEXT date, never a past one', () => {
-  const sameDates = (kind: 'bill' | 'paycheck', before: Schedule, after: Schedule, from: string, to: string, interval?: ContractInterval): void => {
-    const lands = (schedule: Schedule): string[] =>
-      occurrencesBetween(kind === 'bill' ? { ...schedule, start: schedule.start ?? schedule.anchor } : schedule, from, to, interval);
-    expect(lands(after)).toEqual(lands(before));
+describe('editing a stored item shows the NEXT date, never a past one, and saving untouched changes nothing', () => {
+  const lands = (kind: 'bill' | 'paycheck', schedule: Schedule, from: string, to: string, interval?: ContractInterval): string[] =>
+    occurrencesBetween(kind === 'bill' ? { ...schedule, start: schedule.start ?? schedule.anchor } : schedule, from, to, interval);
+  const billWith = (schedule: Schedule, extra: Partial<Bill> = {}): { bill: Bill; d: FinanceData } => {
+    const d = data();
+    const bill: Bill = { ...(d.bills[0] as Bill), billType: 'fixed', schedule: schedule as Bill['schedule'], ...extra };
+    return { bill, d: { ...d, bills: [bill, ...d.bills.slice(1)] } };
   };
+  const row = (draft: Draft, d: FinanceData, label: string): string | undefined => reviewRows(draft, d).find((r) => r.label === label)?.value;
 
-  it('every sample preset: the prefilled date is on or after today and the item lands on exactly the same dates', () => {
+  it('every sample preset: next date on or after today, no past start shown, and an untouched save stores the schedule byte for byte', () => {
     for (const preset of SAMPLE_PRESETS) {
       const d = makeSampleData(TODAY, preset);
       for (const stored of d.bills) {
         const draft = draftFromBill(stored, d, TODAY);
         if (stored.schedule.repeats !== 'one_time') expect(compare(draft.anchor, TODAY), `${preset} ${stored.name}`).toBeGreaterThanOrEqual(0);
-        sameDates('bill', stored.schedule, buildSchedule(draft), '2024-01-01', '2030-12-31');
+        if (draft.start !== '') expect(compare(draft.start, TODAY), `${preset} ${stored.name} start`).toBeGreaterThanOrEqual(0);
+        expect(row(draft, d, 'Starts') ?? '', `${preset} ${stored.name}`).not.toMatch(/202[0-6]/);
+        expect(planSave(draft, d, () => 'x').bill?.schedule, `${preset} ${stored.name}`).toStrictEqual(stored.schedule);
       }
       for (const stored of d.paychecks) {
         const draft = draftFromPaycheck(stored, d, TODAY);
         if (stored.schedule.repeats !== 'one_time' && stored.schedule.repeats !== 'irregular') {
           expect(compare(draft.anchor, TODAY), `${preset} ${stored.name}`).toBeGreaterThanOrEqual(0);
         }
-        sameDates('paycheck', stored.schedule, buildSchedule(draft), '2024-01-01', '2030-12-31', stored.contractInterval);
+        expect(planSave(draft, d, () => 'x').paycheck?.schedule, `${preset} ${stored.name}`).toStrictEqual(stored.schedule);
       }
     }
   });
 
-  it('a bill keeps its old first date as its start, so nothing appears before it', () => {
-    const rolled = rollAnchorForward({ repeats: 'monthly', anchor: '2026-03-31' }, 'bill', TODAY);
-    expect(rolled).toEqual({ repeats: 'monthly', anchor: '2027-01-31', start: '2026-03-31', dayOfMonth: 31 });
-    sameDates('bill', { repeats: 'monthly', anchor: '2026-03-31' }, rolled, '2025-01-01', '2030-12-31');
+  it('a monthly bill first due Sep 17: the form shows Feb 17 and no start; untouched it saves exactly as stored', () => {
+    const { bill, d } = billWith({ repeats: 'monthly', anchor: '2026-09-17' });
+    const draft = draftFromBill(bill, d, TODAY);
+    expect([draft.anchor, draft.start, draft.dayOfMonth]).toEqual(['2027-02-17', '', '17']);
+    expect(row(draft, d, 'Starts')).toBe('No start date');
+    expect(row(draft, d, 'Next date')).toMatch(/2027/);
+    expect(savedSchedule(draft)).toStrictEqual({ repeats: 'monthly', anchor: '2026-09-17' });
   });
 
-  it('a clamp that would change the dates is skipped: Feb 29 every year, the 31st landing on a short month', () => {
-    const leap = rollAnchorForward({ repeats: 'yearly', anchor: '2024-02-29' }, 'bill', TODAY);
-    expect(leap.anchor).toBe('2028-02-29');
-    sameDates('bill', { repeats: 'yearly', anchor: '2024-02-29' }, leap, '2024-01-01', '2040-12-31');
-    const contract = { repeats: 'contract' as const, anchor: '2026-08-31', end: '2027-12-31' };
-    const rolled = rollAnchorForward(contract, 'paycheck', '2027-02-10', 'monthly');
-    expect(rolled.anchor).toBe('2027-03-31');
-    sameDates('paycheck', contract, rolled, '2026-01-01', '2028-12-31', 'monthly');
+  it('moving the next date after the roll restarts the bill there: nothing comes due between today and it', () => {
+    const { bill, d } = billWith({ repeats: 'monthly', anchor: '2026-09-17' });
+    const moved = savedSchedule(withAnchor(draftFromBill(bill, d, TODAY), '2027-05-17'));
+    expect(moved).toStrictEqual({ repeats: 'monthly', anchor: '2027-05-17', dayOfMonth: 17 });
+    expect(lands('bill', moved, TODAY, '2027-06-30')).toEqual(['2027-05-17', '2027-06-17']);
+    // A stored past start is hidden, and dropped too when the date moves (else Feb to Apr would still come due).
+    const started = billWith({ repeats: 'monthly', anchor: '2026-09-17', dayOfMonth: 17, start: '2026-09-17' });
+    const draft = draftFromBill(started.bill, started.d, TODAY);
+    expect(draft.start).toBe('');
+    expect(row(draft, started.d, 'Starts')).toBe('Already started');
+    const restarted = withAnchor(draft, '2027-05-17');
+    expect(lands('bill', savedSchedule(restarted), TODAY, '2027-06-30')).toEqual(['2027-05-17', '2027-06-17']);
+    expect(row(restarted, started.d, 'Starts')).toBe('No start date');
+    // Moved and moved back: untouched again, stored as it was.
+    expect(savedSchedule(withAnchor(restarted, '2027-02-17'))).toStrictEqual(started.bill.schedule);
   });
 
-  it('a date already ahead, a one-time item and an irregular paycheck keep their stored date', () => {
-    expect(rollAnchorForward({ repeats: 'monthly', anchor: '2027-02-03' }, 'bill', TODAY).anchor).toBe('2027-02-03');
-    expect(rollAnchorForward({ repeats: 'one_time', anchor: '2026-05-01' }, 'bill', TODAY).anchor).toBe('2026-05-01');
-    expect(rollAnchorForward({ repeats: 'irregular', anchor: '2026-05-01' }, 'paycheck', TODAY).anchor).toBe('2026-05-01');
+  it('next date left as shown, another schedule field changed: the stored anchor and past start stay, so past dates stay', () => {
+    const { bill, d } = billWith({ repeats: 'monthly', anchor: '2026-03-31', start: '2026-03-31', end: '2027-12-31' }, { billType: 'fixed_term' });
+    const draft = draftFromBill(bill, d, TODAY);
+    expect([draft.anchor, draft.dayOfMonth, draft.start]).toEqual(['2027-01-31', '31', '']);
+    const saved = savedSchedule({ ...draft, end: '2028-06-30' });
+    expect(saved).toStrictEqual({ repeats: 'monthly', anchor: '2026-03-31', dayOfMonth: 31, start: '2026-03-31', end: '2028-06-30' });
+    expect(lands('bill', saved, '2026-01-01', '2027-03-31')).toEqual(lands('bill', bill.schedule, '2026-01-01', '2027-03-31'));
+    // A new month day keeps the phase too (not a restart that would drop the past).
+    const newDay = savedSchedule({ ...draft, dayOfMonth: '20' });
+    expect([newDay.anchor, newDay.start, newDay.dayOfMonth]).toEqual(['2026-03-31', '2026-03-31', 20]);
   });
 
-  it('a twice-a-month schedule with no stored days prefills the domain defaults, the 1st and the 15th', () => {
+  it('a new repeat rule restarts from the date shown when the old anchor would not land on it', () => {
+    const { bill, d } = billWith({ repeats: 'monthly', anchor: '2026-09-17' });
+    const weekly = savedSchedule({ ...draftFromBill(bill, d, TODAY), repeats: 'weekly' });
+    expect(weekly.anchor).toBe('2027-02-17');
+    expect(lands('bill', weekly, TODAY, '2027-02-28')).toEqual(['2027-02-17', '2027-02-24']);
+  });
+
+  it('month-end and Feb 29 clamps: the real next date is shown, and an untouched save keeps the 31st and Feb 29', () => {
+    const leap = billWith({ repeats: 'yearly', anchor: '2024-02-29' });
+    const leapDraft = draftFromBill(leap.bill, leap.d, TODAY);
+    expect(leapDraft.anchor).toBe('2027-02-28');
+    expect(savedSchedule(leapDraft)).toStrictEqual({ repeats: 'yearly', anchor: '2024-02-29' });
+    expect(row(leapDraft, leap.d, 'Repeats')).toBe(describeSchedule({ repeats: 'yearly', anchor: '2024-02-29' }));
     const d = data();
-    const first = d.paychecks[0] as Paycheck;
-    const stored: Paycheck = { ...first, schedule: { repeats: 'semimonthly', anchor: '2026-12-09' } };
+    const contract: Paycheck = { ...(d.paychecks[0] as Paycheck), schedule: { repeats: 'contract', anchor: '2026-08-31', end: '2027-12-31' }, contractInterval: 'monthly' };
+    const pd = { ...d, paychecks: [contract] };
+    const draft = draftFromPaycheck(contract, pd, '2027-02-10');
+    expect(draft.anchor).toBe('2027-02-28');
+    expect(savedSchedule(draft)).toStrictEqual(contract.schedule);
+    const longer = savedSchedule({ ...draft, end: '2028-03-31' });
+    expect(longer.anchor).toBe('2026-08-31');
+    expect(lands('paycheck', longer, '2027-02-10', '2027-05-01', 'monthly')).toEqual(['2027-02-28', '2027-03-31', '2027-04-30']);
+  });
+
+  it('a 31st bill shown on Feb 28: a new date carries its day along (the clamp counts as the same day)', () => {
+    const { bill, d } = billWith({ repeats: 'monthly', anchor: '2026-03-31' });
+    const draft = draftFromBill(bill, d, '2027-02-10');
+    expect([draft.anchor, draft.dayOfMonth]).toEqual(['2027-02-28', '31']);
+    expect(withAnchor(draft, '2027-05-15').dayOfMonth).toBe('15');
+  });
+
+  it('twice a month: no stored days prefills the 1st and 15th, and a new date never rewrites them', () => {
+    const d = data();
+    const stored: Paycheck = { ...(d.paychecks[0] as Paycheck), schedule: { repeats: 'semimonthly', anchor: '2026-12-09' } };
     const draft = draftFromPaycheck(stored, { ...d, paychecks: [stored] }, TODAY);
-    expect([draft.dayOfMonth, draft.secondDayOfMonth]).toEqual(['1', '15']);
-    sameDates('paycheck', stored.schedule, buildSchedule(draft), '2026-01-01', '2028-12-31');
+    expect([draft.anchor, draft.dayOfMonth, draft.secondDayOfMonth]).toEqual(['2027-02-01', '1', '15']);
+    const moved = withAnchor(draft, '2027-02-15');
+    expect([moved.dayOfMonth, moved.secondDayOfMonth]).toEqual(['1', '15']);
+    expect(stepProblems(moved, 'due')).toEqual([]);
+  });
+
+  it('every few months with no stored count prefills 1 (the domain default), not the blank-form 3', () => {
+    const { bill, d } = billWith({ repeats: 'every_n_months', anchor: '2026-10-05' });
+    const draft = draftFromBill(bill, d, TODAY);
+    expect([draft.anchor, draft.everyMonths]).toEqual(['2027-02-05', '1']);
+    expect(lands('bill', savedSchedule({ ...draft, dayOfMonth: '5', notes: 'x' }), '2026-10-01', '2027-03-31')).toEqual(
+      lands('bill', bill.schedule, '2026-10-01', '2027-03-31'),
+    );
+  });
+
+  it('an anchor years back costs almost nothing (the form is built on every render of the edit screen)', () => {
+    const { bill, d } = billWith({ repeats: 'daily', anchor: '2016-01-01' });
+    const old = billWith({ repeats: 'weekly', anchor: '1990-01-01' });
+    const started = performance.now();
+    for (let i = 0; i < 20; i += 1) {
+      expect(draftFromBill(bill, d, TODAY).anchor).toBe(TODAY);
+      draftFromBill(old.bill, old.d, TODAY);
+    }
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(nextScheduledDate({ repeats: 'one_time', anchor: '2026-05-01' }, 'bill', TODAY)).toBe('2026-05-01');
+    expect(nextScheduledDate({ repeats: 'irregular', anchor: '2026-05-01' }, 'paycheck', TODAY)).toBe('2026-05-01');
+    expect(nextScheduledDate({ repeats: 'monthly', anchor: '2027-02-03' }, 'bill', TODAY)).toBe('2027-02-03');
   });
 });

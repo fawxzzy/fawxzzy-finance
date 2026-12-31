@@ -79,7 +79,8 @@ describe('shell (rendered)', () => {
     // The add action is the panel's first row, then one row per screen; the header holds only the toggle.
     expect(panel?.querySelectorAll('.fx-menu-item')).toHaveLength(MENU_ITEMS.length + 1);
     const first = panel?.querySelector('.fx-menu-item');
-    expect(first?.textContent).toBe('Add a bill or paycheck');
+    expect(first?.textContent).toBe('Add new');
+    expect(first?.getAttribute('aria-label')).toBe('Add new bill or paycheck');
     expect(first?.getAttribute('href')).toMatch(/^\/bills\/new/);
     expect(document.querySelector('.fx-menu-quick')).toBeNull();
     expect(toggle.parentElement?.querySelectorAll('a')).toHaveLength(0);
@@ -88,6 +89,18 @@ describe('shell (rendered)', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(document.documentElement.hasAttribute('data-fx-menu')).toBe(false);
   });
+  it('menu variant: tapping the add row closes the menu and opens the add form', async () => {
+    renderApp('/calendar');
+    const toggle = await screen.findByRole('button', { name: 'Open menu' });
+    act(() => fireEvent.click(toggle));
+    expect(document.documentElement.getAttribute('data-fx-menu')).toBe('open');
+    act(() => fireEvent.click(screen.getByRole('link', { name: 'Add new bill or paycheck' })));
+    expect(window.location.pathname).toBe('/bills/new');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.documentElement.hasAttribute('data-fx-menu')).toBe(false);
+    expect(await screen.findByText('What are you adding?')).toBeTruthy();
+  });
+
   it('tabs variant: bottom tab bar, no menu toggle', async () => {
     renderApp('/calendar?nav=tabs');
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeTruthy();

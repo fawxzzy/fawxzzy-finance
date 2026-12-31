@@ -5,8 +5,13 @@ import { Link } from './router';
 import { MENU_ITEMS } from './routes';
 import { PlusIcon } from '../ui/icons';
 
-/** The panel's first row: adding is an action, so it sits above the screens, never as a header button. */
-export const ADD_ROW_LABEL = 'Add a bill or paycheck';
+/**
+ * The panel's first row: adding is an action, so it sits above the screens, never as a header button. The visible
+ * text is short so it sits on one line like the one-word screen rows (the kit panel is 216px); the accessible name
+ * starts with that text and says what is added.
+ */
+export const ADD_ROW_LABEL = 'Add new';
+export const ADD_ROW_NAME = 'Add new bill or paycheck';
 
 /**
  * Header drop-down main menu: the shared app-kit menu (`@fawxzzy/app-kit/menu`, the pattern Mazer uses), not a copy.
@@ -42,7 +47,7 @@ export function MainMenu({ current, freeze }: { current: string | null; freeze: 
         <>
           <div className="fx-menu-scrim" aria-hidden="true" />
           <nav ref={panel} className="fx-menu-panel" id="main-menu" aria-label="Main">
-            <Link to="/bills/new" className="fx-menu-item fx-menu-add">
+            <Link to="/bills/new" className="fx-menu-item fx-menu-add" aria-label={ADD_ROW_NAME}>
               <span className="fx-menu-icon">
                 <PlusIcon />
               </span>
