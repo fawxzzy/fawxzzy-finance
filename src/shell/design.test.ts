@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DESIGN_NAMES, STRUCTURAL_TOKENS } from '@fawxzzy/app-kit/theme';
 import { describe, expect, it, vi } from 'vitest';
-import { DESIGN_LOADERS, DESIGN_STORAGE_KEY, initDesign, resolveDesign, type DesignStore } from './design';
+import { DESIGN_LOADERS, DESIGN_STORAGE_KEY, initDesign, previewDefault, resolveDesign, type DesignStore } from './design';
 
 function memoryStore(initial: Record<string, string> = {}): DesignStore & { data: Record<string, string> } {
   const data = { ...initial };
@@ -24,8 +24,8 @@ describe('design param', () => {
   it('is off without ?design= and an empty session: no attribute, no stylesheet', async () => {
     const root = fakeRoot();
     const loaders = noLoaders();
-    expect(resolveDesign('?test=1&today=2026-12-15', memoryStore())).toBeNull();
-    expect(await initDesign({ search: '?test=1', store: memoryStore(), root, loaders })).toBeNull();
+    expect(resolveDesign('?test=1&today=2026-12-15', memoryStore(), null)).toBeNull();
+    expect(await initDesign({ search: '?test=1', store: memoryStore(), root, loaders, fallback: null })).toBeNull();
     expect(root.setAttribute).not.toHaveBeenCalled();
     for (const name of DESIGN_NAMES) expect(loaders[name]).not.toHaveBeenCalled();
   });
@@ -34,21 +34,36 @@ describe('design param', () => {
     const store = memoryStore();
     const root = fakeRoot();
     const loaders = noLoaders();
-    expect(await initDesign({ search: '?design=paper', store, root, loaders })).toBe('paper');
-    expect(store.data[DESIGN_STORAGE_KEY]).toBe('paper');
-    expect(root.setAttribute).toHaveBeenCalledWith('data-fx-design', 'paper');
-    expect(loaders.paper).toHaveBeenCalledTimes(1);
-    expect(loaders.ledger).not.toHaveBeenCalled();
-    expect(resolveDesign('', store)).toBe('paper'); // next screen, no param
+    expect(await initDesign({ search: '?design=vault', store, root, loaders, fallback: null })).toBe('vault');
+    expect(store.data[DESIGN_STORAGE_KEY]).toBe('vault');
+    expect(root.setAttribute).toHaveBeenCalledWith('data-fx-design', 'vault');
+    expect(loaders.vault).toHaveBeenCalledTimes(1);
+    expect(resolveDesign('', store, null)).toBe('vault'); // next screen, no param
   });
 
   it('?design=default or an unknown name clears the pick and shows the current look', () => {
     const store = memoryStore({ [DESIGN_STORAGE_KEY]: 'vault' });
-    expect(resolveDesign('?design=default', store)).toBeNull();
+    expect(resolveDesign('?design=default', store, null)).toBeNull();
     expect(store.data[DESIGN_STORAGE_KEY]).toBeUndefined();
     store.data[DESIGN_STORAGE_KEY] = 'vault';
-    expect(resolveDesign('?design=neon', store)).toBeNull();
-    expect(resolveDesign('', memoryStore({ [DESIGN_STORAGE_KEY]: 'neon' }))).toBeNull();
+    expect(resolveDesign('?design=neon', store, null)).toBeNull();
+    expect(resolveDesign('', memoryStore({ [DESIGN_STORAGE_KEY]: 'neon' }), null)).toBeNull();
+  });
+
+  it('a preview default (VITE_DESIGN_DEFAULT) shows with no param, and ?design=default still reaches the current look', async () => {
+    expect(previewDefault('vault')).toBe('vault');
+    expect(previewDefault('neon')).toBeNull();
+    expect(previewDefault(undefined)).toBeNull();
+    const store = memoryStore();
+    const root = fakeRoot();
+    const loaders = noLoaders();
+    expect(await initDesign({ search: '?test=1', store, root, loaders, fallback: 'vault' })).toBe('vault');
+    expect(loaders.vault).toHaveBeenCalledTimes(1);
+    expect(resolveDesign('?design=default', store, 'vault')).toBeNull();
+    expect(store.data[DESIGN_STORAGE_KEY]).toBe('default'); // remembered, so the next screen stays on the current look
+    expect(resolveDesign('', store, 'vault')).toBeNull();
+    expect(resolveDesign('?design=vault', store, 'vault')).toBe('vault');
+    expect(resolveDesign('', store, 'vault')).toBe('vault');
   });
 
   it('still follows the URL when storage throws', () => {
@@ -63,8 +78,9 @@ describe('design param', () => {
         throw new Error('blocked');
       },
     };
-    expect(resolveDesign('?design=mono', broken)).toBe('mono');
-    expect(resolveDesign('', broken)).toBeNull();
+    expect(resolveDesign('?design=vault', broken, null)).toBe('vault');
+    expect(resolveDesign('', broken, null)).toBeNull();
+    expect(resolveDesign('', broken, 'vault')).toBe('vault');
   });
 
   it('has one loader and one overlay file per kit design', () => {

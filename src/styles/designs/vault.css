@@ -1,35 +1,41 @@
 /*
- * Finance overlay for the "vault" design (the strongbox): machined graphite slabs lit from the top left, a gold rim
- * light on the one hero figure, lime only as LED status, lit edges and focus. Tokens come from
- * @fawxzzy/app-kit/themes/vault.css; this file holds only what tokens cannot say for Finance classes (and the kit menu,
- * whose icon chip and LED marker have no token yet: i39-requests.md). Local tokens are --fin-vault-*.
- * Elevations: raised = --fx-elev-card, lit = --fx-elev-raised, sunken = --fin-vault-sunken (same light direction).
- * Gold sits ONLY on .main-number (Cycle hero) and the Summary/Spending/Set-aside hero totals' rims; never a fill.
+ * Finance overlay for the "vault" design (i42: the strongbox in paper's colour). Machined slabs lit from the top left;
+ * tokens (palette, elevations incl. --fx-elev-sunken, menu chip and current-row tokens) come from
+ * @fawxzzy/app-kit/themes/vault.css, whose header holds the palette and where each colour may sit. This file holds only
+ * what tokens cannot say for Finance classes. Colour rules borrowed from paper, enforced here:
+ *   - lime is never text: quiet buttons, links and the current tab are ink with a lime mark under them (a thin LED
+ *     underline at night, paper's highlighter stroke by day); lime fills always carry ink text (--fx-on-accent);
+ *   - by day every lime mark (dots, payday, picked edges, the open menu button) carries an ink edge;
+ *   - gold is the coin: the Cycle hero's coin badge and its rim light, nowhere else, never text.
  */
 
 :root[data-fx-design="vault"] {
   --fin-vault-gold: 201 144 12;
-  --fin-vault-gold-text: 236 186 72;
-  --fin-vault-sunken: inset 1px 1px 0 rgb(0 0 0 / 0.55), inset 0 2px 6px rgb(0 0 0 / 0.5), 0 1px 0 rgb(255 255 255 / 0.05);
+  --fin-vault-coin-ring: 154 108 6;
   --fin-vault-halo: 0 0 0 5px rgb(var(--fx-accent) / 0.2);
+  --fin-vault-hl-thick: 2px;
+  --fin-vault-hl-offset: 4px;
+  --fin-vault-tint: rgb(var(--fx-accent) / 0.12);
   --fin-cal-mark-radius: 1px;
   --cal-green: #2fb08a;
   --cal-amber: #e39a2c;
 }
 :root[data-fx-design="vault"][data-theme="light"] {
-  --fin-vault-gold-text: 122 84 4;
-  /* Lime ink one step darker than the brand's so it holds 4.5:1 on the titanium canvas too (5.0:1). */
-  --fx-accent: 76 101 22;
-  --fx-accent-strong: 60 80 18;
-  --fin-vault-sunken: inset 1px 1px 0 rgb(0 0 0 / 0.14), inset 0 2px 5px rgb(0 0 0 / 0.1), 0 1px 0 rgb(255 255 255 / 0.9);
+  --fin-vault-halo: 0 0 0 5px rgb(var(--fx-accent) / 0.55);
+  --fin-vault-hl-thick: 0.5em;
+  --fin-vault-hl-offset: -0.34em;
+  --fin-vault-tint: rgb(var(--fx-accent) / 0.32);
+  --cal-green: rgb(var(--fx-success));
+  --cal-amber: rgb(var(--fx-warning));
 }
 @media (prefers-color-scheme: light) {
   :root[data-fx-design="vault"]:not([data-theme]) {
-    --fin-vault-gold-text: 122 84 4;
-  /* Lime ink one step darker than the brand's so it holds 4.5:1 on the titanium canvas too (5.0:1). */
-  --fx-accent: 76 101 22;
-  --fx-accent-strong: 60 80 18;
-    --fin-vault-sunken: inset 1px 1px 0 rgb(0 0 0 / 0.14), inset 0 2px 5px rgb(0 0 0 / 0.1), 0 1px 0 rgb(255 255 255 / 0.9);
+    --fin-vault-halo: 0 0 0 5px rgb(var(--fx-accent) / 0.55);
+    --fin-vault-hl-thick: 0.5em;
+    --fin-vault-hl-offset: -0.34em;
+    --fin-vault-tint: rgb(var(--fx-accent) / 0.32);
+    --cal-green: rgb(var(--fx-success));
+    --cal-amber: rgb(var(--fx-warning));
   }
 }
 
@@ -58,12 +64,6 @@
 :root[data-fx-design="vault"] .cal-grid th {
   font-family: var(--fx-font-mono);
   font-weight: 500;
-}
-/* Long titles ("Everyday spending" at 320px) ellipsize inside the heading instead of running under the menu button
-   (base .app-title has ellipsis but no min-width, so the flex item never shrinks; same in the default look). */
-:root[data-fx-design="vault"] .app-title {
-  min-width: 0;
-  max-width: 100%;
 }
 :root[data-fx-design="vault"] .app-name {
   font-size: var(--fx-text-2xs);
@@ -101,7 +101,7 @@
   flex: 1;
   height: 2px;
   border-radius: 2px;
-  box-shadow: var(--fin-vault-sunken);
+  box-shadow: var(--fx-elev-sunken);
 }
 
 /* Focus: an LED ring coming on. */
@@ -136,13 +136,34 @@
   border-color: transparent;
   box-shadow: none;
 }
+/* Lime is never text: quiet buttons and links are ink with a lime mark under the words. */
+:root[data-fx-design="vault"] .btn.btn-quiet,
+:root[data-fx-design="vault"] .text-link,
+:root[data-fx-design="vault"] .dock-link[aria-current='page'] {
+  color: rgb(var(--fx-text));
+}
+:root[data-fx-design="vault"] .btn.btn-quiet,
+:root[data-fx-design="vault"] .text-link {
+  text-decoration-line: underline;
+  text-decoration-color: rgb(var(--fx-accent));
+  text-decoration-thickness: var(--fin-vault-hl-thick);
+  text-underline-offset: var(--fin-vault-hl-offset);
+  text-decoration-skip-ink: none;
+}
+/* Back link: a tinted key (icon + word); WebKit does not paint text decoration on flex links. */
+:root[data-fx-design="vault"] .btn.btn-quiet.back-link {
+  padding: 0 14px 0 8px;
+  border-radius: var(--fx-shape-control);
+  background-color: var(--fin-vault-tint);
+  text-decoration: none;
+}
 :root[data-fx-design="vault"] .btn:active:not(:disabled),
 :root[data-fx-design="vault"] .row:active,
 :root[data-fx-design="vault"] .bl-link:active {
   transform: translateY(1px) scale(var(--fx-press-scale));
 }
 :root[data-fx-design="vault"] .btn:not(.btn-quiet):not(.btn-primary):active:not(:disabled) {
-  box-shadow: var(--fin-vault-sunken);
+  box-shadow: var(--fx-elev-sunken);
 }
 :root[data-fx-design="vault"] .btn-primary:active:not(:disabled) {
   box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(var(--fx-accent-strong));
@@ -152,7 +173,7 @@
 :root[data-fx-design="vault"] .input {
   border: 1px solid rgb(var(--fx-stroke) / 0.5);
   background: rgb(var(--fx-canvas));
-  box-shadow: var(--fin-vault-sunken);
+  box-shadow: var(--fx-elev-sunken);
 }
 
 /* Notices and the test banner: slabs with a lit status edge. */
@@ -180,12 +201,25 @@
   animation: fin-vault-rise var(--fx-motion-emphasis) var(--fx-ease-out) backwards;
 }
 :root[data-fx-design="vault"] .main-number-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fx-space-2);
   font-size: var(--fx-text-2xs);
   letter-spacing: var(--fx-tracking-heading);
   text-transform: uppercase;
 }
+/* The coin: gold's one fill, with a darker ring (gold is never text). */
+:root[data-fx-design="vault"] .main-number-label::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgb(236 186 72), rgb(var(--fin-vault-gold)) 60%);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--fin-vault-coin-ring)), 0 1px 1px rgb(0 0 0 / 0.3);
+}
 :root[data-fx-design="vault"] .main-number-value {
-  color: rgb(var(--fin-vault-gold-text));
+  color: rgb(var(--fx-text));
   font-size: clamp(2.75rem, 14vw, 3.75rem);
   font-weight: 800;
   line-height: 1.1;
@@ -237,7 +271,7 @@
 :root[data-fx-design="vault"] .row:active,
 :root[data-fx-design="vault"] .bl-link:active {
   background: var(--fx-card-bg);
-  box-shadow: var(--fin-vault-sunken);
+  box-shadow: var(--fx-elev-sunken);
 }
 :root[data-fx-design="vault"] .bl-item {
   border: var(--fx-card-border);
@@ -325,7 +359,7 @@
   height: 5px;
   border-radius: 5px;
   background: rgb(var(--fx-canvas));
-  box-shadow: var(--fin-vault-sunken);
+  box-shadow: var(--fx-elev-sunken);
   transform: translateX(-50%);
 }
 
@@ -346,7 +380,7 @@
 :root[data-fx-design="vault"] .ed-bar,
 :root[data-fx-design="vault"] .sum-bar {
   background: rgb(var(--fx-canvas));
-  box-shadow: var(--fin-vault-sunken);
+  box-shadow: var(--fx-elev-sunken);
 }
 :root[data-fx-design="vault"] .ed-bar-fill,
 :root[data-fx-design="vault"] .sum-bar-fill {
@@ -384,7 +418,7 @@
 :root[data-fx-design="vault"] .cal-grid {
   border-radius: var(--fx-shape-card);
   background: rgb(var(--fx-canvas));
-  box-shadow: var(--fin-vault-sunken);
+  box-shadow: var(--fx-elev-sunken);
 }
 :root[data-fx-design="vault"] .cal-day {
   border-color: rgb(var(--fx-stroke) / 0.45);
@@ -417,21 +451,11 @@
   padding: 0 14px 0 8px;
   font-weight: 600;
 }
-:root[data-fx-design="vault"] .fx-menu-icon,
-:root[data-fx-design="vault"] .fx-menu-icon > .icon {
-  width: 32px;
-  height: 32px;
-}
+/* Chip size, radius, fill and the current row's colours are kit tokens (vault.css); only the machined edge is here. */
 :root[data-fx-design="vault"] .fx-menu-icon {
   display: inline-grid;
   place-items: center;
-  border-radius: 10px;
-  background: rgb(var(--fx-text) / 0.06);
   box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.05);
-}
-:root[data-fx-design="vault"] .fx-menu-icon > .icon,
-:root[data-fx-design="vault"] svg.fx-menu-icon {
-  padding: 6px;
 }
 /* The kit moves focus into the menu on open; WebKit paints that as focus-visible. Ring only, no halo, inset so it
    sits on the item instead of doubling the current-row edge. */
@@ -440,11 +464,10 @@
   box-shadow: none;
 }
 :root[data-fx-design="vault"] .fx-menu-item[aria-current='page'] {
-  background: rgb(var(--fx-accent) / 0.1);
   box-shadow: inset 0 0 0 1px rgb(var(--fx-accent) / 0.35);
 }
 :root[data-fx-design="vault"] .fx-menu-item[aria-current='page'] .fx-menu-icon {
-  background: rgb(var(--fx-accent) / 0.16);
+  color: rgb(var(--fx-text));
 }
 :root[data-fx-design="vault"] .fx-menu-item[aria-current='page']::before {
   left: auto;
@@ -477,13 +500,68 @@
   box-shadow: 0 0 8px rgb(var(--fx-glow) / 0.8);
 }
 
-/* Light mode: no glow (light does not bloom on titanium); gold is a rim only. */
+/* Light mode: paper's daylight. No glow (light does not bloom on paper); every lime mark gets an ink edge; focus is
+   an ink pen ring; gold stays the coin. */
 :root[data-fx-design="vault"][data-theme="light"] .btn-primary,
 :root[data-fx-design="vault"][data-theme="light"] .ed-chip[aria-pressed='true'],
 :root[data-fx-design="vault"][data-theme="light"] .ed-look[aria-pressed='true'],
 :root[data-fx-design="vault"][data-theme="light"] .sum-period.is-on,
 :root[data-fx-design="vault"][data-theme="light"] .sp-chip[aria-pressed='true'] {
+  border-color: rgb(var(--fx-text));
   background: linear-gradient(180deg, rgb(var(--fx-accent)), rgb(var(--fx-accent-strong)));
+  color: rgb(var(--fx-on-accent));
+}
+:root[data-fx-design="vault"][data-theme="light"] a:focus-visible,
+:root[data-fx-design="vault"][data-theme="light"] button:focus-visible,
+:root[data-fx-design="vault"][data-theme="light"] input:focus-visible,
+:root[data-fx-design="vault"][data-theme="light"] select:focus-visible,
+:root[data-fx-design="vault"][data-theme="light"] textarea:focus-visible,
+:root[data-fx-design="vault"][data-theme="light"] .ed-choice:focus-within,
+:root[data-fx-design="vault"][data-theme="light"] .sp-toggle:focus-within {
+  outline: 2.5px solid rgb(var(--fx-text));
+  outline-offset: 2px;
+}
+:root[data-fx-design="vault"][data-theme="light"] .ed-choice.is-picked,
+:root[data-fx-design="vault"][data-theme="light"] .set-theme-option.is-on {
+  border-color: rgb(var(--fx-text));
+  background: var(--fin-vault-tint);
+  box-shadow: inset 0 0 0 1px rgb(var(--fx-text)), var(--fx-elev-card);
+}
+:root[data-fx-design="vault"][data-theme="light"] .set-import,
+:root[data-fx-design="vault"][data-theme="light"] .cal-day.is-selected {
+  border-color: rgb(var(--fx-text));
+  box-shadow: var(--fx-elev-card);
+}
+:root[data-fx-design="vault"][data-theme="light"] .cal-day.is-payday {
+  border-color: rgb(140 137 128);
+}
+:root[data-fx-design="vault"][data-theme="light"] .cal-day.is-today .cal-num,
+:root[data-fx-design="vault"][data-theme="light"] .cal-payday,
+:root[data-fx-design="vault"][data-theme="light"] .cal-dot,
+:root[data-fx-design="vault"][data-theme="light"] .row-swatch,
+:root[data-fx-design="vault"][data-theme="light"] .bill-badge-dot,
+:root[data-fx-design="vault"][data-theme="light"] .dock-link[aria-current='page']::before {
+  box-shadow: 0 0 0 1px rgb(var(--fx-text) / 0.6);
+}
+:root[data-fx-design="vault"][data-theme="light"] .ed-bar-fill,
+:root[data-fx-design="vault"][data-theme="light"] .sum-bar-fill {
+  box-shadow: inset 0 0 0 1px rgb(var(--fx-text) / 0.5);
+}
+:root[data-fx-design="vault"][data-theme="light"] .fx-menu-toggle[data-state='open'] {
+  background: rgb(var(--fx-accent));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--fx-text));
+  color: rgb(var(--fx-on-accent));
+}
+:root[data-fx-design="vault"][data-theme="light"] .fx-menu-item[aria-current='page'] {
+  box-shadow: inset 0 0 0 1px rgb(var(--fx-text) / 0.35);
+}
+:root[data-fx-design="vault"][data-theme="light"] .fx-menu-item[aria-current='page']::before {
+  box-shadow: 0 0 0 1px rgb(var(--fx-text) / 0.6);
+}
+:root[data-fx-design="vault"][data-theme="light"] .main-number {
+  border-color: rgb(var(--fin-vault-coin-ring) / 0.45);
+  background: radial-gradient(120% 90% at 0% 0%, rgb(var(--fin-vault-gold) / 0.1), transparent 55%), var(--fx-card-bg);
+  box-shadow: inset 1px 1px 0 rgb(var(--fin-vault-gold) / 0.4), var(--fx-elev-card);
 }
 @media (prefers-color-scheme: light) {
   :root[data-fx-design="vault"]:not([data-theme]) .btn-primary,
@@ -491,7 +569,61 @@
   :root[data-fx-design="vault"]:not([data-theme]) .ed-look[aria-pressed='true'],
   :root[data-fx-design="vault"]:not([data-theme]) .sum-period.is-on,
   :root[data-fx-design="vault"]:not([data-theme]) .sp-chip[aria-pressed='true'] {
+    border-color: rgb(var(--fx-text));
     background: linear-gradient(180deg, rgb(var(--fx-accent)), rgb(var(--fx-accent-strong)));
+    color: rgb(var(--fx-on-accent));
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) a:focus-visible,
+  :root[data-fx-design="vault"]:not([data-theme]) button:focus-visible,
+  :root[data-fx-design="vault"]:not([data-theme]) input:focus-visible,
+  :root[data-fx-design="vault"]:not([data-theme]) select:focus-visible,
+  :root[data-fx-design="vault"]:not([data-theme]) textarea:focus-visible,
+  :root[data-fx-design="vault"]:not([data-theme]) .ed-choice:focus-within,
+  :root[data-fx-design="vault"]:not([data-theme]) .sp-toggle:focus-within {
+    outline: 2.5px solid rgb(var(--fx-text));
+    outline-offset: 2px;
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .ed-choice.is-picked,
+  :root[data-fx-design="vault"]:not([data-theme]) .set-theme-option.is-on {
+    border-color: rgb(var(--fx-text));
+    background: var(--fin-vault-tint);
+    box-shadow: inset 0 0 0 1px rgb(var(--fx-text)), var(--fx-elev-card);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .set-import,
+  :root[data-fx-design="vault"]:not([data-theme]) .cal-day.is-selected {
+    border-color: rgb(var(--fx-text));
+    box-shadow: var(--fx-elev-card);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .cal-day.is-payday {
+    border-color: rgb(140 137 128);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .cal-day.is-today .cal-num,
+  :root[data-fx-design="vault"]:not([data-theme]) .cal-payday,
+  :root[data-fx-design="vault"]:not([data-theme]) .cal-dot,
+  :root[data-fx-design="vault"]:not([data-theme]) .row-swatch,
+  :root[data-fx-design="vault"]:not([data-theme]) .bill-badge-dot,
+  :root[data-fx-design="vault"]:not([data-theme]) .dock-link[aria-current='page']::before {
+    box-shadow: 0 0 0 1px rgb(var(--fx-text) / 0.6);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .ed-bar-fill,
+  :root[data-fx-design="vault"]:not([data-theme]) .sum-bar-fill {
+    box-shadow: inset 0 0 0 1px rgb(var(--fx-text) / 0.5);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .fx-menu-toggle[data-state='open'] {
+    background: rgb(var(--fx-accent));
+    box-shadow: inset 0 0 0 1.5px rgb(var(--fx-text));
+    color: rgb(var(--fx-on-accent));
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .fx-menu-item[aria-current='page'] {
+    box-shadow: inset 0 0 0 1px rgb(var(--fx-text) / 0.35);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .fx-menu-item[aria-current='page']::before {
+    box-shadow: 0 0 0 1px rgb(var(--fx-text) / 0.6);
+  }
+  :root[data-fx-design="vault"]:not([data-theme]) .main-number {
+    border-color: rgb(var(--fin-vault-coin-ring) / 0.45);
+    background: radial-gradient(120% 90% at 0% 0%, rgb(var(--fin-vault-gold) / 0.1), transparent 55%), var(--fx-card-bg);
+    box-shadow: inset 1px 1px 0 rgb(var(--fin-vault-gold) / 0.4), var(--fx-elev-card);
   }
 }
 

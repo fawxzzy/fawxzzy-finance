@@ -42,6 +42,9 @@ p {
   gap: 0;
 }
 .app-title {
+  /* A flex item only ellipsizes when it may shrink: long titles at 320px stay clear of the menu button. */
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   font-size: var(--fx-title-size);
   line-height: var(--fx-leading-tight);

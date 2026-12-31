@@ -34,6 +34,8 @@ describe('test mode in the build', () => {
   it('is absent from a production build and present when the build flag is set', async () => {
     const saved = process.env.VITE_TEST_MODE;
     const savedNodeEnv = process.env.NODE_ENV;
+    const savedDefault = process.env.VITE_DESIGN_DEFAULT;
+    process.env.VITE_DESIGN_DEFAULT = 'vault'; // a preview default must still leave production untouched
     process.env.NODE_ENV = 'production'; // vitest sets 'test', which would make Vite build dev code
     try {
       const prod = await buildTo('prod', undefined);
@@ -48,10 +50,12 @@ describe('test mode in the build', () => {
       const flagged = await buildTo('flagged', '1');
       expect(flagged).toContain('__finance');
       expect(flagged).toContain('fin.design');
-      expect(flagged).toMatch(/data-fx-design=["']?ledger/); // minifiers may drop the quotes
+      expect(flagged).toMatch(/data-fx-design=["']?vault/); // minifiers may drop the quotes
       expect(flagged).toContain('import-offer-problem');
     } finally {
       process.env.NODE_ENV = savedNodeEnv;
+      if (savedDefault === undefined) delete process.env.VITE_DESIGN_DEFAULT;
+      else process.env.VITE_DESIGN_DEFAULT = savedDefault;
       if (saved === undefined) delete process.env.VITE_TEST_MODE;
       else process.env.VITE_TEST_MODE = saved;
     }
