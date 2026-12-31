@@ -62,6 +62,23 @@
        already restarts or guarded (unchanged). (b) `savedProblems` re-judged an untouched stored schedule, so a stored
        every-few-months schedule with no count (prefilled as 1) blocked every edit, even a rename: an untouched
        schedule is now saved as stored without the check.
+     - Round 6 (fifth HOLD, at fe0b110): (a) an ended item (no date from today on: a fixed-term bill, a contract)
+       shows its stored anchor, long past, and `restarted` took that as the next date, so a typed start or a moved
+       next date cut the old rule off the day before its FIRST date: a bill ended Nov 30 lost Sep 17, Oct 17 and Nov 17
+       (with Oct 17 paid, the unpaid Nov 17), an ended contract lost every payday Oct 9 to Dec 18, and a moved next date
+       alone saved a schedule with no date at all. Root cause: the restart cut and the restart day were read from the
+       shown date, which is the next date only when one exists. Now the cut is never before today and a repeating
+       restart never starts before today, so the stored rule keeps every past date; a moved next date (or a new bill's
+       due date) after the end is refused in plain words. (b) The end guard worked one way only: a past end pushed
+       later, or dropped (fixed-term made fixed), brought back the dates between the old end and today as unconfirmed
+       (overdue 10000 -> 20000 cents; a contract extension re-added Jan 1 and Jan 15 pay). Now that save restarts
+       today (`reopensEnded`), the stored rule kept for the past. Sweep (same root: a past shown date used as the
+       restart point): a changed month day on an ended bill re-dated its past (now restarts today); a past one-time
+       bill made monthly brought back every month since it (now keeps its one date, then monthly from today); a
+       repeating bill made one-time could take a past date and drop the past after it (now refused like a moved
+       date); a one-time item's own date may still be corrected into the past. Not changed: Review shows the stored
+       anchor as "Next date" for an untouched ended item (a look change, follow-up). 12 new tests, each failing with
+       the fix reverted.
      Open follow-ups (disclosed, not fixed here): (1) the `previous` chain is never trimmed; the 4000-byte database
      limit is enforced and tested. (2) Changing a yearly save-for-it bill to monthly drops save-for-it and hits the
      CURRENT cycle, not only the past: an unpaid overdue $1,200 yearly bill goes from overdue 0 to 120000 cents and

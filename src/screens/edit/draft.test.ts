@@ -594,6 +594,113 @@ describe('moving the next date keeps the past: paid and received dates, balance 
     });
   });
 
+  // Review round 6 (findings 1 and 2): an ended item shows its stored anchor (long past), so a restart cut the old rule
+  // off before its first date (Sep 17, Oct 17, Nov 17 vanished; a contract lost every payday), and a pushed or dropped
+  // end brought back the dates between the old end and today as unconfirmed.
+  describe('an ended item reopened keeps every past date', () => {
+    const termBill: Bill = {
+      id: 'bill-fake-ended', name: 'Fake ended term', amountCents: 10000, billType: 'fixed_term',
+      schedule: { repeats: 'monthly', anchor: '2026-09-17', dayOfMonth: 17, start: '2026-09-17', end: '2026-11-30' },
+    };
+    const termSetup = (paidOn: string[] = []): { d: FinanceData; bill: Bill } => {
+      const base = data();
+      return { bill: termBill, d: { ...base, bills: [termBill], records: paidOn.map((date) => paid('bill', termBill.id, date)) } };
+    };
+    const past = (x: FinanceData) => view(billOccurrences(x, '2026-08-01', addDays(TODAY, -1), TODAY));
+    const ahead = (x: FinanceData, to: string) => view(billOccurrences(x, TODAY, to, TODAY)).map((o) => o.scheduledDate);
+    const reopen = {
+      'typed start': (draft: Draft): Draft => ({ ...draft, start: '2027-02-01', end: '2027-12-31' }),
+      'moved next date': (draft: Draft): Draft => ({ ...withAnchor(draft, '2027-02-17'), end: '2027-12-31' }),
+    };
+
+    it.each([
+      ['typed start', []],
+      ['typed start', ['2026-10-17']],
+      ['moved next date', []],
+      ['moved next date', ['2026-10-17']],
+    ] as const)('a fixed-term bill ended Nov 30, reopened by a %s (paid %j): past dates and the unpaid Nov 17 stay', (how, paidOn) => {
+      const before = termSetup([...paidOn]);
+      const draft = reopen[how](draftFromBill(before.bill, before.d, TODAY));
+      expect(allProblems(draft, false)).toEqual([]);
+      const after = saveBill(before.d, draft);
+      expect(past(after.d)).toEqual(past(before.d));
+      expect(past(after.d).map((o) => o.scheduledDate)).toEqual(['2026-09-17', '2026-10-17', '2026-11-17']);
+      expect(past(after.d).filter((o) => o.status === 'Paid').map((o) => o.scheduledDate)).toEqual([...paidOn]);
+      // Nothing between today and the restart comes due; the new rule runs from Feb 17 to its new end.
+      expect(ahead(after.d, '2027-04-30')).toEqual(['2027-02-17', '2027-03-17', '2027-04-17']);
+      // Reopened again, an untouched save stores it byte for byte.
+      expect(planSave(draftFromBill(after.bill, after.d, TODAY), after.d, () => 'x').bill?.schedule).toStrictEqual(after.bill.schedule);
+    });
+
+    it('moving only the next date past the end is refused (it would have no date at all)', () => {
+      const { bill, d } = termSetup();
+      const draft = withAnchor(draftFromBill(bill, d, TODAY), '2027-02-17');
+      expect(stepProblems(draft, 'dates')).toEqual(['The end date is before the next date. Pick a later end date, or an earlier next date.']);
+    });
+
+    const contract: Paycheck = {
+      ...(data().paychecks[0] as Paycheck), id: 'pay-fake-ended', holidayRule: 'before', contractInterval: 'biweekly',
+      schedule: { repeats: 'contract', anchor: '2026-10-09', start: '2026-10-09', end: '2026-12-31' },
+    };
+    const contractData = (): FinanceData => ({ ...data(), paychecks: [contract], setAsides: [], records: [] });
+    const PAYDAYS = ['2026-10-09', '2026-10-23', '2026-11-06', '2026-11-20', '2026-12-04', '2026-12-18'];
+
+    it.each([
+      ['typed start', (draft: Draft): Draft => ({ ...draft, start: '2027-02-01', end: '2027-06-30' }), '2027-02-12'],
+      ['moved next date', (draft: Draft): Draft => ({ ...withAnchor(draft, '2027-02-05'), end: '2027-06-30' }), '2027-02-05'],
+    ] as const)('an ended contract paycheck reopened by a %s keeps every payday Oct 9 to Dec 18', (_how, change, first) => {
+      const d = contractData();
+      const draft = change(draftFromPaycheck(contract, d, TODAY));
+      expect(allProblems(draft, false)).toEqual([]);
+      const after = savePaycheck(d, draft);
+      expect(pays(after, '2026-08-01', addDays(TODAY, -1))).toEqual(pays(d, '2026-08-01', addDays(TODAY, -1)));
+      expect(pays(after, '2026-08-01', addDays(TODAY, -1)).map((o) => o.scheduledDate)).toEqual(PAYDAYS);
+      expect(pays(after, TODAY, '2027-02-28').map((o) => o.scheduledDate)[0]).toBe(first);
+      expect(pays(after, TODAY, addDays(first, -1))).toEqual([]);
+    });
+
+    it.each([
+      ['an end pushed later', { end: '2027-03-31' }, ['2027-02-17', '2027-03-17']],
+      ['fixed-term made fixed (no end)', { billType: 'fixed', end: '' }, ['2027-02-17', '2027-03-17', '2027-04-17']],
+    ] as const)('%s brings back no date between the old end and today', (_how, changes, next) => {
+      const before = termSetup();
+      const draft = { ...draftFromBill(before.bill, before.d, TODAY), ...changes } as Draft;
+      expect(allProblems(draft, false)).toEqual([]);
+      const after = saveBill(before.d, draft);
+      expect(past(after.d)).toEqual(past(before.d));
+      expect(ahead(after.d, '2027-04-30')).toEqual(next);
+    });
+
+    it('a contract extended from Dec 31 to Mar 31 does not re-add the Jan 1 and Jan 15 pay', () => {
+      const d = contractData();
+      const after = savePaycheck(d, { ...draftFromPaycheck(contract, d, TODAY), end: '2027-03-31' });
+      expect(pays(after, '2026-08-01', addDays(TODAY, -1))).toEqual(pays(d, '2026-08-01', addDays(TODAY, -1)));
+      expect(pays(after, '2026-08-01', '2027-02-28').map((o) => o.scheduledDate)).toEqual([...PAYDAYS, '2027-01-29', '2027-02-12', '2027-02-26']);
+    });
+
+    it('a changed rule on an ended bill (new month day, new end) keeps the past on the old day', () => {
+      const before = termSetup();
+      const after = saveBill(before.d, { ...draftFromBill(before.bill, before.d, TODAY), dayOfMonth: '20', end: '2027-03-31' });
+      expect(past(after.d)).toEqual(past(before.d));
+      expect(ahead(after.d, '2027-03-31')).toEqual(['2027-01-20', '2027-02-20', '2027-03-20']);
+    });
+
+    it('one-time items: a past one made monthly keeps its date; a repeating one made one-time may not take a past date', () => {
+      const base = data();
+      const once: Bill = { id: 'bill-fake-once', name: 'Fake once', amountCents: 3000, billType: 'fixed', schedule: { repeats: 'one_time', anchor: '2026-09-17' } };
+      const d = { ...base, bills: [once], records: [] };
+      const monthly = saveBill(d, { ...draftFromBill(once, d, TODAY), repeats: 'monthly', dayOfMonth: '17' });
+      expect(past(monthly.d)).toEqual(past(d));
+      expect(ahead(monthly.d, '2027-03-31')).toEqual(['2027-02-17', '2027-03-17']);
+      // A one-time item's own date may still be corrected into the past.
+      const corrected = saveBill(d, withAnchor(draftFromBill(once, d, TODAY), '2026-09-20'));
+      expect(past(corrected.d).map((o) => o.scheduledDate)).toEqual(['2026-09-20']);
+      const ended = termSetup();
+      const madeOnce = { ...draftFromBill(ended.bill, ended.d, TODAY), repeats: 'one_time', billType: 'one_time' } as Draft;
+      expect(stepProblems(madeOnce, 'due')).toEqual(['Pick today or a later day for the next date. Past dates stay as they were.']);
+    });
+  });
+
   // Review round 5 (finding 3): a stored every-N-months schedule without a count blocked every edit, even a rename.
   it('a stored schedule the form cannot change is not re-judged: a rename saves it byte for byte', () => {
     const base = data();

@@ -297,19 +297,34 @@ function restartDay(built: Schedule, draft: Draft): IsoDate {
   return isValidIsoDate(draft.start) && compare(draft.start, built.anchor) > 0 ? draft.start : built.anchor;
 }
 
+/** A one-time item's own date being corrected: the only change that may re-date the past (its one date). */
+function correctsOneTime(draft: Draft, base: ScheduleBase): boolean {
+  return draft.repeats === 'one_time' && base.stored.repeats === 'one_time';
+}
+
 /**
  * A changed schedule: the new rule from the new date on, the stored rule kept for everything before the date that was
  * shown as next, and on through the last marked date before the new one (a bill paid early stays paid). Nothing else of
  * the stored rule comes due in between. `stepProblems` refuses a new date before today, and any save that would leave
  * a marked date off the schedule, so past dates and their paid / received / skipped records stay.
+ *
+ * The shown date is the next one only when the stored schedule has a date ahead. An ended item (a fixed-term bill, a
+ * contract), a past one-time item or an irregular one shows its stored anchor, long past: the cut is then today, so
+ * the stored rule keeps every past date, and the new rule starts today at the earliest (left as shown, the past anchor
+ * would restart the new rule in the past and re-date or bring back past dates). Only a one-time item's own date may be
+ * corrected into the past.
  */
 function restarted(built: Schedule, draft: Draft, base: ScheduleBase): Schedule {
-  const startsOn = restartDay(built, draft);
-  const shownNext = isValidIsoDate(base.prefill.anchor) && compare(base.prefill.anchor, startsOn) < 0 ? base.prefill.anchor : startsOn;
+  // A one-time date before today is refused unless it corrects a one-time item (`stepProblems`), so no floor there.
+  const floor = draft.repeats === 'one_time' ? undefined : base.today;
+  const asked = restartDay(built, draft);
+  const startsOn = floor !== undefined ? maxDate(asked, floor) : asked;
+  const shown = floor !== undefined && isValidIsoDate(base.prefill.anchor) ? maxDate(base.prefill.anchor, floor) : base.prefill.anchor;
+  const shownNext = isValidIsoDate(shown) && compare(shown, startsOn) < 0 ? shown : startsOn;
   const markedBefore = base.marked.filter((date) => compare(date, startsOn) < 0).at(-1);
   const lastDay = markedBefore !== undefined ? maxDate(addDays(shownNext, -1), markedBefore) : addDays(shownNext, -1);
   const earlier = isValidIsoDate(base.stored.anchor) ? earlierRule(base.stored, draft.kind, lastDay, base.storedInterval) : undefined;
-  if (earlier === undefined && draft.kind === 'bill' && draft.start === '') {
+  if (earlier === undefined && draft.kind === 'bill' && draft.start === '' && startsOn === built.anchor) {
     // Nothing of the stored rule to keep: a bill already starts on its anchor (the new date), and leaving the start
     // off keeps "no start of its own" (a save-for-it reserve still runs before the first due date).
     return built;
@@ -335,6 +350,13 @@ function hasPastDates(base: ScheduleBase, kind: EditKind): boolean {
   } catch {
     return true;
   }
+}
+
+/** Whether a save pushes a stored end that is before today later, or drops it. */
+function reopensEnded(built: Schedule, base: ScheduleBase): boolean {
+  const end = base.prefill.end;
+  if (end === undefined || !isValidIsoDate(end) || compare(end, base.today) >= 0) return false;
+  return built.end === undefined || compare(built.end, end) > 0;
 }
 
 /** A start typed in the form that differs from the one it showed ('' when untouched or empty). */
@@ -376,6 +398,9 @@ export function savedSchedule(draft: Draft): Schedule {
   // schedule, re-date them with the new rule: it restarts there instead, keeping the stored rule for the past.
   // `stepProblems` refuses a typed start before today, or before the next date shown on such an item.
   if (typedStart(draft, base) !== '' && hasPastDates(base, draft.kind)) return restarted(built, draft, base);
+  // A stored end before today pushed later or dropped (a contract extended, fixed-term made fixed) would bring back the
+  // dates between that end and today as unconfirmed: it restarts today instead, the stored rule keeping the past.
+  if (reopensEnded(built, base)) return restarted(built, draft, base);
   const kept: Schedule = { ...built, anchor: base.stored.anchor };
   if (draft.start === '' && base.hiddenStart !== '') kept.start = base.hiddenStart;
   if (base.stored.previous !== undefined && kept.start !== undefined) kept.previous = base.stored.previous;
@@ -604,9 +629,11 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
         (text) => !problems.includes(text) && !/contract/i.test(text) && !/changed too many times/.test(text),
       );
       problems.push(...extra);
-      // Editing: a moved next date is today or later; the past keeps its dates and records (a one-time date may be corrected).
+      // Editing: a moved next date is today or later; the past keeps its dates and records (only a one-time item's own
+      // date may be corrected). A repeating item made one-time moves its date even when the day is left as shown.
       const base = draft.base;
-      if (base && draft.repeats !== 'one_time' && draft.anchor !== base.prefill.anchor && compare(draft.anchor, base.today) < 0) {
+      const moved = base !== null && (draft.anchor !== base.prefill.anchor || (draft.repeats === 'one_time' && base.stored.repeats !== 'one_time'));
+      if (base && moved && !correctsOneTime(draft, base) && compare(draft.anchor, base.today) < 0) {
         problems.push('Pick today or a later day for the next date. Past dates stay as they were.');
       }
       if (problems.length === 0 && draft.repeats === 'one_time') problems.push(...savedProblems(draft));
@@ -623,6 +650,16 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
       if (draft.repeats === 'contract' && draft.contractInterval === '') problems.push('A contract needs a pay interval.');
       if (draft.start !== '' && draft.end !== '' && usesEndDate(draft) && isValidIsoDate(draft.start) && isValidIsoDate(draft.end)) {
         if (compare(draft.start, draft.end) > 0) problems.push('The start date is after the end date.');
+      }
+      // A new bill's due date, or a moved next date (the restart day), after the end leaves no date at all. (A new
+      // paycheck counts back from its payday too, so only its moved date is checked.)
+      const movedOn = draft.base !== null && draft.anchor !== draft.base.prefill.anchor;
+      if (
+        usesEndDate(draft) && isValidIsoDate(draft.end) && isValidIsoDate(draft.anchor) && compare(draft.anchor, draft.end) > 0 &&
+        (movedOn || (draft.base === null && draft.kind === 'bill'))
+      ) {
+        const what = movedOn ? 'next date' : 'due date';
+        problems.push(`The end date is before the ${what}. Pick a later end date, or an earlier ${what}.`);
       }
       // Editing: a typed start never moves the past. Before today it would bring back or re-date past dates; on an
       // item that already has dates, one before the next date would drop them (or bring back dates a move skipped).
