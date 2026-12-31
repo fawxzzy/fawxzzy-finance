@@ -8,7 +8,6 @@ interface ImportMetaEnv {
   /** Main navigation default: `menu` (header drop-down, default) or `tabs` (bottom tab bar). `?nav=` overrides it. */
   readonly VITE_NAV?: string;
   /** Preview builds only (dev/test): the kit design shown when no ?design= is picked (i42: "vault"). */
-  readonly VITE_DESIGN_DEFAULT?: string;
   /** Public project origin; with the anon key it turns sign-in on (src/account/config.ts). Absent = local-only. */
   readonly VITE_SUPABASE_URL?: string;
   readonly VITE_SUPABASE_ANON_KEY?: string;

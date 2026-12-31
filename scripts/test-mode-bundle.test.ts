@@ -34,8 +34,6 @@ describe('test mode in the build', () => {
   it('is absent from a production build and present when the build flag is set', async () => {
     const saved = process.env.VITE_TEST_MODE;
     const savedNodeEnv = process.env.NODE_ENV;
-    const savedDefault = process.env.VITE_DESIGN_DEFAULT;
-    process.env.VITE_DESIGN_DEFAULT = 'vault'; // a preview default must still leave production untouched
     process.env.NODE_ENV = 'production'; // vitest sets 'test', which would make Vite build dev code
     try {
       const prod = await buildTo('prod', undefined);
@@ -45,17 +43,16 @@ describe('test mode in the build', () => {
       // The account-state switcher (fake signed-in views) is test mode too: no made-up email or state ids in production.
       for (const text of ['person@example.test', 'sign-in-refused', 'import-offer-problem', 'Account state']) expect(prod, text).not.toContain(text);
       expect(prod.length).toBeGreaterThan(10_000); // it really built the app
-      // Design previews (?design=) are dev/test only: no switch code and no design stylesheet ships in production.
-      for (const text of ['data-fx-design', 'fin.design']) expect(prod, text).not.toContain(text);
+      // Vault ships in production (static, no switch): the design attribute is there, the old ?design= switch is gone.
+      expect(prod).toMatch(/data-fx-design=["']?vault/);
+      expect(prod).toMatch(/--fx-canvas:\s*14 13 11/);
+      expect(prod).not.toContain('fin.design');
       const flagged = await buildTo('flagged', '1');
       expect(flagged).toContain('__finance');
-      expect(flagged).toContain('fin.design');
-      expect(flagged).toMatch(/data-fx-design=["']?vault/); // minifiers may drop the quotes
+      expect(flagged).not.toContain('fin.design');
       expect(flagged).toContain('import-offer-problem');
     } finally {
       process.env.NODE_ENV = savedNodeEnv;
-      if (savedDefault === undefined) delete process.env.VITE_DESIGN_DEFAULT;
-      else process.env.VITE_DESIGN_DEFAULT = savedDefault;
       if (saved === undefined) delete process.env.VITE_TEST_MODE;
       else process.env.VITE_TEST_MODE = saved;
     }
