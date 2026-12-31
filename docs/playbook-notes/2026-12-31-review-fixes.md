@@ -51,6 +51,25 @@
        "future anchor is the next date" shortcut ignored a later start or another month day; `earlierRule` forced a
        bill's start to its anchor, losing "no start of its own" (`withBillStarts` applies the anchor bound at every
        level instead). Readers with no change: payoff and summary read the current rule for future dates only.
+     - Round 5 (fourth HOLD, at 1bd2aef): (a) the typed Start date was not guarded. On a moved bill a past start
+       (Nov 1) re-dated the unmarked past (Nov 17 -> Nov 25, Dec 17 -> Dec 25, overdue Jan 17 -> Jan 25), and a start
+       between today and the restart day brought back a date the move skipped (Jan 25). Sweep found it worse on an
+       unmoved bill: any typed start dropped every past date before it (a bill has none before its start), the unpaid
+       overdue one included. Now, editing: a typed start before today is refused; on an item with past dates a typed
+       start before the next date is refused, and one on or after it restarts there (`restarted`), so the past keeps
+       its dates; an item not started yet still saves its start as typed. A typed end before today is refused too (it
+       dropped the past dates after it; paycheck and fixed-term bill). Month day, count, interval and next date were
+       already restarts or guarded (unchanged). (b) `savedProblems` re-judged an untouched stored schedule, so a stored
+       every-few-months schedule with no count (prefilled as 1) blocked every edit, even a rename: an untouched
+       schedule is now saved as stored without the check.
+     Open follow-ups (disclosed, not fixed here): (1) the `previous` chain is never trimmed; the 4000-byte database
+     limit is enforced and tested. (2) Changing a yearly save-for-it bill to monthly drops save-for-it and hits the
+     CURRENT cycle, not only the past: an unpaid overdue $1,200 yearly bill goes from overdue 0 to 120000 cents and
+     money left from 168397 to 53000. It errs on the safe side (money left is understated, never overstated), but it
+     is a real change to this cycle. (3) A new day of the month restarts from the date shown: a 31st bill changed to
+     the 20th with Jan 31 still ahead skips January (money left overstated; Review shows "Next date Feb 20").
+     Default kept, needs Zac OK. The alternative, restarting from today, double-bills January when Jan 17 is already
+     past. A money-rule choice, so it is not changed here.
      Same-class fixes: a twice-a-month schedule with no stored days prefills the domain's 1st and 15th, and a new date
      never rewrites those two days; an every-few-months schedule with no stored count prefills 1 (the domain default),
      not the blank form's 3; a 31st bill shown on Feb 28 still carries its day along when the date moves; the edit

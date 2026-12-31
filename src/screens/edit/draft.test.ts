@@ -530,4 +530,79 @@ describe('moving the next date keeps the past: paid and received dates, balance 
     expect(moves).toBeGreaterThan(20);
     expect(refused).toEqual(['This has been changed too many times to save another change. Add it again as a new item instead.']);
   });
+
+  // Review round 5 (finding 1): a typed start on a moved bill re-dated the past (Nov 17 -> Nov 25) or brought back a
+  // date the move skipped (Jan 25); on an unmoved bill it dropped every past date, the overdue one included.
+  describe('a typed start never moves the past', () => {
+    const START_PAST = 'Pick today or a later day for the start. Past dates stay as they were.';
+    const all = (x: FinanceData) => view(billOccurrences(x, '2026-08-01', '2027-04-30', TODAY));
+    const movedSetup = () => {
+      const { bill, d } = payoffSetup();
+      return saveBill(d, withAnchor(draftFromBill(bill, d, TODAY), '2027-02-25'));
+    };
+
+    it.each([
+      ['moved', '2026-11-01', START_PAST],
+      ['moved', '2027-01-20', 'This bill has already started. Leave the start empty, or pick Feb 25 or a later day to start again then.'],
+      ['unmoved', '2026-11-01', START_PAST],
+      ['unmoved', TODAY, 'This bill has already started. Leave the start empty, or pick Feb 17 or a later day to start again then.'],
+    ])('%s bill, start %s: refused', (which, start, text) => {
+      const { bill, d } = which === 'moved' ? movedSetup() : payoffSetup();
+      const draft = { ...draftFromBill(bill, d, TODAY), start };
+      expect(stepProblems(draft, 'dates')).toEqual([text]);
+      expect(allProblems(draft, false).map((p) => p.step)).toContain('dates');
+    });
+
+    it.each(['moved', 'unmoved'])('%s bill, a start after the next date restarts there and keeps every past date', (which) => {
+      const before = which === 'moved' ? movedSetup() : payoffSetup();
+      const draft = { ...draftFromBill(before.bill, before.d, TODAY), start: '2027-03-01' };
+      expect(stepProblems(draft, 'dates')).toEqual([]);
+      const after = saveBill(before.d, draft);
+      const past = (x: FinanceData) => all(x).filter((o) => compare(o.scheduledDate, TODAY) < 0);
+      expect(past(after.d)).toEqual(past(before.d));
+      expect(past(after.d).map((o) => o.date)).toEqual(['2026-09-17', '2026-10-17', '2026-11-17', '2026-12-17', '2027-01-17']);
+      expect(balanceLeft(after.d, after.bill, TODAY)).toBe(balanceLeft(before.d, before.bill, TODAY));
+      // Nothing comes due between today and the new start.
+      expect(billOccurrences(after.d, TODAY, '2027-02-28', TODAY)).toEqual([]);
+    });
+
+    it('an item not started yet keeps its own start rules: a later or earlier future start is saved as typed', () => {
+      const base = data();
+      const bill: Bill = { id: 'bill-fake-later', name: 'Fake later', amountCents: 2000, billType: 'fixed', schedule: { repeats: 'monthly', anchor: '2027-03-10', dayOfMonth: 10, start: '2027-03-10' } };
+      const d = { ...base, bills: [bill], records: [] };
+      const draft = draftFromBill(bill, d, TODAY);
+      expect(draft.start).toBe('2027-03-10');
+      for (const start of ['2027-02-01', '2027-04-01']) {
+        const changed = { ...draft, start };
+        expect(stepProblems(changed, 'dates')).toEqual([]);
+        expect(savedSchedule(changed)).toStrictEqual({ ...bill.schedule, start });
+      }
+      expect(stepProblems({ ...draft, start: '2027-01-01' }, 'dates')).toEqual([START_PAST]);
+    });
+
+    it('a typed end before today is refused; a stored past end left as it is saves', () => {
+      const base = data();
+      const bill: Bill = { id: 'bill-fake-term', name: 'Fake term', amountCents: 2000, billType: 'fixed_term', schedule: { repeats: 'monthly', anchor: '2026-09-17', dayOfMonth: 17, start: '2026-09-17', end: '2027-08-17' } };
+      const d = { ...base, bills: [bill], records: [] };
+      const draft = draftFromBill(bill, d, TODAY);
+      expect(stepProblems({ ...draft, end: '2026-12-01' }, 'dates')).toEqual(['Pick today or a later day for the end. Past dates stay as they were.']);
+      expect(stepProblems({ ...draft, end: TODAY }, 'dates')).toEqual([]);
+      const ended: Bill = { ...bill, schedule: { ...bill.schedule, end: '2026-12-17' } };
+      const again = draftFromBill(ended, { ...d, bills: [ended] }, TODAY);
+      expect(stepProblems(again, 'dates')).toEqual([]);
+      expect(planSave({ ...again, name: 'Fake term renamed' }, { ...d, bills: [ended] }, () => 'x').bill?.schedule).toStrictEqual(ended.schedule);
+    });
+  });
+
+  // Review round 5 (finding 3): a stored every-N-months schedule without a count blocked every edit, even a rename.
+  it('a stored schedule the form cannot change is not re-judged: a rename saves it byte for byte', () => {
+    const base = data();
+    const bill: Bill = { id: 'bill-fake-nocount', name: 'Fake no count', amountCents: 2000, billType: 'fixed', schedule: { repeats: 'every_n_months', anchor: '2026-10-05', dayOfMonth: 5 } };
+    const d = { ...base, bills: [bill], records: [] };
+    expect(validateSchedule(bill.schedule)).not.toEqual([]);
+    const draft = { ...draftFromBill(bill, d, TODAY), name: 'Fake renamed' };
+    expect(draft.everyMonths).toBe('1');
+    expect(allProblems(draft, false)).toEqual([]);
+    expect(planSave(draft, d, () => 'x').bill?.schedule).toStrictEqual(bill.schedule);
+  });
 });

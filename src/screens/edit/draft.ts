@@ -319,6 +319,29 @@ function restarted(built: Schedule, draft: Draft, base: ScheduleBase): Schedule 
   return schedule;
 }
 
+/**
+ * Whether the stored schedule has a date before the day the form was opened: then a typed start may not drop or
+ * re-date those past dates. A changed schedule always has (its earlier rule is the past); a paycheck without a start
+ * runs back before its anchor.
+ */
+function hasPastDates(base: ScheduleBase, kind: EditKind): boolean {
+  const { stored, today } = base;
+  if (stored.previous !== undefined) return true;
+  const from = stored.start ?? (kind === 'bill' ? stored.anchor : undefined);
+  if (from === undefined) return true;
+  if (!isValidIsoDate(from) || compare(from, today) >= 0) return false;
+  try {
+    return landsOn(stored, kind, from, addDays(today, -1), base.storedInterval).length > 0;
+  } catch {
+    return true;
+  }
+}
+
+/** A start typed in the form that differs from the one it showed ('' when untouched or empty). */
+function typedStart(draft: Draft, base: ScheduleBase): string {
+  return draft.repeats !== 'one_time' && draft.start !== '' && draft.start !== (base.prefill.start ?? '') ? draft.start : '';
+}
+
 /** The repeat rule itself (not its start or end): changing any of these re-dates every day it covers. */
 function sameRule(built: Schedule, prefill: Schedule, draft: Draft, base: ScheduleBase): boolean {
   const keys = ['repeats', 'dayOfMonth', 'secondDayOfMonth', 'everyMonths'] as const;
@@ -349,6 +372,10 @@ export function savedSchedule(draft: Draft): Schedule {
   if (draft.anchor !== base.prefill.anchor || draft.repeats === 'one_time' || !sameRule(built, base.prefill, draft, base)) {
     return restarted(built, draft, base);
   }
+  // A new start on an item with past dates would drop them (a bill has none before its start) or, on a changed
+  // schedule, re-date them with the new rule: it restarts there instead, keeping the stored rule for the past.
+  // `stepProblems` refuses a typed start before today, or before the next date shown on such an item.
+  if (typedStart(draft, base) !== '' && hasPastDates(base, draft.kind)) return restarted(built, draft, base);
   const kept: Schedule = { ...built, anchor: base.stored.anchor };
   if (draft.start === '' && base.hiddenStart !== '') kept.start = base.hiddenStart;
   if (base.stored.previous !== undefined && kept.start !== undefined) kept.previous = base.stored.previous;
@@ -362,8 +389,10 @@ export function savedSchedule(draft: Draft): Schedule {
 function savedProblems(draft: Draft): string[] {
   if (!hasSchedule(draft) || !isValidIsoDate(draft.anchor)) return [];
   const schedule = savedSchedule(draft);
-  const problems = validateSchedule(schedule, interval(draft)).filter((text) => !/contract/i.test(text));
   const base = draft.base;
+  // The stored schedule saved untouched (a rename, a new amount) is not re-judged: the form could not change it.
+  if (base && schedule === base.stored) return [];
+  const problems = validateSchedule(schedule, interval(draft)).filter((text) => !/contract/i.test(text));
   if (base && schedule !== base.stored) {
     const lost = base.marked.find((date) => {
       try {
@@ -594,6 +623,21 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
       if (draft.repeats === 'contract' && draft.contractInterval === '') problems.push('A contract needs a pay interval.');
       if (draft.start !== '' && draft.end !== '' && usesEndDate(draft) && isValidIsoDate(draft.start) && isValidIsoDate(draft.end)) {
         if (compare(draft.start, draft.end) > 0) problems.push('The start date is after the end date.');
+      }
+      // Editing: a typed start never moves the past. Before today it would bring back or re-date past dates; on an
+      // item that already has dates, one before the next date would drop them (or bring back dates a move skipped).
+      const editing = draft.base;
+      const start = editing && isValidIsoDate(draft.start) ? typedStart(draft, editing) : '';
+      if (editing && start !== '') {
+        if (compare(start, editing.today) < 0) {
+          problems.push('Pick today or a later day for the start. Past dates stay as they were.');
+        } else if (isValidIsoDate(draft.anchor) && compare(start, draft.anchor) < 0 && hasPastDates(editing, draft.kind)) {
+          problems.push(`This ${draft.kind} has already started. Leave the start empty, or pick ${formatShort(draft.anchor)} or a later day to start again then.`);
+        }
+      }
+      // Same for a typed end: one before today would drop the past dates after it (an unpaid one stops counting).
+      if (editing && usesEndDate(draft) && isValidIsoDate(draft.end) && draft.end !== (editing.prefill.end ?? '') && compare(draft.end, editing.today) < 0) {
+        problems.push('Pick today or a later day for the end. Past dates stay as they were.');
       }
       // The whole schedule a save stores (the new rule with any earlier one) is checked once the fields are fine.
       if (problems.length === 0 && stepProblems(draft, 'due').length === 0) problems.push(...savedProblems(draft));
