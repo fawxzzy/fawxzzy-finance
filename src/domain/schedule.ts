@@ -74,6 +74,7 @@ function yearlyDates(anchor: IsoDate, lo: IsoDate, hi: IsoDate): IsoDate[] {
  * Scheduled dates in `[from, to]` (inclusive), honouring the schedule's own `start`/`end`.
  * Jumps straight to the window, so it is cheap far before or after the anchor.
  * `irregular` generates nothing; `contract` needs both an `end` and a `contractInterval`, else nothing.
+ * A restarted schedule (`previous` + `start`) takes the dates before `start` from `previous`.
  */
 export function occurrencesBetween(
   schedule: Schedule,
@@ -81,6 +82,13 @@ export function occurrencesBetween(
   to: IsoDate,
   contractInterval?: ContractInterval,
 ): IsoDate[] {
+  const current = ruleDates(schedule, from, to, contractInterval);
+  if (schedule.previous === undefined || !schedule.start || compare(from, schedule.start) >= 0) return current;
+  const earlier = occurrencesBetween(schedule.previous, from, minDate(to, addDays(schedule.start, -1)), contractInterval);
+  return earlier.length === 0 ? current : [...earlier, ...current];
+}
+
+function ruleDates(schedule: Schedule, from: IsoDate, to: IsoDate, contractInterval?: ContractInterval): IsoDate[] {
   const lo = schedule.start ? maxDate(from, schedule.start) : from;
   const hi = schedule.end ? minDate(to, schedule.end) : to;
   if (compare(lo, hi) > 0) return [];
@@ -162,6 +170,12 @@ export function validateSchedule(schedule: Schedule, contractInterval?: Contract
   if (schedule.repeats === 'contract') {
     if (!schedule.end) problems.push('A contract needs an end date.');
     if (!contractInterval) problems.push('A contract needs a pay interval.');
+  }
+  if (schedule.previous !== undefined) {
+    if (!schedule.start) problems.push('A changed schedule needs the date it changed on.');
+    for (const problem of validateSchedule(schedule.previous, contractInterval)) {
+      if (!problems.includes(problem)) problems.push(problem);
+    }
   }
   return problems;
 }

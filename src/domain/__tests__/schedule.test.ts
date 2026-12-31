@@ -269,3 +269,33 @@ describe('validateSchedule', () => {
     expect(validateSchedule({ repeats: 'contract', anchor: '2027-01-10', end: '2027-06-01' }, 'weekly')).toEqual([]);
   });
 });
+
+describe('a changed schedule keeps its earlier rule (Schedule.previous)', () => {
+  const earlier = { repeats: 'monthly', anchor: '2026-09-17', dayOfMonth: 17, start: '2026-09-17', end: '2027-02-16' };
+  const changed = { repeats: 'monthly', anchor: '2027-02-18', dayOfMonth: 18, start: '2027-02-18', previous: earlier };
+
+  it('takes dates before start from the earlier rule and from start on from the new one, with nothing in between', () => {
+    expect(occurrencesBetween(changed, '2026-08-01', '2027-04-30')).toEqual([
+      '2026-09-17', '2026-10-17', '2026-11-17', '2026-12-17', '2027-01-17', '2027-02-18', '2027-03-18', '2027-04-18',
+    ]);
+    expect(occurrencesBetween(changed, '2027-01-18', '2027-02-17')).toEqual([]);
+    expect(occurrencesBetween(changed, '2027-03-01', '2027-03-31')).toEqual(['2027-03-18']);
+    expect(occurrencesBetween(changed, '2026-10-01', '2026-10-31')).toEqual(['2026-10-17']);
+  });
+
+  it('chains: each earlier rule keeps its own window', () => {
+    const twice = { repeats: 'weekly', anchor: '2027-03-01', start: '2027-03-01', previous: changed };
+    expect(occurrencesBetween(twice, '2027-01-01', '2027-03-08')).toEqual(['2027-01-17', '2027-02-18', '2027-03-01', '2027-03-08']);
+  });
+
+  it('a previous without a start is ignored, and validation names it', () => {
+    const noStart = { repeats: 'monthly', anchor: '2027-02-18', previous: earlier };
+    expect(occurrencesBetween(noStart, '2026-10-01', '2026-10-31')).toEqual(['2026-10-18']);
+    expect(validateSchedule(noStart)).toEqual(['A changed schedule needs the date it changed on.']);
+    expect(validateSchedule(changed)).toEqual([]);
+    expect(validateSchedule({ ...changed, previous: { ...earlier, dayOfMonth: 40 } })).toEqual(['Day of month must be 1 to 31.']);
+    // A contract earlier rule is checked with the same pay interval its dates are generated with.
+    const contractEarlier = { repeats: 'contract', anchor: '2026-11-06', start: '2026-11-06', end: '2027-01-31' };
+    expect(validateSchedule({ ...changed, previous: contractEarlier }, 'biweekly')).toEqual([]);
+  });
+});

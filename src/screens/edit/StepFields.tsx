@@ -289,7 +289,7 @@ export function StepFields({ step, draft, data, change, pickKind }: StepProps) {
     case 'dates':
       return (
         <>
-          <DateField label="Start date" optional value={draft.start} onChange={(start) => set({ start })} hint={draft.start === '' && draft.base?.pastStart ? 'Already started. Leave it empty to keep it that way.' : 'Optional. Nothing is counted before it.'} />
+          <DateField label="Start date" optional value={draft.start} onChange={(start) => set({ start })} hint={draft.start === '' && draft.base?.hiddenStart ? 'Already started. Leave it empty to keep it that way.' : 'Optional. Nothing is counted before it.'} />
           {usesEndDate(draft) ? (
             <DateField
               label="End date"

@@ -136,7 +136,7 @@ function EditForm({ initial, isNew, data, today }: { initial: Draft; isNew: bool
       {!isNew && stage === 'review' ? <p className="ed-sub">Editing {initial.name}. Change anything below, then save.</p> : null}
       {notice ? <Notice notice={notice} onDismiss={store.dismissNotice} /> : null}
       {stage === 'review' ? (
-        <Review draft={draft} data={data} onChange={(step) => go(step)} />
+        <Review draft={draft} data={data} today={today} onChange={(step) => go(step)} />
       ) : (
         <StepFields step={stage} draft={draft} isNew={isNew} data={data} change={setDraft} pickKind={pickKind} />
       )}

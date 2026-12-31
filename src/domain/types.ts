@@ -40,6 +40,12 @@ export interface Schedule<R extends string = string> {
   everyMonths?: number;
   start?: IsoDate;
   end?: IsoDate;
+  /**
+   * The rule this schedule replaced when its date or rule was changed (it restarted on `start`): dates before
+   * `start` come from `previous` (bounded by its own `start`/`end`), so the past and its records stay put.
+   * Present only with a `start`; a bill's `previous` always carries its own `start`. DOMAIN-RULES section 2.
+   */
+  previous?: Schedule;
 }
 
 export interface Account {

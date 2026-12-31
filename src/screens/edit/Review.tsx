@@ -1,8 +1,8 @@
 // The review screen: every answer in one list, each with a Change button, before anything is saved.
-import { BILL_COLOR_LABEL, billIconLabel, isBillColor, isBillIcon, isStoredBillColor, formatCents, formatShort, formatWithWeekday, isValidIsoDate, parseIso, type FinanceData } from '../../domain';
+import { BILL_COLOR_LABEL, billIconLabel, isBillColor, isBillIcon, isStoredBillColor, formatCents, formatShort, formatWithWeekday, isValidIsoDate, parseIso, type FinanceData, type IsoDate } from '../../domain';
 import { parseMoneyInput } from '../../shell/money-input';
 import { BILL_TYPE_LABEL, describeSchedule } from '../bills/model';
-import { NEW_ACCOUNT, canSaveForIt, parseApr, savedSchedule, usesEndDate, type Draft, type StepId } from './draft';
+import { NEW_ACCOUNT, canSaveForIt, nextScheduledDate, parseApr, savedSchedule, usesEndDate, type Draft, type StepId } from './draft';
 
 export interface ReviewRow {
   label: string;
@@ -17,15 +17,17 @@ function plainDate(date: string): string {
   return `${formatWithWeekday(date)}, ${parseIso(date).year}`;
 }
 
-/** The form never shows a past start: one already running says so instead of naming the old date. */
+/** The form never shows a past start: one already running (or kept as the earlier rule of a change) says so instead. */
 function startLabel(draft: Draft): string {
   if (draft.start !== '') return plainDate(draft.start);
-  const pastStart = draft.base?.pastStart ?? '';
-  // Kept only while the next date is left as shown; a moved date restarts the schedule there.
-  return pastStart !== '' && savedSchedule(draft).start === pastStart ? 'Already started' : 'No start date';
+  const hiddenStart = draft.base?.hiddenStart ?? '';
+  const saved = savedSchedule(draft);
+  // A changed date or rule keeps the earlier rule for the past (Schedule.previous), so the item has still started.
+  return saved.previous !== undefined || (hiddenStart !== '' && saved.start === hiddenStart) ? 'Already started' : 'No start date';
 }
 
-export function reviewRows(draft: Draft, data: FinanceData): ReviewRow[] {
+/** With `today` (editing), the Next date row shows where the saved schedule really lands next (a new month day moves it). */
+export function reviewRows(draft: Draft, data: FinanceData, today?: IsoDate): ReviewRow[] {
   const isBill = draft.kind === 'bill';
   const cents = parseMoneyInput(draft.amount);
   // Describes what will be stored (an untouched Feb 29 bill stays "every Feb 29", not the Feb 28 shown as next).
@@ -43,7 +45,9 @@ export function reviewRows(draft: Draft, data: FinanceData): ReviewRow[] {
     step: isBill && draft.billType === 'one_time' ? 'due' : 'repeats',
   });
   if (draft.repeats !== 'irregular') {
-    rows.push({ label: draft.repeats === 'one_time' ? 'Date' : 'Next date', value: plainDate(draft.anchor), step: 'due' });
+    const contract = draft.repeats === 'contract' && draft.contractInterval !== '' ? draft.contractInterval : undefined;
+    const next = draft.base && today && draft.repeats !== 'one_time' && isValidIsoDate(draft.anchor) ? nextScheduledDate(schedule, draft.kind, today, contract) : draft.anchor;
+    rows.push({ label: draft.repeats === 'one_time' ? 'Date' : 'Next date', value: plainDate(next), step: 'due' });
     if (draft.repeats !== 'one_time') {
       rows.push({ label: 'Starts', value: startLabel(draft), step: 'dates' });
       if (usesEndDate(draft)) rows.push({ label: 'Ends', value: draft.end === '' ? 'Never' : plainDate(draft.end), step: 'dates' });
@@ -85,8 +89,8 @@ export function reviewRows(draft: Draft, data: FinanceData): ReviewRow[] {
   return rows;
 }
 
-export function Review({ draft, data, onChange }: { draft: Draft; data: FinanceData; onChange: (step: StepId) => void }) {
-  const rows = reviewRows(draft, data);
+export function Review({ draft, data, today, onChange }: { draft: Draft; data: FinanceData; today?: IsoDate; onChange: (step: StepId) => void }) {
+  const rows = reviewRows(draft, data, today);
   return (
     <dl className="ed-review">
       {rows.map((row) => (

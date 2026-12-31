@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_PRESETS, compare, makeSampleData, occurrencesBetween, type Bill, type ContractInterval, type FinanceData, type Paycheck, type Schedule } from '../../domain';
+import {
+  SAMPLE_PRESETS,
+  addDays,
+  balanceLeft,
+  billOccurrences,
+  compare,
+  makeSampleData,
+  occurrencesBetween,
+  paycheckOccurrences,
+  projectAccounts,
+  type Account,
+  type Bill,
+  type ContractInterval,
+  type FinanceData,
+  type OccurrenceRecord,
+  type Paycheck,
+  type Schedule,
+} from '../../domain';
 import { describeSchedule } from '../bills/model';
 import { reviewRows } from './Review';
 import {
@@ -207,19 +224,24 @@ describe('editing a stored item shows the NEXT date, never a past one, and savin
     expect(savedSchedule(draft)).toStrictEqual({ repeats: 'monthly', anchor: '2026-09-17' });
   });
 
-  it('moving the next date after the roll restarts the bill there: nothing comes due between today and it', () => {
+  it('moving the next date restarts the bill there and keeps the old rule for the past: nothing comes due in between', () => {
     const { bill, d } = billWith({ repeats: 'monthly', anchor: '2026-09-17' });
     const moved = savedSchedule(withAnchor(draftFromBill(bill, d, TODAY), '2027-05-17'));
-    expect(moved).toStrictEqual({ repeats: 'monthly', anchor: '2027-05-17', dayOfMonth: 17 });
+    expect(moved).toStrictEqual({
+      repeats: 'monthly', anchor: '2027-05-17', dayOfMonth: 17, start: '2027-05-17',
+      previous: { repeats: 'monthly', anchor: '2026-09-17', start: '2026-09-17', end: '2027-02-16' },
+    });
     expect(lands('bill', moved, TODAY, '2027-06-30')).toEqual(['2027-05-17', '2027-06-17']);
-    // A stored past start is hidden, and dropped too when the date moves (else Feb to Apr would still come due).
+    expect(lands('bill', moved, '2026-01-01', '2027-01-17')).toEqual(lands('bill', bill.schedule, '2026-01-01', '2027-01-17'));
+    // A stored past start is hidden; the old rule keeps it, so the past still starts there.
     const started = billWith({ repeats: 'monthly', anchor: '2026-09-17', dayOfMonth: 17, start: '2026-09-17' });
     const draft = draftFromBill(started.bill, started.d, TODAY);
     expect(draft.start).toBe('');
     expect(row(draft, started.d, 'Starts')).toBe('Already started');
     const restarted = withAnchor(draft, '2027-05-17');
     expect(lands('bill', savedSchedule(restarted), TODAY, '2027-06-30')).toEqual(['2027-05-17', '2027-06-17']);
-    expect(row(restarted, started.d, 'Starts')).toBe('No start date');
+    expect(lands('bill', savedSchedule(restarted), '2026-01-01', '2027-01-17')).toEqual(['2026-09-17', '2026-10-17', '2026-11-17', '2026-12-17', '2027-01-17']);
+    expect(row(restarted, started.d, 'Starts')).toBe('Already started');
     // Moved and moved back: untouched again, stored as it was.
     expect(savedSchedule(withAnchor(restarted, '2027-02-17'))).toStrictEqual(started.bill.schedule);
   });
@@ -241,6 +263,11 @@ describe('editing a stored item shows the NEXT date, never a past one, and savin
     const weekly = savedSchedule({ ...draftFromBill(bill, d, TODAY), repeats: 'weekly' });
     expect(weekly.anchor).toBe('2027-02-17');
     expect(lands('bill', weekly, TODAY, '2027-02-28')).toEqual(['2027-02-17', '2027-02-24']);
+    // The months before stay monthly (the old rule is kept for the past).
+    expect(lands('bill', weekly, '2026-09-01', '2027-01-31')).toEqual(['2026-09-17', '2026-10-17', '2026-11-17', '2026-12-17', '2027-01-17']);
+    // Turned into a one-time bill: the past monthly dates stay too.
+    const once = savedSchedule({ ...draftFromBill(bill, d, TODAY), repeats: 'one_time', billType: 'one_time', anchor: '2027-03-01' });
+    expect(lands('bill', once, '2026-09-01', '2027-12-31')).toEqual(['2026-09-17', '2026-10-17', '2026-11-17', '2026-12-17', '2027-01-17', '2027-03-01']);
   });
 
   it('month-end and Feb 29 clamps: the real next date is shown, and an untouched save keeps the 31st and Feb 29', () => {
@@ -298,5 +325,130 @@ describe('editing a stored item shows the NEXT date, never a past one, and savin
     expect(nextScheduledDate({ repeats: 'one_time', anchor: '2026-05-01' }, 'bill', TODAY)).toBe('2026-05-01');
     expect(nextScheduledDate({ repeats: 'irregular', anchor: '2026-05-01' }, 'paycheck', TODAY)).toBe('2026-05-01');
     expect(nextScheduledDate({ repeats: 'monthly', anchor: '2027-02-03' }, 'bill', TODAY)).toBe('2027-02-03');
+  });
+});
+
+describe('moving the next date keeps the past: paid and received dates, balance left, account projections', () => {
+  const paid = (kind: 'bill' | 'paycheck', templateId: string, date: string): OccurrenceRecord => ({
+    id: `${kind}:${templateId}:${date}`, kind, templateId, scheduledDate: date, status: kind === 'bill' ? 'paid' : 'received',
+  });
+  const view = (list: { scheduledDate: string; date: string; status: string; amountCents: number }[]) =>
+    list.map(({ scheduledDate, date, status, amountCents }) => ({ scheduledDate, date, status, amountCents }));
+
+  /** A payoff bill first due Sep 17 (started then), Oct/Nov/Dec paid, loan balance as of Oct 1. */
+  const payoffSetup = (): { d: FinanceData; bill: Bill } => {
+    const base = data();
+    const loan: Account = { id: 'acct-fake-loan', nickname: 'Fake loan', type: 'loan', balanceCents: 500000, balanceAsOf: '2026-10-01' };
+    const bill: Bill = {
+      id: 'bill-fake-payoff', name: 'Fake loan payment', amountCents: 10000, billType: 'payoff', paysAccountId: loan.id,
+      schedule: { repeats: 'monthly', anchor: '2026-09-17', dayOfMonth: 17, start: '2026-09-17' },
+    };
+    const records = ['2026-10-17', '2026-11-17', '2026-12-17'].map((date) => paid('bill', bill.id, date));
+    return { bill, d: { ...base, accounts: [...base.accounts, loan], bills: [bill], records: [...base.records, ...records] } };
+  };
+  const saveBill = (d: FinanceData, draft: Draft): { d: FinanceData; bill: Bill } => {
+    const plan = planSave(draft, d, () => 'unused');
+    const saved = plan.bill as Bill;
+    const accounts = plan.account ? d.accounts.map((a) => (a.id === plan.account?.id ? (plan.account as Account) : a)) : d.accounts;
+    return { bill: saved, d: { ...d, accounts, bills: d.bills.map((b) => (b.id === saved.id ? saved : b)) } };
+  };
+  const loanProjection = (d: FinanceData, end: string) =>
+    projectAccounts(d, { start: '2027-01-01', end, label: 'test', isMonthFallback: true }, TODAY).find((p) => p.accountId === 'acct-fake-loan');
+
+  it.each(['2027-02-18', '2027-03-17'])('a payoff bill moved to %s keeps every past and paid date and its balance left', (newDate) => {
+    const before = payoffSetup();
+    expect(balanceLeft(before.d, before.bill, TODAY)).toBe(470000);
+    const after = saveBill(before.d, withAnchor(draftFromBill(before.bill, before.d, TODAY), newDate));
+    expect(after.bill.schedule.anchor).toBe(newDate);
+    const past = (d: FinanceData) => view(billOccurrences(d, '2026-08-01', addDays(TODAY, -1), TODAY));
+    expect(past(after.d)).toEqual(past(before.d));
+    expect(past(after.d).filter((o) => o.status === 'Paid').map((o) => o.date)).toEqual(['2026-10-17', '2026-11-17', '2026-12-17']);
+    expect(balanceLeft(after.d, after.bill, TODAY)).toBe(470000);
+    expect(loanProjection(after.d, TODAY)).toEqual(loanProjection(before.d, TODAY));
+    // Nothing between today and the new date comes due; the new date and the ones after it do.
+    expect(billOccurrences(after.d, TODAY, addDays(newDate, -1), TODAY)).toEqual([]);
+    expect(billOccurrences(after.d, newDate, newDate, TODAY).map((o) => o.date)).toEqual([newDate]);
+    // Reopened: the next date is the new one, an untouched save stores it byte for byte, a new month day keeps the past.
+    const again = draftFromBill(after.bill, after.d, TODAY);
+    expect([again.anchor, again.start]).toEqual([newDate, '']);
+    expect(planSave(again, after.d, () => 'x').bill?.schedule).toStrictEqual(after.bill.schedule);
+    const ended = saveBill(after.d, { ...again, dayOfMonth: '25' });
+    expect(ended.bill.schedule.previous).toStrictEqual(after.bill.schedule.previous);
+    expect(past(ended.d)).toEqual(past(before.d));
+    expect(balanceLeft(ended.d, ended.bill, TODAY)).toBe(470000);
+  });
+
+  it('moved twice before the first new date: the empty middle rule is dropped, the past stays', () => {
+    const before = payoffSetup();
+    const once = saveBill(before.d, withAnchor(draftFromBill(before.bill, before.d, TODAY), '2027-02-18'));
+    const twice = saveBill(once.d, withAnchor(draftFromBill(once.bill, once.d, TODAY), '2027-03-05'));
+    expect(twice.bill.schedule.previous).toStrictEqual(once.bill.schedule.previous);
+    expect(view(billOccurrences(twice.d, '2026-08-01', '2027-03-31', TODAY)).map((o) => o.date)).toEqual([
+      '2026-09-17', '2026-10-17', '2026-11-17', '2026-12-17', '2027-01-17', '2027-03-05',
+    ]);
+    expect(balanceLeft(twice.d, twice.bill, TODAY)).toBe(470000);
+  });
+
+  const paycheckSetup = (schedule: Paycheck['schedule'], receivedOn: string[]): { d: FinanceData; paycheck: Paycheck } => {
+    const base = data();
+    const paycheck: Paycheck = { ...(base.paychecks[0] as Paycheck), id: 'pay-fake-move', schedule, holidayRule: 'before' };
+    delete paycheck.contractInterval;
+    const records = receivedOn.map((date) => paid('paycheck', paycheck.id, date));
+    return { paycheck, d: { ...base, paychecks: [paycheck], setAsides: [], records } };
+  };
+  const savePaycheck = (d: FinanceData, draft: Draft): FinanceData => {
+    const saved = planSave(draft, d, () => 'unused').paycheck as Paycheck;
+    return { ...d, paychecks: d.paychecks.map((p) => (p.id === saved.id ? saved : p)) };
+  };
+  const pays = (d: FinanceData, from: string, to: string) => view(paycheckOccurrences(d, from, to, TODAY));
+
+  it('a monthly paycheck moved from Feb 17 to May 17: no Feb, Mar or Apr pay, and the past and received ones stay', () => {
+    const before = paycheckSetup({ repeats: 'monthly', anchor: '2026-08-17', dayOfMonth: 17, start: '2026-08-17' }, ['2026-11-17', '2026-12-17']);
+    const draft = draftFromPaycheck(before.paycheck, before.d, TODAY);
+    expect(draft.anchor).toBe('2027-02-17');
+    const after = savePaycheck(before.d, withAnchor(draft, '2027-05-17'));
+    expect(pays(after, TODAY, '2027-05-16')).toEqual([]);
+    expect(pays(after, TODAY, '2027-06-30').map((o) => o.scheduledDate)).toEqual(['2027-05-17', '2027-06-17']);
+    expect(pays(after, '2026-01-01', addDays(TODAY, -1))).toEqual(pays(before.d, '2026-01-01', addDays(TODAY, -1)));
+    expect(pays(after, '2026-01-01', '2026-08-16')).toEqual([]);
+    expect(pays(after, '2026-01-01', TODAY).filter((o) => o.status === 'Received').map((o) => o.scheduledDate)).toEqual(['2026-11-17', '2026-12-17']);
+  });
+
+  it('a biweekly paycheck moved from Jan 29 to Feb 5: no Jan 22 pay, nothing before its old start, received ones stay', () => {
+    const before = paycheckSetup({ repeats: 'biweekly', anchor: '2026-10-09', start: '2026-10-09' }, ['2026-12-18', '2027-01-01', '2027-01-15']);
+    const draft = draftFromPaycheck(before.paycheck, before.d, TODAY);
+    expect(draft.anchor).toBe('2027-01-29');
+    const after = savePaycheck(before.d, withAnchor(draft, '2027-02-05'));
+    expect(pays(after, TODAY, '2027-02-04')).toEqual([]);
+    expect(pays(after, TODAY, '2027-02-28').map((o) => o.scheduledDate)).toEqual(['2027-02-05', '2027-02-19']);
+    expect(pays(after, '2026-01-01', addDays(TODAY, -1))).toEqual(pays(before.d, '2026-01-01', addDays(TODAY, -1)));
+    expect(pays(after, '2026-01-01', '2026-10-08')).toEqual([]);
+    expect(pays(after, '2026-01-01', TODAY).filter((o) => o.status === 'Received')).toHaveLength(3);
+    // A paycheck with no start runs back as it always did; the move still adds nothing in between.
+    const open = paycheckSetup({ repeats: 'biweekly', anchor: '2026-10-09' }, []);
+    const openAfter = savePaycheck(open.d, withAnchor(draftFromPaycheck(open.paycheck, open.d, TODAY), '2027-02-05'));
+    expect(pays(openAfter, '2026-01-01', addDays(TODAY, -1))).toEqual(pays(open.d, '2026-01-01', addDays(TODAY, -1)));
+    expect(pays(openAfter, TODAY, '2027-02-04')).toEqual([]);
+  });
+
+  it('a contract paycheck moved keeps its past pay on the old interval', () => {
+    const base = data();
+    const contract: Paycheck = { ...(base.paychecks[0] as Paycheck), id: 'pay-fake-contract', schedule: { repeats: 'contract', anchor: '2026-11-06', end: '2027-12-31' }, contractInterval: 'biweekly' };
+    const d = { ...base, paychecks: [contract], setAsides: [], records: [] };
+    const draft = draftFromPaycheck(contract, d, TODAY);
+    expect(draft.anchor).toBe('2027-01-29');
+    const after = savePaycheck(d, withAnchor(draft, '2027-02-12'));
+    expect(after.paychecks[0]?.schedule.previous?.repeats).toBe('biweekly');
+    expect(pays(after, '2026-10-01', addDays(TODAY, -1))).toEqual(pays(d, '2026-10-01', addDays(TODAY, -1)));
+    expect(pays(after, TODAY, '2027-02-11')).toEqual([]);
+    expect(pays(after, TODAY, '2027-02-28').map((o) => o.scheduledDate)).toEqual(['2027-02-12', '2027-02-26']);
+  });
+
+  it('the review shows where the saved schedule lands next when only the month day changes (the 20th comes before Feb 17)', () => {
+    const { bill, d } = payoffSetup();
+    const draft = { ...draftFromBill(bill, d, TODAY), dayOfMonth: '20' };
+    expect(draft.anchor).toBe('2027-02-17');
+    expect(reviewRows(draft, d, TODAY).find((r) => r.label === 'Next date')?.value).toBe('Wed Jan 20, 2027');
+    expect(reviewRows(draftFromBill(bill, d, TODAY), d, TODAY).find((r) => r.label === 'Next date')?.value).toMatch(/Feb 17/);
   });
 });
