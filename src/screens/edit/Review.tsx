@@ -1,8 +1,8 @@
 // The review screen: every answer in one list, each with a Change button, before anything is saved.
-import { BILL_COLOR_LABEL, billIconLabel, isBillColor, isBillIcon, isStoredBillColor, formatCents, formatShort, formatWithWeekday, isValidIsoDate, parseIso, type FinanceData } from '../../domain';
+import { BILL_COLOR_LABEL, billIconLabel, compare, isBillColor, isBillIcon, isStoredBillColor, formatCents, formatShort, formatWithWeekday, isValidIsoDate, parseIso, type FinanceData, type IsoDate } from '../../domain';
 import { parseMoneyInput } from '../../shell/money-input';
 import { BILL_TYPE_LABEL, describeSchedule } from '../bills/model';
-import { NEW_ACCOUNT, buildSchedule, canSaveForIt, parseApr, usesEndDate, type Draft, type StepId } from './draft';
+import { NEW_ACCOUNT, canSaveForIt, endWithNoDateAhead, nextScheduledDate, parseApr, savedSchedule, usesEndDate, type Draft, type StepId } from './draft';
 
 export interface ReviewRow {
   label: string;
@@ -17,10 +17,24 @@ function plainDate(date: string): string {
   return `${formatWithWeekday(date)}, ${parseIso(date).year}`;
 }
 
-export function reviewRows(draft: Draft, data: FinanceData): ReviewRow[] {
+/** The form never shows a past start: one already running (or kept as the earlier rule of a change) says so instead. */
+function startLabel(draft: Draft): string {
+  if (draft.start !== '') return plainDate(draft.start);
+  const hiddenStart = draft.base?.hiddenStart ?? '';
+  const saved = savedSchedule(draft);
+  // A changed date or rule keeps the earlier rule for the past (Schedule.previous), so the item has still started.
+  return saved.previous !== undefined || (hiddenStart !== '' && saved.start === hiddenStart) ? 'Already started' : 'No start date';
+}
+
+/**
+ * With `today` (editing), the Next date row shows where the saved schedule really lands next (a new month day moves
+ * it); an item with no date left says when it ended instead (round 7: never its past anchor called "next").
+ */
+export function reviewRows(draft: Draft, data: FinanceData, today?: IsoDate): ReviewRow[] {
   const isBill = draft.kind === 'bill';
   const cents = parseMoneyInput(draft.amount);
-  const schedule = buildSchedule(draft);
+  // Describes what will be stored (an untouched Feb 29 bill stays "every Feb 29", not the Feb 28 shown as next).
+  const schedule = savedSchedule(draft);
   const accountName = (id: string): string => {
     const account = data.accounts.find((candidate) => candidate.id === id);
     return account ? (account.last4 ? `${account.nickname} (ends in ${account.last4})` : account.nickname) : 'None';
@@ -34,9 +48,14 @@ export function reviewRows(draft: Draft, data: FinanceData): ReviewRow[] {
     step: isBill && draft.billType === 'one_time' ? 'due' : 'repeats',
   });
   if (draft.repeats !== 'irregular') {
-    rows.push({ label: draft.repeats === 'one_time' ? 'Date' : 'Next date', value: plainDate(draft.anchor), step: 'due' });
+    const contract = draft.repeats === 'contract' && draft.contractInterval !== '' ? draft.contractInterval : undefined;
+    const next = draft.base && today && draft.repeats !== 'one_time' && isValidIsoDate(draft.anchor) ? nextScheduledDate(schedule, draft.kind, today, contract) : draft.anchor;
+    // An item with no date left (its end passed) has no next date: say when it ended, never its past anchor.
+    const endsOn = today && draft.repeats !== 'one_time' && isValidIsoDate(draft.anchor) ? endWithNoDateAhead(schedule, draft.kind, today, contract) : undefined;
+    const value = endsOn === undefined ? plainDate(next) : today !== undefined && compare(endsOn, today) < 0 ? `Ended ${plainDate(endsOn)}` : `None left: it ends ${plainDate(endsOn)}`;
+    rows.push({ label: draft.repeats === 'one_time' ? 'Date' : 'Next date', value, step: 'due' });
     if (draft.repeats !== 'one_time') {
-      rows.push({ label: 'Starts', value: draft.start === '' ? 'No start date' : plainDate(draft.start), step: 'dates' });
+      rows.push({ label: 'Starts', value: startLabel(draft), step: 'dates' });
       if (usesEndDate(draft)) rows.push({ label: 'Ends', value: draft.end === '' ? 'Never' : plainDate(draft.end), step: 'dates' });
     }
   }
@@ -76,8 +95,8 @@ export function reviewRows(draft: Draft, data: FinanceData): ReviewRow[] {
   return rows;
 }
 
-export function Review({ draft, data, onChange }: { draft: Draft; data: FinanceData; onChange: (step: StepId) => void }) {
-  const rows = reviewRows(draft, data);
+export function Review({ draft, data, today, onChange }: { draft: Draft; data: FinanceData; today?: IsoDate; onChange: (step: StepId) => void }) {
+  const rows = reviewRows(draft, data, today);
   return (
     <dl className="ed-review">
       {rows.map((row) => (

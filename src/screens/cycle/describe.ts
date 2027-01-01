@@ -77,6 +77,19 @@ export function describeLine(line: CycleLine): RowFacts {
   }
 }
 
+/**
+ * The parts of a row's subtitle in order (date, moved from, paid on, note), already formatted. The caller joins
+ * them with " · ", so a row with no date (set-aside reserves) never starts with a dangling dot (review 2026-12-31).
+ */
+export function rowSubParts(parts: { dateText: string; movedFromText: string; paidOnText: string; note: string | undefined }): string[] {
+  return [
+    parts.dateText,
+    parts.movedFromText && `moved from ${parts.movedFromText}`,
+    parts.paidOnText && `on ${parts.paidOnText}`,
+    parts.note ?? '',
+  ].filter((part) => part.trim() !== '');
+}
+
 /** "Jan 15 – Jan 28" (the last day inside the cycle, not the next payday). */
 export function cycleTitle(cycle: Cycle): string {
   return `${formatShort(cycle.start)} – ${formatShort(addDays(cycle.end, -1))}`;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { makeSampleData, type Bill, type FinanceData } from '../../domain';
-import { DEFAULT_QUERY, activeFilterCount, applyQuery, billTypeOf, buildItems, describeSchedule, ordinal, usedCategories } from './model';
+import { makeSampleData, type Bill, type FinanceData, type Paycheck } from '../../domain';
+import { DEFAULT_QUERY, activeFilterCount, applyQuery, billTypeOf, buildItems, describeSchedule, nextText, ordinal, usedCategories } from './model';
 
 const TODAY = '2027-01-18';
 const data = (): FinanceData => makeSampleData(TODAY, 'busy');
@@ -120,5 +120,39 @@ describe('look and notes on the list', () => {
     const items = buildItems(d, TODAY);
     expect(applyQuery(items, { ...DEFAULT_QUERY, search: 'quokka' }).map((item) => item.id)).toEqual([first.id]);
     expect(applyQuery(items, { ...DEFAULT_QUERY, search: 'zebra' })).toEqual([]);
+  });
+});
+
+// Review round 8: the list said "No date set" for a bill whose end is still ahead but has no date left before it.
+describe('the row\'s next line', () => {
+  const textFor = (b: Bill, today = TODAY): string => {
+    const d = { ...data(), bills: [b], paychecks: [], records: [] };
+    return nextText(buildItems(d, today)[0] as ReturnType<typeof buildItems>[number]);
+  };
+  const lastOne = bill({ id: 'b-last', billType: 'fixed_term', schedule: { repeats: 'monthly', anchor: '2026-09-17', dayOfMonth: 17, start: '2026-09-17', end: '2027-01-20' } });
+
+  it('an end ahead with no date left before it says so, in the Review wording', () => {
+    expect(textFor(lastOne)).toBe('None left: it ends Jan 20');
+    // The day of the end itself is still ahead.
+    expect(textFor({ ...lastOne, schedule: { ...lastOne.schedule, end: TODAY } })).toBe('None left: it ends Jan 18');
+  });
+
+  it('a date ahead, an ended bill, a paused bill and a bill with no date keep their own words', () => {
+    expect(textFor({ ...lastOne, schedule: { ...lastOne.schedule, end: '2027-06-30' } })).toMatch(/^Next due /);
+    expect(textFor({ ...lastOne, schedule: { ...lastOne.schedule, end: '2026-12-31' } })).toBe('Ended Dec 31');
+    expect(textFor({ ...lastOne, paused: true })).toBe('Paused');
+    expect(textFor(bill({ schedule: { repeats: 'irregular', anchor: '2027-02-05' } as unknown as Bill['schedule'] }))).toBe('No date set');
+    expect(textFor(bill({ schedule: { repeats: 'irregular', anchor: '2027-02-05', end: '2027-06-30' } as unknown as Bill['schedule'] }))).toBe('No date set');
+  });
+
+  it('a paycheck between two pay days of a contract reads the same way; a paycheck with no payday still says so', () => {
+    const base = data();
+    const pay = (schedule: Paycheck['schedule']): string => {
+      const paycheck = { ...(base.paychecks[0] as Paycheck), id: 'p-r8', schedule, holidayRule: 'before' as const };
+      delete paycheck.contractInterval;
+      return nextText(buildItems({ ...base, bills: [], paychecks: [paycheck], records: [] }, TODAY)[0] as ReturnType<typeof buildItems>[number]);
+    };
+    expect(pay({ repeats: 'irregular', anchor: '2027-02-05' })).toBe('No payday set');
+    expect(pay({ repeats: 'monthly', anchor: '2026-10-19', dayOfMonth: 19, start: '2026-10-19', end: TODAY })).toBe('None left: it ends Jan 18');
   });
 });

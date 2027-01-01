@@ -4,7 +4,9 @@ import {
   compare,
   addDays,
   formatShort,
-  occurrencesBetween,
+  formatWithWeekday,
+  isValidIsoDate,
+  billScheduledDates,
   paycheckOccurrences,
   parseIso,
   weekday,
@@ -119,6 +121,8 @@ export interface ListItem {
   nextDate: IsoDate | undefined;
   /** Last date of a schedule that has ended. */
   endedOn: IsoDate | undefined;
+  /** A repeating item's end date while it still lies ahead but no date is left before it (review round 8); else undefined. */
+  endsOn: IsoDate | undefined;
   repeatText: string;
   /** Estimated date or estimated amount ("variable"). */
   estimate: boolean;
@@ -137,6 +141,17 @@ function endedOn(schedule: Schedule, today: IsoDate): IsoDate | undefined {
   return undefined;
 }
 
+/**
+ * The end date of a repeating, running item that has no date left before it (a fixed-term bill whose last date was
+ * paid, a contract between pay days): the row says so instead of "No date set". Undefined while a date is ahead, for a
+ * one-time or irregular item (they have no end), and for an item without a usable end.
+ */
+function endsOnNoDateLeft(schedule: Schedule, today: IsoDate, nextDate: IsoDate | undefined): IsoDate | undefined {
+  if (nextDate !== undefined || schedule.repeats === 'one_time' || schedule.repeats === 'irregular') return undefined;
+  const end = schedule.end;
+  return end !== undefined && isValidIsoDate(end) && compare(end, today) >= 0 ? end : undefined;
+}
+
 /** Window long enough to see the next date of every repeat rule (an every-N-months bill can wait N months). */
 function windowEnd(schedule: Schedule, today: IsoDate): IsoDate {
   const months = schedule.repeats === 'every_n_months' ? Math.max(1, schedule.everyMonths ?? 1) : 12;
@@ -145,8 +160,7 @@ function windowEnd(schedule: Schedule, today: IsoDate): IsoDate {
 
 function billNextDate(bill: Bill, today: IsoDate): IsoDate | undefined {
   if (bill.paused) return undefined;
-  const schedule = { ...bill.schedule, start: bill.schedule.start ?? bill.schedule.anchor };
-  return occurrencesBetween(schedule, today, windowEnd(schedule, today))[0];
+  return billScheduledDates(bill.schedule, today, windowEnd(bill.schedule, today))[0];
 }
 
 function paycheckNextDate(data: FinanceData, paycheck: Paycheck, today: IsoDate): IsoDate | undefined {
@@ -160,6 +174,7 @@ export function buildItems(data: FinanceData, today: IsoDate): ListItem[] {
   const accountName = (id: string | undefined): string => data.accounts.find((account) => account.id === id)?.nickname ?? '';
   const bills = data.bills.map((bill): ListItem => {
     const ended = endedOn(bill.schedule, today);
+    const nextDate = ended ? undefined : billNextDate(bill, today);
     return {
       key: `bill:${bill.id}`,
       kind: 'bill',
@@ -172,8 +187,9 @@ export function buildItems(data: FinanceData, today: IsoDate): ListItem[] {
       accountName: accountName(bill.accountId),
       state: bill.paused ? 'paused' : ended ? 'ended' : 'active',
       pausedReason: bill.pausedReason ?? '',
-      nextDate: ended ? undefined : billNextDate(bill, today),
+      nextDate,
       endedOn: ended,
+      endsOn: bill.paused || ended ? undefined : endsOnNoDateLeft(bill.schedule, today, nextDate),
       repeatText: describeSchedule(bill.schedule),
       estimate: bill.dateIsEstimate === true || bill.billType === 'variable',
       look: { id: bill.id, ...(bill.icon !== undefined ? { icon: bill.icon } : {}), ...(bill.color !== undefined ? { color: bill.color } : {}) },
@@ -182,6 +198,7 @@ export function buildItems(data: FinanceData, today: IsoDate): ListItem[] {
   });
   const paychecks = data.paychecks.map((paycheck): ListItem => {
     const ended = endedOn(paycheck.schedule, today);
+    const nextDate = ended ? undefined : paycheckNextDate(data, paycheck, today);
     return {
       key: `paycheck:${paycheck.id}`,
       kind: 'paycheck',
@@ -194,8 +211,9 @@ export function buildItems(data: FinanceData, today: IsoDate): ListItem[] {
       accountName: accountName(paycheck.depositAccountId),
       state: ended ? 'ended' : 'active',
       pausedReason: '',
-      nextDate: ended ? undefined : paycheckNextDate(data, paycheck, today),
+      nextDate,
       endedOn: ended,
+      endsOn: ended ? undefined : endsOnNoDateLeft(paycheck.schedule, today, nextDate),
       repeatText: describeSchedule(paycheck.schedule, paycheck.contractInterval),
       estimate: false,
       look: undefined,
@@ -203,6 +221,16 @@ export function buildItems(data: FinanceData, today: IsoDate): ListItem[] {
     };
   });
   return [...paychecks, ...bills];
+}
+
+/** The row's "next" line on the Bills list: one plain sentence for every state an item can be in. */
+export function nextText(item: ListItem): string {
+  if (item.state === 'paused') return item.pausedReason ? `Paused: ${item.pausedReason}` : 'Paused';
+  if (item.state === 'ended') return item.endedOn ? `Ended ${formatShort(item.endedOn)}` : 'Ended';
+  if (item.nextDate) return `${item.kind === 'paycheck' ? 'Next payday' : 'Next due'} ${item.estimate ? '~' : ''}${formatWithWeekday(item.nextDate)}`;
+  // Same words as the edit Review's Next date row: a date it ends on is not "no date set".
+  if (item.endsOn) return `None left: it ends ${formatShort(item.endsOn)}`;
+  return item.kind === 'paycheck' ? 'No payday set' : 'No date set';
 }
 
 export type SortKey = 'due' | 'amount-desc' | 'amount-asc' | 'name';

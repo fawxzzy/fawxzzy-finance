@@ -187,6 +187,26 @@ describe('Edit a bill', () => {
     expect(store.getState().data.bills.find((bill) => bill.id === target.id)?.amountCents).toBe(13025);
   });
 
+  // Review round 7: an ended bill showed its stored first date (long past) as "Next date".
+  it('an ended bill shows when it ended, never a past date called next', async () => {
+    const sample = makeSampleData(TODAY, 'busy');
+    const ended = {
+      id: 'bill-fake-ended-screen', name: 'Sample Ended Plan', amountCents: 10000, billType: 'fixed_term' as const,
+      schedule: { repeats: 'monthly' as const, anchor: '2026-09-17', dayOfMonth: 17, start: '2026-09-17', end: '2026-11-30' },
+    };
+    window.history.replaceState(null, '', `/bills/${ended.id}`);
+    const store = createFinanceStore({ repository: createMemoryRepository({ ...sample, bills: [...sample.bills, ended] }), today: TODAY, sampleData: makeSampleData });
+    render(<App store={store} />);
+    expect(await screen.findByRole('heading', { name: 'Review before you save' })).toBeTruthy();
+    expect(screen.getByText('Ended Mon Nov 30, 2026')).toBeTruthy();
+    expect(screen.queryByText(/Sep 17, 2026/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Change next date' }));
+    // The form keeps the stored date (nothing saved changes) but does not call it the next one.
+    expect(screen.queryByLabelText(/^Next due date/)).toBeNull();
+    expect((screen.getByLabelText(/^A due date it counts from/) as HTMLInputElement).value).toBe('2026-09-17');
+    expect(screen.getByText('This bill ended Mon Nov 30, 2026, so it has no next due date. A later end date starts it again from today.')).toBeTruthy();
+  });
+
   it('says so when the bill is gone', async () => {
     await open('/bills/nope-not-here');
     expect(await screen.findByText('That bill or paycheck is not here any more.')).toBeTruthy();

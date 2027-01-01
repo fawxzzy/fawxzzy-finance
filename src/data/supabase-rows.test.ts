@@ -244,6 +244,18 @@ describe('field maps', () => {
     expect(dataFromRows(await toRows(handMade, USER_A))).toEqual(await remapped(handMade, USER_A));
   });
 
+  it('round-trips a changed schedule with its earlier rule (Schedule.previous lives in the schedule jsonb)', async () => {
+    const previous = { repeats: 'monthly', anchor: '2026-09-17', dayOfMonth: 17, start: '2026-09-17', end: '2027-02-16' };
+    const changed: FinanceData = {
+      ...handMade,
+      bills: handMade.bills.map((bill) => ({ ...bill, schedule: { repeats: 'monthly', anchor: '2027-02-18', dayOfMonth: 18, start: '2027-02-18', previous } })),
+      paychecks: handMade.paychecks.map((paycheck) => ({ ...paycheck, schedule: { ...paycheck.schedule, start: '2027-02-05', previous: { repeats: 'biweekly', anchor: '2026-10-09', end: '2027-01-28' } } })),
+    };
+    const back = dataFromRows(await toRows(changed, USER_A));
+    expect(back).toEqual(await remapped(changed, USER_A));
+    expect(back.bills[0]?.schedule.previous).toEqual(previous);
+  });
+
   it.each(['basic', 'busy', 'three-paycheck-month', 'overdue', 'cards-and-loans'] as const)('round-trips the %s sample', async (preset) => {
     const data = makeSampleData('2027-01-18', preset);
     const storable = { ...data, setAsides: data.setAsides.filter((s) => s.toAccountId) };

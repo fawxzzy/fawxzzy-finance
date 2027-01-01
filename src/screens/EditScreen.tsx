@@ -1,6 +1,6 @@
 // Add or edit a bill or paycheck: a step-by-step form, then one review screen where any answer can be
 // changed before saving. Everything is saved through the store (and so the repository interface).
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { FinanceData, IsoDate } from '../domain';
 import { matchPath, navigate, usePath } from '../shell/router';
 import { useFinanceState, useFinanceStore } from '../shell/FinanceProvider';
@@ -136,7 +136,7 @@ function EditForm({ initial, isNew, data, today }: { initial: Draft; isNew: bool
       {!isNew && stage === 'review' ? <p className="ed-sub">Editing {initial.name}. Change anything below, then save.</p> : null}
       {notice ? <Notice notice={notice} onDismiss={store.dismissNotice} /> : null}
       {stage === 'review' ? (
-        <Review draft={draft} data={data} onChange={(step) => go(step)} />
+        <Review draft={draft} data={data} today={today} onChange={(step) => go(step)} />
       ) : (
         <StepFields step={stage} draft={draft} isNew={isNew} data={data} change={setDraft} pickKind={pickKind} />
       )}
@@ -161,15 +161,21 @@ export function EditScreen() {
   const path = usePath();
   const { status, data, today } = useFinanceState();
   const id = matchPath('/bills/:id', path)?.params.id ?? 'new';
+  // The form only reads its first draft, so it is built once per item, not on every render of this screen.
+  const initial = useMemo(() => {
+    if (status === 'loading' || id === 'new') return null;
+    const bill = data.bills.find((candidate) => candidate.id === id);
+    if (bill) return draftFromBill(bill, data, today);
+    const paycheck = data.paychecks.find((candidate) => candidate.id === id);
+    return paycheck ? draftFromPaycheck(paycheck, data, today) : null;
+  }, [status, id, data, today]);
 
   if (status === 'loading') return <BootScreen variant="inline" text="Opening your bills…" />;
 
   if (id === 'new') {
     return <EditForm key="new" initial={blankDraft('bill', today, data)} isNew data={data} today={today} />;
   }
-  const bill = data.bills.find((candidate) => candidate.id === id);
-  const paycheck = bill ? undefined : data.paychecks.find((candidate) => candidate.id === id);
-  if (!bill && !paycheck) {
+  if (!initial) {
     return (
       <div className="placeholder">
         <h2 className="group-title">Not found</h2>
@@ -177,6 +183,5 @@ export function EditScreen() {
       </div>
     );
   }
-  const initial = bill ? draftFromBill(bill, data, today) : paycheck ? draftFromPaycheck(paycheck, data, today) : blankDraft('bill', today, data);
   return <EditForm key={id} initial={initial} isNew={false} data={data} today={today} />;
 }

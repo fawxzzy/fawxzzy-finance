@@ -1,15 +1,8 @@
 // One row of the Bills list: tap the row to edit, tap the dots for pause / resume / delete.
-import { formatCents, formatShort, formatWithWeekday } from '../../domain';
+import { formatCents } from '../../domain';
 import { Link } from '../../shell/router';
 import { BillBadge } from '../../ui/BillIcon';
-import { BILL_TYPE_LABEL, type ListItem } from './model';
-
-function nextText(item: ListItem): string {
-  if (item.state === 'paused') return item.pausedReason ? `Paused: ${item.pausedReason}` : 'Paused';
-  if (item.state === 'ended') return item.endedOn ? `Ended ${formatShort(item.endedOn)}` : 'Ended';
-  if (item.nextDate) return `${item.kind === 'paycheck' ? 'Next payday' : 'Next due'} ${item.estimate ? '~' : ''}${formatWithWeekday(item.nextDate)}`;
-  return item.kind === 'paycheck' ? 'No payday set' : 'No date set';
-}
+import { BILL_TYPE_LABEL, nextText, type ListItem } from './model';
 
 export function typeText(item: ListItem): string {
   return item.type === 'paycheck' ? 'Paycheck' : BILL_TYPE_LABEL[item.type];

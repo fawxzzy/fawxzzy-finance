@@ -73,9 +73,12 @@ p {
 .back-link + .app-heading .app-name {
   display: none;
 }
-/* Finance icons are 22px; the menu rows and quick buttons draw them at the kit's 20px. */
-.fx-menu-icon > .icon,
-.fx-menu-quick-link > .icon {
+/* The add row stays on one line like the screen rows (short label; never wraps if a font runs wide). */
+.fx-menu-add {
+  white-space: nowrap;
+}
+/* Finance icons are 22px; the menu rows draw them at the kit's 20px. */
+.fx-menu-icon > .icon {
   width: var(--fx-icon-size-sm);
   height: var(--fx-icon-size-sm);
 }

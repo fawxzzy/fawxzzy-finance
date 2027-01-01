@@ -74,6 +74,7 @@ function yearlyDates(anchor: IsoDate, lo: IsoDate, hi: IsoDate): IsoDate[] {
  * Scheduled dates in `[from, to]` (inclusive), honouring the schedule's own `start`/`end`.
  * Jumps straight to the window, so it is cheap far before or after the anchor.
  * `irregular` generates nothing; `contract` needs both an `end` and a `contractInterval`, else nothing.
+ * A restarted schedule (`previous` + `start`) takes the dates before `start` from `previous`.
  */
 export function occurrencesBetween(
   schedule: Schedule,
@@ -81,6 +82,13 @@ export function occurrencesBetween(
   to: IsoDate,
   contractInterval?: ContractInterval,
 ): IsoDate[] {
+  const current = ruleDates(schedule, from, to, contractInterval);
+  if (schedule.previous === undefined || !schedule.start || compare(from, schedule.start) >= 0) return current;
+  const earlier = occurrencesBetween(schedule.previous, from, minDate(to, addDays(schedule.start, -1)), contractInterval);
+  return earlier.length === 0 ? current : [...earlier, ...current];
+}
+
+function ruleDates(schedule: Schedule, from: IsoDate, to: IsoDate, contractInterval?: ContractInterval): IsoDate[] {
   const lo = schedule.start ? maxDate(from, schedule.start) : from;
   const hi = schedule.end ? minDate(to, schedule.end) : to;
   if (compare(lo, hi) > 0) return [];
@@ -126,6 +134,51 @@ export function occurrencesBetween(
   }
 }
 
+/**
+ * A bill never exists before its start or, without one, its first due date (`anchor`). Applied at every level of a
+ * changed schedule, so a `previous` keeps the person's own start (or none) as stored. DOMAIN-RULES section 2.
+ */
+export function withBillStarts(schedule: Schedule): Schedule {
+  const bounded: Schedule = { ...schedule, start: schedule.start ?? schedule.anchor };
+  if (schedule.previous !== undefined) bounded.previous = withBillStarts(schedule.previous);
+  return bounded;
+}
+
+/** Scheduled dates of a bill in `[from, to]`: `occurrencesBetween` with the bill start rule at every level. */
+export function billScheduledDates(schedule: Schedule, from: IsoDate, to: IsoDate): IsoDate[] {
+  return occurrencesBetween(withBillStarts(schedule), from, to);
+}
+
+/** The rule that decides `date` on a changed schedule: the newest rule from its `start` on, else the one it replaced. */
+export function ruleOn(schedule: Schedule, date: IsoDate): Schedule {
+  let rule = schedule;
+  while (rule.previous !== undefined && rule.start !== undefined && compare(date, rule.start) < 0) rule = rule.previous;
+  return rule;
+}
+
+/**
+ * The person's own start of a schedule: on a changed schedule the `start` of each newer rule is only the day it
+ * restarted, so this is the start of the first rule (undefined when it had none).
+ */
+export function firstStart(schedule: Schedule): IsoDate | undefined {
+  let rule = schedule;
+  while (rule.previous !== undefined) rule = rule.previous;
+  return rule.start;
+}
+
+/** The database keeps a schedule only while `octet_length(schedule::text) <= 4000` (finance schema migration). */
+export const MAX_SCHEDULE_BYTES = 4000;
+
+/** Length of `value` as Postgres prints jsonb (`{"a": 1, "b": [2, 3]}`), for the ASCII values a schedule holds. */
+export function jsonbTextLength(value: unknown): number {
+  if (Array.isArray(value)) return 2 + value.reduce<number>((sum, item, i) => sum + jsonbTextLength(item) + (i > 0 ? 2 : 0), 0);
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value).filter(([, item]) => item !== undefined);
+    return 2 + entries.reduce((sum, [key, item], i) => sum + JSON.stringify(key).length + 2 + jsonbTextLength(item) + (i > 0 ? 2 : 0), 0);
+  }
+  return new TextEncoder().encode(JSON.stringify(value)).length;
+}
+
 /** Scheduled dates of a paycheck (before any holiday shift), using its contract interval when needed. */
 export function paycheckScheduledDates(paycheck: Paycheck, from: IsoDate, to: IsoDate): IsoDate[] {
   return occurrencesBetween(paycheck.schedule, from, to, paycheck.contractInterval);
@@ -162,6 +215,15 @@ export function validateSchedule(schedule: Schedule, contractInterval?: Contract
   if (schedule.repeats === 'contract') {
     if (!schedule.end) problems.push('A contract needs an end date.');
     if (!contractInterval) problems.push('A contract needs a pay interval.');
+  }
+  if (jsonbTextLength(schedule) > MAX_SCHEDULE_BYTES) {
+    problems.push('This has been changed too many times to save another change. Add it again as a new item instead.');
+  }
+  if (schedule.previous !== undefined) {
+    if (!schedule.start) problems.push('A changed schedule needs the date it changed on.');
+    for (const problem of validateSchedule(schedule.previous, contractInterval)) {
+      if (!problems.includes(problem)) problems.push(problem);
+    }
   }
   return problems;
 }

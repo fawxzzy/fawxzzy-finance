@@ -40,6 +40,14 @@ export interface Schedule<R extends string = string> {
   everyMonths?: number;
   start?: IsoDate;
   end?: IsoDate;
+  /**
+   * The rule this schedule replaced when its date or rule was changed (it restarted on `start`): dates before
+   * `start` come from `previous` (bounded by its own `start`/`end`). Present only with a `start`, which is then the
+   * restart day, not the bill's own start: the bill's own start (or none) is the `start` of the first rule in the
+   * chain (`firstStart`), and a bill without one still has no dates before that rule's anchor (`withBillStarts`).
+   * DOMAIN-RULES section 2.
+   */
+  previous?: Schedule;
 }
 
 export interface Account {

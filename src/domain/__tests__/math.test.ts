@@ -348,6 +348,42 @@ describe('save for it', () => {
     expect(computeCycle(paused, cycle, GOLDEN_TODAY).reserveCents).toBe(0);
   });
 
+  it('a moved date keeps the reserve: the restart day is not the bill start (review round 4, finding 1)', () => {
+    const cycle = goldenCycle();
+    const reserve = (schedule: Bill['schedule']) =>
+      computeCycle(goldenData({ bills: [yearlyBill({ amountCents: 90000, schedule })] }), cycle, GOLDEN_TODAY).reserves.map((line) => [line.key, line.countedCents]);
+    const stored: Bill['schedule'] = { repeats: 'yearly', anchor: '2026-06-01' };
+    expect(reserve(stored)).toEqual([['reserve:insurance:2027-01-15', 3452]]);
+    // Moved to 2027-07-01: the new rule restarts there; the old one is kept for the past.
+    const moved: Bill['schedule'] = { repeats: 'yearly', anchor: '2027-07-01', start: '2027-07-01', previous: { ...stored, end: '2027-05-31' } };
+    expect(reserve(moved)).toEqual(reserve(stored));
+    // A person's own start, at the bottom of the chain, still stops it.
+    expect(reserve({ ...moved, previous: { ...stored, start: '2027-01-29', end: '2027-05-31' } })).toEqual([]);
+    // A bill never yet due, moved later: it never had a start of its own, so it keeps saving now.
+    expect(reserve({ repeats: 'yearly', anchor: '2027-09-01' })).toEqual(reserve({ repeats: 'yearly', anchor: '2027-06-01' }));
+  });
+
+  it('a monthly bill changed to yearly: its past monthly dates count in full, the yearly rule saves from its start', () => {
+    const changed = yearlyBill({
+      schedule: { repeats: 'yearly', anchor: '2027-03-01', start: '2027-03-01', previous: { repeats: 'monthly', anchor: '2026-12-20', end: '2027-02-28' } },
+    });
+    const data = goldenData({ bills: [changed] });
+    const now = computeCycle(data, goldenCycle(data), GOLDEN_TODAY);
+    expect(now.due.find((line) => line.templateId === 'insurance')).toMatchObject({ date: '2027-01-20', countedCents: 36500 });
+    expect(now.due.find((line) => line.templateId === 'insurance')?.note).toBeUndefined();
+    expect(now.reserves).toEqual([]);
+    const later = computeCycle(data, cycleContaining(data, '2027-03-01'), GOLDEN_TODAY);
+    expect(later.due.find((line) => line.templateId === 'insurance')).toMatchObject({ countedCents: 0, note: COVERED_BY_SAVINGS });
+    expect(later.reserveCents).toBeGreaterThan(0);
+    // The other way: a yearly bill turned monthly from Mar 1 keeps saving until then, and stops in the cycle it changes.
+    const monthly = yearlyBill({
+      schedule: { repeats: 'monthly', anchor: '2027-03-01', start: '2027-03-01', previous: { repeats: 'yearly', anchor: '2027-06-01', end: '2027-02-28' } },
+    });
+    const turned = goldenData({ bills: [monthly] });
+    expect(computeCycle(turned, goldenCycle(turned), GOLDEN_TODAY).reserveCents).toBe(1400);
+    expect(computeCycle(turned, cycleContaining(turned, '2027-03-01'), GOLDEN_TODAY).reserves).toEqual([]);
+  });
+
   it('an overdue save-for-it bill is listed but counts 0', () => {
     const data = goldenData({ bills: [yearlyBill({ schedule: { repeats: 'yearly', anchor: '2026-12-20' } })] });
     const result = computeCycle(data, goldenCycle(data), GOLDEN_TODAY);
