@@ -93,6 +93,26 @@
        6 of 7 fail (the seventh guards running, one-time and irregular rows, which pass either way by design). Sweep:
        Bills list (uses `endedOn`, no), Cycle, Calendar, Summary and payoff (occurrences in a window, no anchor
        fallback), Accounts (no next date) - no other screen calls a past anchor "next".
+     - Round 8 (the round-7 reviewer's three P3 notes, Zac 69c2913d:L705: "Ship PR 26, but fix everything needed first"):
+       (a) The Bills list said "No date set" for a repeating item whose end is still ahead but has no date left before
+       it (a fixed-term bill after its last date, a contract between pay days), while the edit Review already said
+       "None left: it ends <date>". Root cause: the row's text only knew "ended" (end before today) and "next date", so
+       the third state fell through to the no-schedule words. `buildItems` now carries `endsOn` and the row reads
+       "None left: it ends Jan 20" (the Review wording with the list's short date); a bill or paycheck with truly no
+       date still says "No date set" / "No payday set". The row text moved to `nextText()` in `model.ts` so it is tested.
+       The round-7 sweep had written "Bills list (uses endedOn, no)": it checked the ended case only, not the end-ahead one.
+       (b) A past one-time bill made weekly took the old date's weekday (a Thursday in September) for every pay day. A
+       one-time date is when it happened, not a rule, so it has no weekday to lend: `withRepeats` and `withBillType`
+       now start the new rule on the day the form was opened (its weekday or month day, the earliest it may start) when
+       the stored one-time or irregular date is past and untouched; a date the person moved is theirs and is kept; a
+       one-time date still ahead is kept; choosing the stored rule again puts the stored date back, so an untouched save
+       is still byte for byte. Same class: an irregular item's old date made weekly or monthly, and the bill type step
+       (One-time to Fixed). Not the same bug: an ended weekly or monthly item keeps its weekday, it is the same rule.
+       (c) An irregular date moved before today was not refused: the irregular rule has no date step, so the moved-date
+       check (on the date step) never ran after a date was moved and the rule then set to irregular; the schedule stored
+       the past date. It is now refused on the repeat step with the same plain words (notice box, not red text); an
+       irregular date left as shown, today or later, or an untouched irregular item saves as before.
+       11 new tests (3 in `model.test.ts`, 8 in `draft.test.ts`); each fails with its fix reverted (mutation-checked).
      Open follow-ups (disclosed, not fixed here): (1) the `previous` chain is never trimmed; the 4000-byte database
      limit is enforced and tested. (2) Changing a yearly save-for-it bill to monthly drops save-for-it and hits the
      CURRENT cycle, not only the past: an unpaid overdue $1,200 yearly bill goes from overdue 0 to 120000 cents and
@@ -137,6 +157,11 @@
   past; refuse it at the step and re-check marked records against the saved schedule.
 - Failure Mode: "same dates" proved over a window is not "same record": round 1 kept the dates but rewrote the stored
   schedule and showed a derived past start; test the untouched save byte for byte (`toStrictEqual`).
+- Rule: an item's date is a repeat rule's anchor only when it was a next date; the date of a one-time item (or an
+  irregular one) is history, so a rule it is made into starts today (round 8). A check that lives on one step must also
+  run where the value can be changed without that step (an irregular item has no date step).
+- Failure Mode: a same-class sweep answered "no" after checking only the ended case of the Bills list; the sibling state
+  (end ahead, no date left) shares the symptom. Sweep by state table: running, none-left, ended, paused, no date.
 - Status: built, unit tests green (draft logic mutation-checked: five mutations, each fails a test). Not merged, not
   deployed: held until Zac OKs the updated review page. Captures (dark and light) and the live sign-in check are separate
   lanes and UNVERIFIED in this PR.

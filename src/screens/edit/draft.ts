@@ -506,16 +506,35 @@ export function draftFromPaycheck(paycheck: Paycheck, data: FinanceData, today: 
   }, paycheck.schedule, hiddenStart, { today, marked: markedDates(data, 'paycheck', paycheck.id, paycheck.schedule, paycheck.contractInterval) }, paycheck.contractInterval);
 }
 
+/**
+ * A one-time or irregular item's date is not a repeat rule: a one-time item's date is when it happened, an irregular
+ * one's is whenever it was set. When such an item whose date is already past (it has no next date) is made to repeat,
+ * its old date must not pick the new rule's weekday (or month day): the date field starts at the day the form was
+ * opened, the earliest the new rule may start, and the person can move it. Changing back to the stored rule with the
+ * date still on that day puts the stored date back, so nothing is lost by looking (review round 8).
+ */
+function anchorForRepeats(draft: Draft, repeats: Draft['repeats']): Draft {
+  const base = draft.base;
+  if (!base || !isValidIsoDate(draft.anchor)) return draft;
+  const storedOld = (base.stored.repeats === 'one_time' || base.stored.repeats === 'irregular') && isValidIsoDate(base.prefill.anchor) && compare(base.prefill.anchor, base.today) < 0;
+  if (!storedOld) return draft;
+  const repeating = repeats !== 'one_time' && repeats !== 'irregular';
+  if (repeating && draft.anchor === base.prefill.anchor) return withAnchor(draft, base.today);
+  if (repeats === base.stored.repeats && draft.repeats !== repeats && draft.anchor === base.today) return withAnchor(draft, base.prefill.anchor);
+  return draft;
+}
+
 /** The repeat rule changes what else is asked, and a one-time bill is its own type. */
 export function withRepeats(draft: Draft, repeats: Draft['repeats']): Draft {
-  if (draft.kind === 'paycheck') return { ...draft, repeats };
+  const moved = anchorForRepeats(draft, repeats);
+  if (draft.kind === 'paycheck') return { ...moved, repeats };
   const billType: BillType = repeats === 'one_time' ? 'one_time' : draft.billType === 'one_time' ? 'fixed' : draft.billType;
-  return { ...draft, repeats, billType };
+  return { ...moved, repeats, billType };
 }
 
 export function withBillType(draft: Draft, billType: BillType): Draft {
   const repeats: Draft['repeats'] = billType === 'one_time' ? 'one_time' : draft.repeats === 'one_time' ? 'monthly' : draft.repeats;
-  return { ...draft, billType, repeats };
+  return { ...anchorForRepeats(draft, repeats), billType, repeats };
 }
 
 /** True when `date` is where month day `day` lands in its month (the 31st lands on Feb 28). */
@@ -634,6 +653,15 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
       const cents = parseMoneyInput(draft.amount);
       if (cents === null) problems.push(MONEY_HINT);
       else if (cents <= 0) problems.push('The amount has to be more than $0.00.');
+      break;
+    }
+    case 'repeats': {
+      // Irregular has no date step, so a date moved before today (then the rule changed to irregular) is judged here:
+      // like every other moved date it is today or later, and the past stays as it was (review round 8).
+      const base = draft.base;
+      if (draft.repeats === 'irregular' && base !== null && isValidIsoDate(draft.anchor) && draft.anchor !== base.prefill.anchor && compare(draft.anchor, base.today) < 0) {
+        problems.push('Pick today or a later day for the next date, or choose another repeat. Past dates stay as they were.');
+      }
       break;
     }
     case 'due': {

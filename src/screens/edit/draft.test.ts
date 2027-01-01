@@ -40,6 +40,7 @@ import {
   stepsFor,
   withAnchor,
   withBillType,
+  withRepeats,
   type Draft,
 } from './draft';
 
@@ -772,6 +773,91 @@ describe('moving the next date keeps the past: paid and received dates, balance 
       const onceData = withBill(once);
       expect(reviewRows(draftFromBill(once, onceData, TODAY), onceData, TODAY).find((r) => r.label === 'Date')?.value).toBe('Thu Sep 17, 2026');
       expect(endedWithNoNext(draftFromBill(once, onceData, TODAY))).toBeUndefined();
+    });
+  });
+
+  // Review round 8 (two follow-ups of round 7): a past one-time or irregular item made to repeat takes today's weekday
+  // (its old date has no rule to borrow one from), and an irregular date moved before today is refused like any other.
+  describe('round 8: an old one-time date lends no weekday, and an irregular date is not moved into the past', () => {
+    // Thu Sep 17 2026 is long past on TODAY (Mon Jan 18 2027).
+    const once: Bill = { id: 'bill-fake-once8', name: 'Fake once8', amountCents: 3000, billType: 'fixed', schedule: { repeats: 'one_time', anchor: '2026-09-17' } };
+    const onceData = (): FinanceData => ({ ...data(), bills: [once], records: [] });
+    const ahead = (x: FinanceData, to: string) => view(billOccurrences(x, TODAY, to, TODAY)).map((o) => o.scheduledDate);
+    const past = (x: FinanceData) => view(billOccurrences(x, '2026-08-01', addDays(TODAY, -1), TODAY)).map((o) => o.scheduledDate);
+
+    it('a past one-time bill made weekly starts on today, not on the old Thursday, and keeps its past date', () => {
+      const d = onceData();
+      const draft = withRepeats(draftFromBill(once, d, TODAY), 'weekly');
+      expect(draft.anchor).toBe(TODAY);
+      expect(allProblems(draft, false)).toEqual([]);
+      const after = saveBill(d, draft);
+      expect(ahead(after.d, '2027-02-01')).toEqual(['2027-01-18', '2027-01-25', '2027-02-01']);
+      expect(past(after.d)).toEqual(['2026-09-17']);
+    });
+
+    it('made monthly (by the type step or the repeat step) the month day follows today, not the old 17th', () => {
+      const d = onceData();
+      const byType = withBillType(draftFromBill(once, d, TODAY), 'fixed');
+      expect(byType).toMatchObject({ repeats: 'monthly', anchor: TODAY, dayOfMonth: '18' });
+      const byRepeat = withRepeats(draftFromBill(once, d, TODAY), 'monthly');
+      expect(byRepeat).toMatchObject({ anchor: TODAY, dayOfMonth: '18' });
+      expect(ahead(saveBill(d, byRepeat).d, '2027-03-31')).toEqual(['2027-01-18', '2027-02-18', '2027-03-18']);
+    });
+
+    it('a date the person already moved is theirs: the weekday follows it', () => {
+      const d = onceData();
+      const moved = withRepeats(withAnchor(draftFromBill(once, d, TODAY), '2027-02-11'), 'weekly');
+      expect(moved.anchor).toBe('2027-02-11');
+      expect(ahead(saveBill(d, moved).d, '2027-02-25')).toEqual(['2027-02-11', '2027-02-18', '2027-02-25']);
+    });
+
+    it('looking at a repeat rule and going back puts the stored date back, so an untouched save stays byte for byte', () => {
+      const d = onceData();
+      const start = draftFromBill(once, d, TODAY);
+      const back = withRepeats(withRepeats(start, 'weekly'), 'one_time');
+      expect(back.anchor).toBe('2026-09-17');
+      expect(planSave(back, d, () => 'x').bill?.schedule).toStrictEqual(once.schedule);
+      // A one-time date the person typed as today is not turned back while the rule stays one-time.
+      const typed = withAnchor(start, TODAY);
+      expect(withRepeats(typed, 'one_time').anchor).toBe(TODAY);
+    });
+
+    it('a one-time bill still ahead keeps its date when made weekly', () => {
+      const later: Bill = { ...once, id: 'bill-fake-later8', schedule: { repeats: 'one_time', anchor: '2027-02-11' } };
+      const d = { ...data(), bills: [later], records: [] };
+      expect(withRepeats(draftFromBill(later, d, TODAY), 'weekly').anchor).toBe('2027-02-11');
+    });
+
+    it('a past irregular paycheck made weekly takes today too (same class), and back again restores it', () => {
+      const { paycheck, d } = paycheckSetup({ repeats: 'irregular', anchor: '2026-09-17' }, []);
+      const weekly = withRepeats(draftFromPaycheck(paycheck, d, TODAY), 'weekly');
+      expect(weekly.anchor).toBe(TODAY);
+      expect(allProblems(weekly, false)).toEqual([]);
+      const back = withRepeats(weekly, 'irregular');
+      expect(back.anchor).toBe('2026-09-17');
+      expect(allProblems(back, false)).toEqual([]);
+      expect(planSave(back, d, () => 'x').paycheck?.schedule).toStrictEqual(paycheck.schedule);
+    });
+
+    const weeklyPay = () => paycheckSetup({ repeats: 'weekly', anchor: '2026-08-21', start: '2026-08-21' }, []);
+
+    it('an irregular date moved before today is refused in plain words, on the step that picks irregular', () => {
+      const { paycheck, d } = weeklyPay();
+      const draft = { ...withAnchor(draftFromPaycheck(paycheck, d, TODAY), '2027-01-05'), repeats: 'irregular' } as Draft;
+      expect(stepProblems(draft, 'repeats')).toEqual(['Pick today or a later day for the next date, or choose another repeat. Past dates stay as they were.']);
+      expect(allProblems(draft, false).map((p) => p.step)).toEqual(['repeats']);
+    });
+
+    it('an irregular date today or later, or left as shown, is not refused; neither is an untouched irregular item', () => {
+      const { paycheck, d } = weeklyPay();
+      const fine = { ...withAnchor(draftFromPaycheck(paycheck, d, TODAY), '2027-01-20'), repeats: 'irregular' } as Draft;
+      expect(allProblems(fine, false)).toEqual([]);
+      const asShown = { ...draftFromPaycheck(paycheck, d, TODAY), repeats: 'irregular' } as Draft;
+      expect(allProblems(asShown, false)).toEqual([]);
+      const stored = paycheckSetup({ repeats: 'irregular', anchor: '2026-09-17' }, []);
+      const untouched = { ...draftFromPaycheck(stored.paycheck, stored.d, TODAY), name: 'Renamed' };
+      expect(allProblems(untouched, false)).toEqual([]);
+      expect(planSave(untouched, stored.d, () => 'x').paycheck?.schedule).toStrictEqual(stored.paycheck.schedule);
     });
   });
 
