@@ -32,6 +32,7 @@ import {
   blankDraft,
   draftFromBill,
   draftFromPaycheck,
+  endedWithNoNext,
   planSave,
   savedSchedule,
   nextScheduledDate,
@@ -698,6 +699,79 @@ describe('moving the next date keeps the past: paid and received dates, balance 
       const ended = termSetup();
       const madeOnce = { ...draftFromBill(ended.bill, ended.d, TODAY), repeats: 'one_time', billType: 'one_time' } as Draft;
       expect(stepProblems(madeOnce, 'due')).toEqual(['Pick today or a later day for the next date. Past dates stay as they were.']);
+    });
+  });
+
+  // Review round 7: an ended item opened in Edit showed its stored first date as "Next date" (Sep 17, long past).
+  // Nothing it stores changes: the form still holds the stored anchor, and an untouched save is byte for byte.
+  describe('an ended item shows no old next date', () => {
+    const termBill: Bill = {
+      id: 'bill-fake-ended7', name: 'Fake ended plan', amountCents: 10000, billType: 'fixed_term',
+      schedule: { repeats: 'monthly', anchor: '2026-09-17', dayOfMonth: 17, start: '2026-09-17', end: '2026-11-30' },
+    };
+    const contract: Paycheck = {
+      ...(data().paychecks[0] as Paycheck), id: 'pay-fake-ended7', holidayRule: 'before', contractInterval: 'biweekly',
+      schedule: { repeats: 'contract', anchor: '2026-10-09', start: '2026-10-09', end: '2026-12-31' },
+    };
+    const withBill = (b: Bill): FinanceData => ({ ...data(), bills: [b], records: [] });
+    // `null`: no clock (reviewRows without today).
+    const nextRow = (draft: Draft, d: FinanceData, today: string | null = TODAY) =>
+      reviewRows(draft, d, today ?? undefined).find((r) => r.label === 'Next date')?.value;
+
+    it('an untouched ended fixed-term bill says when it ended, and saves byte for byte', () => {
+      const d = withBill(termBill);
+      const draft = draftFromBill(termBill, d, TODAY);
+      expect(nextRow(draft, d)).toBe('Ended Mon Nov 30, 2026');
+      // The form keeps the stored date (the restart rules read it); only what is shown changes.
+      expect(draft.anchor).toBe('2026-09-17');
+      expect(endedWithNoNext(draft)).toBe('2026-11-30');
+      expect(planSave({ ...draft, name: 'Fake renamed' }, d, () => 'x').bill?.schedule).toStrictEqual(termBill.schedule);
+    });
+
+    it('an ended contract paycheck says when it ended', () => {
+      const d = { ...data(), paychecks: [contract], setAsides: [], records: [] };
+      const draft = draftFromPaycheck(contract, d, TODAY);
+      expect(nextRow(draft, d)).toBe('Ended Thu Dec 31, 2026');
+      expect(endedWithNoNext(draft)).toBe('2026-12-31');
+    });
+
+    it('reopened (a later end), the Review shows the real next date again', () => {
+      const d = withBill(termBill);
+      const draft = { ...draftFromBill(termBill, d, TODAY), end: '2027-12-31' };
+      expect(nextRow(draft, d)).toBe('Wed Feb 17, 2027');
+      // Still ended as stored: the form hint reads the stored schedule, not the draft.
+      expect(endedWithNoNext(draft)).toBe('2026-11-30');
+    });
+
+    it('a fixed-term bill with no date left before its end (end still ahead) says so', () => {
+      const last: Bill = { ...termBill, id: 'bill-fake-last7', schedule: { ...termBill.schedule, end: '2027-01-20' } };
+      const d = withBill(last);
+      const draft = draftFromBill(last, d, TODAY);
+      expect(nextRow(draft, d)).toBe('None left: it ends Wed Jan 20, 2027');
+      expect(endedWithNoNext(draft)).toBe('2027-01-20');
+    });
+
+    it('a new fixed-term bill entered with a past end says it ended; one with a date ahead is untouched', () => {
+      const d = data();
+      const ended = withBillType(bill({ anchor: '2026-09-17', dayOfMonth: '17', end: '2026-11-30' }), 'fixed_term');
+      expect(nextRow(ended, d)).toBe('Ended Mon Nov 30, 2026');
+      expect(endedWithNoNext(ended)).toBeUndefined();
+      const running = withBillType(bill({ anchor: '2027-02-17', dayOfMonth: '17', end: '2027-11-30' }), 'fixed_term');
+      expect(nextRow(running, d)).toBe('Wed Feb 17, 2027');
+      // Without today (no clock), the row shows the date as typed, as before.
+      expect(nextRow(ended, d, null)).toBe('Thu Sep 17, 2026');
+    });
+
+    it('running items, one-time and irregular items keep their rows as before', () => {
+      const d = data();
+      const running = d.bills.find((b) => b.schedule.repeats === 'monthly' && b.schedule.end === undefined) as Bill;
+      const draft = draftFromBill(running, d, TODAY);
+      expect(nextRow(draft, d)).not.toMatch(/Ended|None left/);
+      expect(endedWithNoNext(draft)).toBeUndefined();
+      const once: Bill = { id: 'bill-fake-once7', name: 'Fake once', amountCents: 3000, billType: 'fixed', schedule: { repeats: 'one_time', anchor: '2026-09-17' } };
+      const onceData = withBill(once);
+      expect(reviewRows(draftFromBill(once, onceData, TODAY), onceData, TODAY).find((r) => r.label === 'Date')?.value).toBe('Thu Sep 17, 2026');
+      expect(endedWithNoNext(draftFromBill(once, onceData, TODAY))).toBeUndefined();
     });
   });
 

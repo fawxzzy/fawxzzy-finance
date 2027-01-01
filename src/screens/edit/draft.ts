@@ -176,8 +176,17 @@ function landsOn(schedule: Schedule, kind: EditKind, from: IsoDate, to: IsoDate,
  * stored, and saving with the date left as shown keeps the stored anchor.
  */
 export function nextScheduledDate(schedule: Schedule, kind: EditKind, today: IsoDate, contractInterval?: ContractInterval): IsoDate {
-  if (!isValidIsoDate(schedule.anchor)) return schedule.anchor;
-  if (schedule.repeats === 'one_time' || schedule.repeats === 'irregular') return schedule.anchor;
+  const ahead = dateAhead(schedule, kind, today, contractInterval);
+  return ahead === undefined || ahead === 'none' ? schedule.anchor : ahead;
+}
+
+/**
+ * The first date a repeating schedule lands on from today on; 'none' when it has none ahead (ended), undefined when
+ * that cannot be said (one time, irregular, an invalid anchor, an unusable stored schedule).
+ */
+function dateAhead(schedule: Schedule, kind: EditKind, today: IsoDate, contractInterval?: ContractInterval): IsoDate | 'none' | undefined {
+  if (!isValidIsoDate(schedule.anchor)) return undefined;
+  if (schedule.repeats === 'one_time' || schedule.repeats === 'irregular') return undefined;
   // A future anchor is not always the next date: a later start, or a month day other than the anchor's, moves it.
   const months = schedule.repeats === 'every_n_months' ? Math.max(1, schedule.everyMonths ?? 1) : 12;
   try {
@@ -187,8 +196,28 @@ export function nextScheduledDate(schedule: Schedule, kind: EditKind, today: Iso
     }
   } catch {
     // an unusable stored schedule: leave the date as stored
+    return undefined;
   }
-  return schedule.anchor;
+  return 'none';
+}
+
+/**
+ * The end of a repeating schedule that has no date left from today on (its end passed, or no date is left before
+ * it); undefined while a date is ahead, or without an end. Such an item has no next date: its anchor, often the
+ * first date and long past, is never shown as "next" (review round 7).
+ */
+export function endWithNoDateAhead(schedule: Schedule, kind: EditKind, today: IsoDate, contractInterval?: ContractInterval): IsoDate | undefined {
+  if (schedule.end === undefined || !isValidIsoDate(schedule.end)) return undefined;
+  return dateAhead(schedule, kind, today, contractInterval) === 'none' ? schedule.end : undefined;
+}
+
+/**
+ * Editing: the end of the STORED schedule when it has no date left from the day the form was opened (the form's
+ * date field then holds the stored anchor, which is not a next date). Undefined for a new item or one still running.
+ */
+export function endedWithNoNext(draft: Draft): IsoDate | undefined {
+  const base = draft.base;
+  return base ? endWithNoDateAhead(base.stored, draft.kind, base.today, base.storedInterval) : undefined;
 }
 
 /** What an edit started from: the stored schedule, the schedule the untouched form describes, and a start kept out of the form. */

@@ -1,8 +1,8 @@
 // The review screen: every answer in one list, each with a Change button, before anything is saved.
-import { BILL_COLOR_LABEL, billIconLabel, isBillColor, isBillIcon, isStoredBillColor, formatCents, formatShort, formatWithWeekday, isValidIsoDate, parseIso, type FinanceData, type IsoDate } from '../../domain';
+import { BILL_COLOR_LABEL, billIconLabel, compare, isBillColor, isBillIcon, isStoredBillColor, formatCents, formatShort, formatWithWeekday, isValidIsoDate, parseIso, type FinanceData, type IsoDate } from '../../domain';
 import { parseMoneyInput } from '../../shell/money-input';
 import { BILL_TYPE_LABEL, describeSchedule } from '../bills/model';
-import { NEW_ACCOUNT, canSaveForIt, nextScheduledDate, parseApr, savedSchedule, usesEndDate, type Draft, type StepId } from './draft';
+import { NEW_ACCOUNT, canSaveForIt, endWithNoDateAhead, nextScheduledDate, parseApr, savedSchedule, usesEndDate, type Draft, type StepId } from './draft';
 
 export interface ReviewRow {
   label: string;
@@ -26,7 +26,10 @@ function startLabel(draft: Draft): string {
   return saved.previous !== undefined || (hiddenStart !== '' && saved.start === hiddenStart) ? 'Already started' : 'No start date';
 }
 
-/** With `today` (editing), the Next date row shows where the saved schedule really lands next (a new month day moves it). */
+/**
+ * With `today` (editing), the Next date row shows where the saved schedule really lands next (a new month day moves
+ * it); an item with no date left says when it ended instead (round 7: never its past anchor called "next").
+ */
 export function reviewRows(draft: Draft, data: FinanceData, today?: IsoDate): ReviewRow[] {
   const isBill = draft.kind === 'bill';
   const cents = parseMoneyInput(draft.amount);
@@ -47,7 +50,10 @@ export function reviewRows(draft: Draft, data: FinanceData, today?: IsoDate): Re
   if (draft.repeats !== 'irregular') {
     const contract = draft.repeats === 'contract' && draft.contractInterval !== '' ? draft.contractInterval : undefined;
     const next = draft.base && today && draft.repeats !== 'one_time' && isValidIsoDate(draft.anchor) ? nextScheduledDate(schedule, draft.kind, today, contract) : draft.anchor;
-    rows.push({ label: draft.repeats === 'one_time' ? 'Date' : 'Next date', value: plainDate(next), step: 'due' });
+    // An item with no date left (its end passed) has no next date: say when it ended, never its past anchor.
+    const endsOn = today && draft.repeats !== 'one_time' && isValidIsoDate(draft.anchor) ? endWithNoDateAhead(schedule, draft.kind, today, contract) : undefined;
+    const value = endsOn === undefined ? plainDate(next) : today !== undefined && compare(endsOn, today) < 0 ? `Ended ${plainDate(endsOn)}` : `None left: it ends ${plainDate(endsOn)}`;
+    rows.push({ label: draft.repeats === 'one_time' ? 'Date' : 'Next date', value, step: 'due' });
     if (draft.repeats !== 'one_time') {
       rows.push({ label: 'Starts', value: startLabel(draft), step: 'dates' });
       if (usesEndDate(draft)) rows.push({ label: 'Ends', value: draft.end === '' ? 'Never' : plainDate(draft.end), step: 'dates' });

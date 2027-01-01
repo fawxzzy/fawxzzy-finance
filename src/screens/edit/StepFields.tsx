@@ -1,7 +1,7 @@
 // The fields of each step of the add / edit form. Every input has a visible label, so screen readers get it
 // for free; nothing here validates (draft.ts does) and nothing here saves (EditScreen does).
 import { useId, type ReactNode } from 'react';
-import { MAX_NOTES_LENGTH, isDebtAccount, type Account, type BillType, type FinanceData } from '../../domain';
+import { MAX_NOTES_LENGTH, compare, formatWithWeekday, isDebtAccount, parseIso, type Account, type BillType, type FinanceData, type IsoDate } from '../../domain';
 import { LookPicker } from '../../ui/LookPicker';
 import { MAX_CATEGORY_LENGTH, categoryList } from '../settings/categories';
 import { BILL_TYPES, BILL_TYPE_HELP, BILL_TYPE_LABEL } from '../bills/model';
@@ -12,6 +12,7 @@ import {
   PAYCHECK_REPEATS,
   canSaveForIt,
   endIsRequired,
+  endedWithNoNext,
   usesEndDate,
   withAnchor,
   withBillType,
@@ -20,6 +21,9 @@ import {
   type EditKind,
   type StepId,
 } from './draft';
+
+/** "Mon Nov 30, 2026", the way the Review screen writes a date. */
+const yearDate = (date: IsoDate): string => `${formatWithWeekday(date)}, ${parseIso(date).year}`;
 
 interface Choice<T extends string> {
   value: T;
@@ -261,13 +265,23 @@ export function StepFields({ step, draft, data, change, pickKind }: StepProps) {
         </label>
       );
     case 'due': {
-      const dateLabel = isBill ? (draft.repeats === 'one_time' ? 'Due date' : 'Next due date') : draft.repeats === 'one_time' ? 'Payday' : 'A payday it counts from';
+      // An ended item keeps its stored date in the field (saving it untouched changes nothing), but that date is not
+      // a next one: the label and hint say so (review round 7).
+      const endedOn = draft.repeats !== 'one_time' ? endedWithNoNext(draft) : undefined;
+      const dateLabel = isBill
+        ? draft.repeats === 'one_time' ? 'Due date' : endedOn !== undefined ? 'A due date it counts from' : 'Next due date'
+        : draft.repeats === 'one_time' ? 'Payday' : 'A payday it counts from';
+      const noNext = isBill ? 'due date' : 'payday';
       const dateHint =
-        draft.repeats === 'weekly' || draft.repeats === 'biweekly'
-          ? 'It repeats on this weekday. Pick the next one, not a past date.'
-          : isBill
-            ? 'Pick the next due date. Dates in the past would show up as overdue.'
-            : 'Pick one real payday. Every other payday is counted from it.';
+        endedOn !== undefined && draft.base !== null
+          ? compare(endedOn, draft.base.today) < 0
+            ? `This ${draft.kind} ended ${yearDate(endedOn)}, so it has no next ${noNext}. A later end date starts it again from today.`
+            : `This ${draft.kind} has no ${noNext} left before it ends ${yearDate(endedOn)}. A later end date adds more.`
+          : draft.repeats === 'weekly' || draft.repeats === 'biweekly'
+            ? 'It repeats on this weekday. Pick the next one, not a past date.'
+            : isBill
+              ? 'Pick the next due date. Dates in the past would show up as overdue.'
+              : 'Pick one real payday. Every other payday is counted from it.';
       return (
         <>
           <DateField label={dateLabel} hint={dateHint} value={draft.anchor} onChange={(anchor) => change((current) => withAnchor(current, anchor))} />

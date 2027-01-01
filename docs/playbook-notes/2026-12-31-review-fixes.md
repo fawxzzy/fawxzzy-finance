@@ -77,8 +77,22 @@
        bill made monthly brought back every month since it (now keeps its one date, then monthly from today); a
        repeating bill made one-time could take a past date and drop the past after it (now refused like a moved
        date); a one-time item's own date may still be corrected into the past. Not changed: Review shows the stored
-       anchor as "Next date" for an untouched ended item (a look change, follow-up). 12 new tests, each failing with
-       the fix reverted.
+       anchor as "Next date" for an untouched ended item (a look change, follow-up; fixed in round 7). 12 new tests,
+       each failing with the fix reverted.
+     - Round 7 (Zac asked to fix the review page's open item): an ended bill opened in Edit showed "Next date Thu Sep
+       17, 2026", its stored first date. Root cause: `nextScheduledDate` falls back to the stored anchor when no date
+       lies ahead, and the Review row and the form's "Next due date" label took that fallback as a next date. Now
+       `endWithNoDateAhead` tells "no date left" apart from "cannot say" (one time, irregular, an unusable schedule):
+       the Review row says "Ended Mon Nov 30, 2026" (the Bills list's "Ended <date>" wording), or "None left: it ends
+       <date>" when the end is still ahead but no date is left before it; a new fixed-term bill entered with a past end
+       says it ended too. The form keeps the stored date in its field (the restart rules and the byte-for-byte untouched
+       save read it) but labels it "A due date it counts from", with the hint "This bill ended <date>, so it has no next
+       due date. A later end date starts it again from today." (paychecks: "no next payday"). Nothing stored changes:
+       `nextScheduledDate` and `savedSchedule` return what they did. 7 new tests (6 in `draft.test.ts`, 1 in
+       `EditScreen.test.tsx`); run on fd46aaa they fail (Review showed "Thu Sep 17, 2026"); with the helper disabled
+       6 of 7 fail (the seventh guards running, one-time and irregular rows, which pass either way by design). Sweep:
+       Bills list (uses `endedOn`, no), Cycle, Calendar, Summary and payoff (occurrences in a window, no anchor
+       fallback), Accounts (no next date) - no other screen calls a past anchor "next".
      Open follow-ups (disclosed, not fixed here): (1) the `previous` chain is never trimmed; the 4000-byte database
      limit is enforced and tested. (2) Changing a yearly save-for-it bill to monthly drops save-for-it and hits the
      CURRENT cycle, not only the past: an unpaid overdue $1,200 yearly bill goes from overdue 0 to 120000 cents and
@@ -107,7 +121,10 @@
   to the next release tag once that PR is merged and tagged.
 - Rule: a sub line made of optional parts is built as an array and joined; never prefix a separator to a part.
 - Rule: a form field labelled "next" is prefilled from the schedule's real next date, and that shown value is never
-  written back as if the person had typed it: an untouched schedule saves exactly as stored.
+  written back as if the person had typed it: an untouched schedule saves exactly as stored. An item with no date
+  left has no next date: a fallback date (the stored anchor) is never shown under a "next" label (round 7).
+- Failure Mode: a helper that returns a fallback value on "none found" hides the difference between "no answer" and
+  "the answer is none"; callers that show it must be able to tell them apart (`dateAhead` returns 'none').
 - Failure Mode: review findings about size from screenshots; measure the box before filing (finding 3).
 - Rule: an edit that changes a schedule's date or rule keeps the old rule for the past (`Schedule.previous`); prove it
   with balance left, paid records and account projections before and after, for bills AND paychecks (no start fallback).
