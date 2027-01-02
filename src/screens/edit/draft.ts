@@ -48,6 +48,12 @@ export interface Draft {
   amount: string;
   repeats: BillRepeats | PaycheckRepeats;
   anchor: string;
+  /**
+   * Editing: the day the form itself put in the date field (today, for an item whose old date lends no weekday or month
+   * day, see `anchorForRepeats`); '' once the person types a date, and while nothing was put there. Only a date the form
+   * put there is taken back when the stored rule is chosen again (review round 9: a typed today is the person's own).
+   */
+  lentAnchor: string;
   dayOfMonth: string;
   secondDayOfMonth: string;
   everyMonths: string;
@@ -137,6 +143,7 @@ export function blankDraft(kind: EditKind, today: IsoDate, data: FinanceData): D
     amount: '',
     repeats: kind === 'bill' ? 'monthly' : 'biweekly',
     anchor: today,
+    lentAnchor: '',
     dayOfMonth: dayOf(today),
     secondDayOfMonth: '15',
     everyMonths: '3',
@@ -441,7 +448,7 @@ export function savedSchedule(draft: Draft): Schedule {
  * rule) must be valid and fit the database, and every marked date of the item must still be on it.
  */
 function savedProblems(draft: Draft): string[] {
-  if (!hasSchedule(draft) || !isValidIsoDate(draft.anchor)) return [];
+  if (!isValidIsoDate(draft.anchor)) return [];
   const schedule = savedSchedule(draft);
   const base = draft.base;
   // The stored schedule saved untouched (a rename, a new amount) is not re-judged: the form could not change it.
@@ -507,20 +514,59 @@ export function draftFromPaycheck(paycheck: Paycheck, data: FinanceData, today: 
 }
 
 /**
- * A one-time or irregular item's date is not a repeat rule: a one-time item's date is when it happened, an irregular
- * one's is whenever it was set. When such an item whose date is already past (it has no next date) is made to repeat,
- * its old date must not pick the new rule's weekday (or month day): the date field starts at the day the form was
- * opened, the earliest the new rule may start, and the person can move it. Changing back to the stored rule with the
- * date still on that day puts the stored date back, so nothing is lost by looking (review round 8).
+ * Editing: whether the stored item has no next date and only an old date in the form (its date is before the day the
+ * form was opened): a one-time or irregular item (its date is when it happened or was set), or a repeating one whose
+ * end passed (its anchor is the first date it ever had, review round 9).
+ */
+function hasOnlyOldDate(base: ScheduleBase, kind: EditKind): boolean {
+  if (!isValidIsoDate(base.prefill.anchor) || compare(base.prefill.anchor, base.today) >= 0) return false;
+  const { stored } = base;
+  if (stored.repeats === 'one_time' || stored.repeats === 'irregular') return true;
+  return dateAhead(stored, kind, base.today, base.storedInterval) === 'none';
+}
+
+/**
+ * Whether making the item repeat as `repeats` would borrow its old date as the rule: a repeating rule other than the
+ * one stored, on an item that has only an old date. Its weekday (or month day) is then not the person's choice.
+ */
+function borrowsOldDate(base: ScheduleBase, kind: EditKind, repeats: Draft['repeats']): boolean {
+  if (repeats === 'one_time' || repeats === 'irregular') return false;
+  return repeats !== base.stored.repeats && hasOnlyOldDate(base, kind);
+}
+
+/** The month day the form started with, as the text the field holds ('' when there was none). */
+function storedDay(base: ScheduleBase): string {
+  const day = base.prefill.dayOfMonth;
+  return day === undefined ? '' : String(day);
+}
+
+/**
+ * An old date is not a repeat rule: a one-time item's date is when it happened, an irregular one's is whenever it was
+ * set, and an ended item's is the first date it ever had (its weekday is not the new rule's). When such an item (no
+ * next date, old date) is made to repeat in another way, its old date must not pick the new rule's weekday (or month
+ * day): the date field starts at the day the form was opened, the earliest the new rule may start, and the person can
+ * move it. Choosing the stored rule again with the date still as the form put it there puts the stored date back, so
+ * nothing is lost by looking; a date the person typed is never turned back (review rounds 8 and 9).
  */
 function anchorForRepeats(draft: Draft, repeats: Draft['repeats']): Draft {
   const base = draft.base;
   if (!base || !isValidIsoDate(draft.anchor)) return draft;
-  const storedOld = (base.stored.repeats === 'one_time' || base.stored.repeats === 'irregular') && isValidIsoDate(base.prefill.anchor) && compare(base.prefill.anchor, base.today) < 0;
-  if (!storedOld) return draft;
-  const repeating = repeats !== 'one_time' && repeats !== 'irregular';
-  if (repeating && draft.anchor === base.prefill.anchor) return withAnchor(draft, base.today);
-  if (repeats === base.stored.repeats && draft.repeats !== repeats && draft.anchor === base.today) return withAnchor(draft, base.prefill.anchor);
+  if (draft.anchor === base.prefill.anchor && borrowsOldDate(base, draft.kind, repeats)) {
+    // The month day is the old date's too (round 10): every new rule, twice a month included, takes today's day unless the
+    // person changed it, and never the second day of a twice-a-month rule (they would collide: then the first day stays
+    // as it was). A typed day that equals the stored one or the old date's day cannot be told from an untouched one.
+    const todayDay = dayOf(base.today);
+    const unchanged = draft.dayOfMonth === '' || draft.dayOfMonth === storedDay(base) || isClampOf(draft.anchor, draft.dayOfMonth);
+    const collides = repeats === 'semimonthly' && todayDay === draft.secondDayOfMonth;
+    const dayOfMonth = unchanged && todayDay && !collides ? todayDay : draft.dayOfMonth;
+    return { ...withAnchor({ ...draft, repeats }, base.today), dayOfMonth, lentAnchor: base.today };
+  }
+  if (repeats === base.stored.repeats && draft.repeats !== repeats && draft.lentAnchor !== '' && draft.anchor === draft.lentAnchor) {
+    // Going back puts the stored month day back too, when it is still the one lent out (today's).
+    const restored = withAnchor({ ...draft, repeats }, base.prefill.anchor);
+    const dayOfMonth = draft.dayOfMonth === dayOf(base.today) ? storedDay(base) || restored.dayOfMonth : restored.dayOfMonth;
+    return { ...restored, dayOfMonth, lentAnchor: '' };
+  }
   return draft;
 }
 
@@ -550,9 +596,9 @@ function isClampOf(date: string, day: string): boolean {
  * days are their own two fields and never follow the date (they would collide with the second day).
  */
 export function withAnchor(draft: Draft, anchor: string): Draft {
-  if (draft.repeats === 'semimonthly') return { ...draft, anchor };
+  if (draft.repeats === 'semimonthly') return { ...draft, anchor, lentAnchor: '' };
   const follows = draft.dayOfMonth === '' || isClampOf(draft.anchor, draft.dayOfMonth);
-  return { ...draft, anchor, dayOfMonth: follows && dayOf(anchor) ? dayOf(anchor) : draft.dayOfMonth };
+  return { ...draft, anchor, lentAnchor: '', dayOfMonth: follows && dayOf(anchor) ? dayOf(anchor) : draft.dayOfMonth };
 }
 
 export function hasSchedule(draft: Draft): boolean {
@@ -659,9 +705,15 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
       // Irregular has no date step, so a date moved before today (then the rule changed to irregular) is judged here:
       // like every other moved date it is today or later, and the past stays as it was (review round 8).
       const base = draft.base;
-      if (draft.repeats === 'irregular' && base !== null && isValidIsoDate(draft.anchor) && draft.anchor !== base.prefill.anchor && compare(draft.anchor, base.today) < 0) {
+      if (draft.repeats !== 'irregular') break;
+      // It has no date step either, so the whole schedule a save stores is checked here (round 9: an empty date, cleared
+      // on the way to irregular, used to skip every check and save as it was).
+      if (!isValidIsoDate(draft.anchor)) {
+        problems.push('Choose another repeat to set a date for it (Irregular has no date step).');
+      } else if (base !== null && draft.anchor !== base.prefill.anchor && compare(draft.anchor, base.today) < 0) {
         problems.push('Pick today or a later day for the next date, or choose another repeat. Past dates stay as they were.');
       }
+      if (problems.length === 0) problems.push(...savedProblems(draft));
       break;
     }
     case 'due': {
@@ -692,6 +744,10 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
       const moved = base !== null && (draft.anchor !== base.prefill.anchor || (draft.repeats === 'one_time' && base.stored.repeats !== 'one_time'));
       if (base && moved && !correctsOneTime(draft, base) && compare(draft.anchor, base.today) < 0) {
         problems.push('Pick today or a later day for the next date. Past dates stay as they were.');
+      } else if (base && !moved && compare(draft.anchor, base.today) < 0 && borrowsOldDate(base, draft.kind, draft.repeats)) {
+        // Round 9: the old date typed back in is the same as the stored one, so it is not "moved", yet a new repeat rule
+        // would take its weekday or month day from it.
+        problems.push('Pick today or a later day for the next date. The old date is not a weekday or day to repeat on.');
       }
       if (problems.length === 0 && draft.repeats === 'one_time') problems.push(...savedProblems(draft));
       break;
