@@ -283,3 +283,53 @@ describe('round 9 state table: every stored state x every repeat x typed dates, 
     expect(withBillType(withBillType(draft, 'fixed'), 'one_time').anchor).toBe('2026-09-17');
   });
 });
+
+// Round 10: the month day an old date lends (review of PR 27). Each case fails with its piece of draft.ts removed.
+describe('round 10: an old date lends no month day either', () => {
+  const ENDED_DAY31: Schedule = { repeats: 'monthly', anchor: '2026-09-30', dayOfMonth: 31, start: '2026-09-30', end: '2026-11-30' };
+  const endedBill = (today: string, schedule: Schedule = ENDED_MONTHLY) => {
+    const b = billOf('bill-fake-r10', schedule, 'fixed_term');
+    const d = billData(b);
+    return { d, draft: draftFromBill(b, d, today) };
+  };
+  // (Monthly is the stored rule here, so choosing it lends nothing: it is the way back.)
+  const REPEATS: Draft['repeats'][] = ['semimonthly', 'every_n_months', 'weekly'];
+  const savedOf = (d: FinanceData, draft: Draft): { schedule: Schedule } => ({ schedule: (planSave(draft, d, () => 'x').bill as Bill).schedule });
+  const fillInterval = (draft: Draft): Draft => draft;
+
+  it('a stored month day that differs from its date day is replaced by today\'s day, and restored on the way back', () => {
+    const { d, draft } = endedBill(TODAY, ENDED_DAY31);
+    expect(draft.dayOfMonth).toBe('31');
+    for (const repeats of REPEATS) {
+      const changed = withRepeats(draft, repeats);
+      expect(changed.anchor, repeats).toBe(TODAY);
+      expect(changed.dayOfMonth, repeats).toBe('18');
+      if (repeats === 'weekly') continue;
+      const saved = savedOf(d, fillInterval(changed)).schedule;
+      expect('dayOfMonth' in saved ? saved.dayOfMonth : undefined, repeats).toBe(18);
+      const back = withRepeats(changed, 'monthly');
+      expect({ anchor: back.anchor, day: back.dayOfMonth }, `${repeats} and back`).toEqual({ anchor: '2026-09-30', day: '31' });
+    }
+  });
+
+  it('a month day the person typed before changing the repeat is kept, not overwritten with today\'s day', () => {
+    const { d, draft } = endedBill(TODAY);
+    const typed = { ...draft, dayOfMonth: '5' };
+    for (const repeats of ['semimonthly', 'every_n_months'] as const) {
+      const changed = withRepeats(typed, repeats);
+      expect(changed.anchor, repeats).toBe(TODAY);
+      expect(changed.dayOfMonth, repeats).toBe('5');
+      const saved = savedOf(d, changed).schedule;
+      expect('dayOfMonth' in saved ? saved.dayOfMonth : undefined, repeats).toBe(5);
+    }
+  });
+
+  it('when today is the second day of a twice-a-month rule, the first day is left as it was (defined fallback)', () => {
+    // The second day defaults to the 15th: today's day would collide with it, so the stored first day stays (17 here).
+    const { draft } = endedBill('2027-01-15');
+    const changed = withRepeats(draft, 'semimonthly');
+    expect({ anchor: changed.anchor, first: changed.dayOfMonth, second: changed.secondDayOfMonth }).toEqual({ anchor: '2027-01-15', first: '17', second: '15' });
+    // Any other repeat still takes today's day.
+    expect(withRepeats(draft, 'every_n_months').dayOfMonth).toBe('15');
+  });
+});

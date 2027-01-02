@@ -553,7 +553,8 @@ function anchorForRepeats(draft: Draft, repeats: Draft['repeats']): Draft {
   if (!base || !isValidIsoDate(draft.anchor)) return draft;
   if (draft.anchor === base.prefill.anchor && borrowsOldDate(base, draft.kind, repeats)) {
     // The month day is the old date's too (round 10): every new rule, twice a month included, takes today's day unless the
-    // person changed it, and never the second day of a twice-a-month rule (they would collide).
+    // person changed it, and never the second day of a twice-a-month rule (they would collide: then the first day stays
+    // as it was). A typed day that equals the stored one or the old date's day cannot be told from an untouched one.
     const todayDay = dayOf(base.today);
     const unchanged = draft.dayOfMonth === '' || draft.dayOfMonth === storedDay(base) || isClampOf(draft.anchor, draft.dayOfMonth);
     const collides = repeats === 'semimonthly' && todayDay === draft.secondDayOfMonth;
