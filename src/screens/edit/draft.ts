@@ -534,6 +534,12 @@ function borrowsOldDate(base: ScheduleBase, kind: EditKind, repeats: Draft['repe
   return repeats !== base.stored.repeats && hasOnlyOldDate(base, kind);
 }
 
+/** The month day the form started with, as the text the field holds ('' when there was none). */
+function storedDay(base: ScheduleBase): string {
+  const day = base.prefill.dayOfMonth;
+  return day === undefined ? '' : String(day);
+}
+
 /**
  * An old date is not a repeat rule: a one-time item's date is when it happened, an irregular one's is whenever it was
  * set, and an ended item's is the first date it ever had (its weekday is not the new rule's). When such an item (no
@@ -546,11 +552,19 @@ function anchorForRepeats(draft: Draft, repeats: Draft['repeats']): Draft {
   const base = draft.base;
   if (!base || !isValidIsoDate(draft.anchor)) return draft;
   if (draft.anchor === base.prefill.anchor && borrowsOldDate(base, draft.kind, repeats)) {
-    // The month day follows by the NEW rule (twice a month never follows a date), so going back is symmetrical.
-    return { ...withAnchor({ ...draft, repeats }, base.today), lentAnchor: base.today };
+    // The month day is the old date's too (round 10): every new rule, twice a month included, takes today's day unless the
+    // person changed it, and never the second day of a twice-a-month rule (they would collide).
+    const todayDay = dayOf(base.today);
+    const unchanged = draft.dayOfMonth === '' || draft.dayOfMonth === storedDay(base) || isClampOf(draft.anchor, draft.dayOfMonth);
+    const collides = repeats === 'semimonthly' && todayDay === draft.secondDayOfMonth;
+    const dayOfMonth = unchanged && todayDay && !collides ? todayDay : draft.dayOfMonth;
+    return { ...withAnchor({ ...draft, repeats }, base.today), dayOfMonth, lentAnchor: base.today };
   }
   if (repeats === base.stored.repeats && draft.repeats !== repeats && draft.lentAnchor !== '' && draft.anchor === draft.lentAnchor) {
-    return { ...withAnchor({ ...draft, repeats }, base.prefill.anchor), lentAnchor: '' };
+    // Going back puts the stored month day back too, when it is still the one lent out (today's).
+    const restored = withAnchor({ ...draft, repeats }, base.prefill.anchor);
+    const dayOfMonth = draft.dayOfMonth === dayOf(base.today) ? storedDay(base) || restored.dayOfMonth : restored.dayOfMonth;
+    return { ...restored, dayOfMonth, lentAnchor: '' };
   }
   return draft;
 }
@@ -694,7 +708,7 @@ export function stepProblems(draft: Draft, step: StepId): string[] {
       // It has no date step either, so the whole schedule a save stores is checked here (round 9: an empty date, cleared
       // on the way to irregular, used to skip every check and save as it was).
       if (!isValidIsoDate(draft.anchor)) {
-        problems.push('Pick a date for it first (go back to the date step), or choose another repeat.');
+        problems.push('Choose another repeat to set a date for it (Irregular has no date step).');
       } else if (base !== null && draft.anchor !== base.prefill.anchor && compare(draft.anchor, base.today) < 0) {
         problems.push('Pick today or a later day for the next date, or choose another repeat. Past dates stay as they were.');
       }

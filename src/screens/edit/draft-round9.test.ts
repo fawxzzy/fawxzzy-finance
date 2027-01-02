@@ -56,7 +56,7 @@ describe('round 9, follow-up 1: an irregular item with an empty date is still ch
 
   it('an emptied date on the way to irregular is refused on the repeat step, when editing and when adding', () => {
     const editing = { ...withAnchor(draftFromPaycheck(weekly, paycheckData(weekly), TODAY), ''), repeats: 'irregular' } as Draft;
-    expect(stepProblems(editing, 'repeats')).toEqual(['Pick a date for it first (go back to the date step), or choose another repeat.']);
+    expect(stepProblems(editing, 'repeats')).toEqual(['Choose another repeat to set a date for it (Irregular has no date step).']);
     expect(allProblems(editing, false).map((p) => p.step)).toEqual(['repeats']);
     const adding = { ...editing, base: null, id: '' } as Draft;
     expect(allProblems(adding, true).map((p) => p.step)).toEqual(['repeats']);
@@ -237,6 +237,13 @@ describe('round 9 state table: every stored state x every repeat x typed dates, 
         // A repeat rule made from an item that only has an old date counts from a date that is not in the past.
         if (onlyOld && repeating && schedule.repeats !== stored.repeats) {
           expect(compare(schedule.anchor, TODAY) >= 0, `${label}: anchor ${schedule.anchor}`).toBe(true);
+          // Round 10: the month day is not the old date's either. Unless the person typed the old date back, a
+          // day-of-month rule (monthly, every N months, twice a month) starts from today's day, not the stored one.
+          if (how !== 'old date back' && 'dayOfMonth' in schedule && schedule.dayOfMonth !== undefined) {
+            const todayDay = Number(TODAY.slice(8));
+            const second = 'secondDayOfMonth' in schedule ? schedule.secondDayOfMonth : undefined;
+            if (second !== todayDay) expect(schedule.dayOfMonth, `${label}: month day`).toBe(todayDay);
+          }
         }
       }
     }
